@@ -37,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/presse", priority: 0.6, freq: "daily" },
     { path: "/widget", priority: 0.5, freq: "weekly" },
     { path: "/kontakt", priority: 0.5, freq: "monthly" },
+    { path: "/gennemgang", priority: 0.6, freq: "monthly" },
     { path: "/blog", priority: 0.8, freq: "weekly" },
     { path: "/spil", priority: 0.9, freq: "weekly" },
     { path: "/juridisk", priority: 0.3, freq: "yearly" },

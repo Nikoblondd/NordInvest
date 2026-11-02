@@ -1,6 +1,8 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { tiers } from "@/lib/pricing";
+import { REPORT_FROM } from "@/lib/outreach/schedule";
+import { site } from "@/lib/site";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +27,29 @@ function admin() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false } });
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A paid one-off review (see /api/gennemgang): mail the order to us and a receipt to the buyer. */
+async function orderReview(s: Stripe.Checkout.Session) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("mail not configured");
+  const email = s.customer_details?.email ?? "";
+  const property = s.custom_fields?.find((f) => f.key === "ejendom")?.text?.value ?? "(ikke oplyst)";
+  const send = (to: string, replyTo: string, subject: string, html: string) =>
+    fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: REPORT_FROM, to: [to], reply_to: replyTo, subject, html }),
+    });
+  const order = await send(site.email, email || site.email, `Ny betalt gennemgang: ${property.slice(0, 70)}`,
+    `<p><b>100 kr er betalt.</b> Lever inden for 2 hverdage.</p><p>Ejendom: ${esc(property)}<br>Køber: ${esc(email)}</p><p>Stripe-session: ${esc(s.id)}</p>`);
+  if (!order.ok) throw new Error("order mail failed");
+  if (email) {
+    await send(email, site.email, "Tak for din bestilling",
+      `<p>Tak for din bestilling af en personlig gennemgang af:</p><p><b>${esc(property)}</b></p><p>Du får den på denne mail inden for 2 hverdage. Har du salgsopstilling eller lejeliste, kan du svare på denne mail med dem.</p><p>Venlig hilsen<br>Nikolaj Blond, NordInvest</p>`);
+  }
 }
 
 export async function POST(req: Request) {
@@ -55,6 +80,10 @@ export async function POST(req: Request) {
       // A new subscription was paid for → upgrade the user.
       case "checkout.session.completed": {
         const s = event.data.object as Stripe.Checkout.Session;
+        if (s.metadata?.product === "gennemgang") {
+          await orderReview(s);
+          break;
+        }
         // client_reference_id is "<userId>__<tier>" (see BuyButton). The tier
         // hint is authoritative; fall back to amount only if it's missing.
         const [userId, tierHint] = (s.client_reference_id ?? "").split("__");

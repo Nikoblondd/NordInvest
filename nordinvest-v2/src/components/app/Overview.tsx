@@ -93,6 +93,11 @@ export function Overview({ firstName, initial, events, agents: initialAgents, de
         </div>
       </div>
 
+      <Link href="/gennemgang" className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 hover:border-blue-200">
+        <span className="text-[15px] text-slate-700"><b className="font-semibold text-slate-900">Overvejer du en ejendom?</b> Nikolaj gennemgår den personligt for 100 kr, inden for 2 hverdage.</span>
+        <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-blue-700">Se gennemgangen <ArrowRight size={16} /></span>
+      </Link>
+
       {startDone < start.length && (
         <section aria-labelledby="start-h" className="mt-6 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
