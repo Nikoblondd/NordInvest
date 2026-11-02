@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     const session = await new Stripe(key).checkout.sessions.create({
       mode: "payment",
       locale: "da",
+      // A personal service, not a digital product, so NordInvest is the seller.
+      managed_payments: { enabled: false },
       line_items: [{
         quantity: 1,
         price_data: {
@@ -38,9 +40,10 @@ export async function POST(req: Request) {
       metadata: { product: "gennemgang", samtykke: "ja" },
       success_url: `${site.url}/gennemgang?tak=1`,
       cancel_url: `${site.url}/gennemgang`,
-    });
+    } as Stripe.Checkout.SessionCreateParams);
     return NextResponse.redirect(session.url ?? `${site.url}/gennemgang?fejl=1`, 303);
-  } catch {
+  } catch (err) {
+    console.error("[gennemgang] checkout failed:", (err as Error).message);
     return NextResponse.redirect(`${site.url}/gennemgang?fejl=1`, 303);
   }
 }
