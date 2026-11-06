@@ -118,6 +118,12 @@ export async function readBoligDeals(opts: {
 
 // ── investment / commercial ──────────────────────────────────────────────────
 /** How many investment and commercial properties are for sale right now (the agent's live count). */
+/** One row of the market dataset by its id (e.g. "ejendomstorvet:<uuid>"), or null. */
+export async function readMarketRow(id: string): Promise<Record<string, unknown> | null> {
+  const r = await queryPage(`select=*&id=eq.${encodeURIComponent(id)}&limit=1`);
+  return (r?.rows[0] as Record<string, unknown> | undefined) ?? null;
+}
+
 export async function countInvestments(): Promise<number | null> {
   const r = await queryPage("market=eq.investering&status=neq.gone&select=id&limit=1", true);
   return r?.total ?? null;

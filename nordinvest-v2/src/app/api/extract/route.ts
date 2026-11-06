@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { gateApi } from "@/lib/gate";
+import { ZIP_NAME } from "@/lib/postnumre";
+import { readMarketRow } from "@/lib/portals/marketdb";
+import { etImage } from "@/lib/portals/ejendomstorvet";
+import { caseFromUrl, findCases, listingPhotos as etPhotos } from "@/lib/broker/cases";
+import { investHref } from "@/lib/deal-links";
+import type { InvestmentDeal } from "@/lib/deals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +51,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid_url" }, { status: 400 });
   }
 
+  // Ejendomstorvet blocks page fetches, so the listing comes from the market
+  // dataset (or its search API), and the photos from the agent's own page.
+  if (/(^|\.)ejendomstorvet\.dk$/i.test(host)) {
+    const et = await fromEjendomstorvet(url).catch(() => null);
+    return et ?? NextResponse.json({ ok: false, error: "fetch_403" });
+  }
+
   // Portal-specific fast paths bypass Cloudflare bot-protection by hitting the
   // portal's own public JSON API instead of scraping the SPA shell. Falls back
   // to generic HTML extraction if the API misses.
@@ -65,20 +78,20 @@ export async function GET(req: NextRequest) {
               if (!seen.has(u)) { seen.add(u); merged.push(u); }
               if (merged.length >= 30) break;
             }
-            return NextResponse.json({ ...via, images: merged });
+            return done({ ...via, images: merged });
           }
         } catch {
           /* mægler enrichment is best-effort */
         }
       }
-      return NextResponse.json(via);
+      return done(via);
     }
     // If Boligsiden's API didn't have this listing but we got a mægler URL out
     // of the case data, fetch that page instead. The mæglers (Home, EDC, Estate,
     // Danbolig, Nybolig) all return real HTML for us.
     if (via && via.followUrl) {
       const followed = await extractFromMaeglerUrl(via.followUrl);
-      if (followed.ok) return NextResponse.json(followed);
+      if (followed.ok) return done(followed);
     }
     // Last fallback: hand the parsed address back so the analyzer can still
     // prefill the address field, trigger BBR enrichment, and let the user
@@ -166,7 +179,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "nothing_found", images });
   }
   void found;
-  return NextResponse.json({ ok: true, fields: f, found: foundAll, images });
+  return done({ ok: true, fields: f, found: foundAll, images });
 }
 
 /** Strip a brand suffix ("… | LILIENHOFF", "… - Investering") and empty parts. */
@@ -523,6 +536,118 @@ type BsCase = {
     bfeNumbers?: number[];
   };
 };
+
+
+const ET_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/**
+ * An Ejendomstorvet investment listing: price, stated yield, operating costs
+ * and type. When it has a yield, `analyzeHref` opens it as an investment
+ * analysis, the same way a Deal-motor card does.
+ */
+async function fromEjendomstorvet(url: string) {
+  const id = url.match(ET_ID)?.[0]?.toLowerCase();
+  if (!id) return null;
+  const [row, live] = await Promise.all([readMarketRow(`ejendomstorvet:${id}`), caseFromUrl(url).catch(() => null)]);
+  const n = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
+  const c = row
+    ? { addr: String(row.address ?? ""), price: n(row.price), yieldPct: n(row.return_percent), subcat: (row.subcategory as string | null) ?? null, image: etImage(row.image), opex: n(row.operating_cost), area: n(row.area), energy: (row.energy_label as string | null) ?? null }
+    : live
+    ? { addr: live.addr, price: live.price, yieldPct: live.yieldPct, subcat: live.subcat, image: live.image, opex: live.opex, area: live.area, energy: null }
+    : null;
+  if (!c?.price || !c.addr) return null;
+
+  // The agent's page has the full gallery; find it through the search when the link lookup missed it.
+  const agencyUrl = live?.agencyUrl ?? (await findCases(c.addr).catch(() => [])).find((x) => x.id.toLowerCase() === id)?.agencyUrl ?? null;
+  const agent = agencyUrl ? await extractFromMaeglerUrl(agencyUrl).catch(() => null) : null;
+  const agentPhotos = listingPhotos(agent?.images ?? []);
+  const etList = agentPhotos.length >= 4 ? [] : await etPhotos(url, c.image).catch(() => (c.image ? [c.image] : []));
+  const images = Array.from(new Set([...etList, ...agentPhotos]));
+
+  const fields: Fields = { address: c.addr, price: c.price };
+  if (c.area) fields.area = c.area;
+  if (c.yieldPct) fields.yieldPct = c.yieldPct;
+  if (c.subcat) fields.propertyType = c.subcat;
+  if (c.energy) fields.energyLabel = c.energy;
+  if (agent?.fields?.yearBuilt) fields.yearBuilt = agent.fields.yearBuilt;
+  const found = Object.keys(fields);
+  const analyzeHref = c.yieldPct
+    ? investHref({ url, price: c.price, area: c.area, noi: (c.price * c.yieldPct) / 100, operatingCost: c.opex, subcategory: c.subcat, address: c.addr } as unknown as InvestmentDeal, "40", "5")
+    : null;
+  return done({ ok: true, fields, found, images, market: "investering", analyzeHref });
+}
+
+/** Ranges a real listing can have. A value outside is a misread label (e.g. the price read as rooms). */
+const SANE: Partial<Record<keyof Fields, [number, number]>> = {
+  price: [50_000, 2_000_000_000],
+  area: [10, 100_000],
+  rooms: [1, 60],
+  yearBuilt: [1500, new Date().getFullYear() + 3],
+  monthlyExpenses: [0, 500_000],
+  lotArea: [1, 10_000_000],
+  yieldPct: [0.1, 30],
+};
+
+/** Send a result with impossible numbers dropped and the gallery cleaned. */
+function done<T extends { fields?: Fields; found?: string[]; images?: string[] }>(r: T) {
+  const f = r.fields;
+  // "Aastrupvej 9F, 6100" (EDC leaves the town out): add it from the postcode.
+  if (f && typeof f.address === "string") {
+    const zip = f.address.match(/\b(\d{4})\s*$/)?.[1];
+    if (zip && ZIP_NAME[Number(zip)]) f.address = `${f.address} ${ZIP_NAME[Number(zip)]}`;
+  }
+  if (f) {
+    for (const [k, [lo, hi]] of Object.entries(SANE) as [keyof Fields, [number, number]][]) {
+      const v = f[k];
+      if (typeof v === "number" && (!Number.isFinite(v) || v < lo || v > hi)) delete f[k];
+    }
+  }
+  const found = r.found?.filter((k) => !f || (f as Record<string, unknown>)[k] != null);
+  return NextResponse.json({ ...r, found, images: listingPhotos(r.images ?? []) });
+}
+
+/** The Mindworking media id and purpose behind a mindworking.eu image URL. */
+function mindworking(u: string): { id: string; purpose: number } | null {
+  const m = u.match(/mediaDataMediaPurposeId\/([^/?]+)/);
+  if (!m) return null;
+  try {
+    const raw = Buffer.from(m[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const id = raw.match(/MediaDataId"\s*:\s*(\d+)/)?.[1];
+    const purpose = Number(raw.match(/MediaPurposeId"\s*:\s*(\d+)/)?.[1]);
+    return id ? { id, purpose } : null;
+  } catch {
+    return null;
+  }
+}
+
+// Site chrome the brokers' pages carry next to the listing: app assets, CMS
+// graphics, icons, map pins, the agent's portrait, AI-assistant promos.
+const CHROME = /\/_nuxt\/|\/cms\/media\/|danbolig\.dk\/media\/|\bikon|coming-soon|error-|overview|map-preview|\/pin-|assistent|klara|\.svg(\?|$)|medarbejder|employee|staff|portrait|maegler-?foto|\/wp-content\/themes\/|shopmedia|cluster\.png|logo/i;
+// Mindworking purpose 19 is the agent's portrait, not the home.
+const MW_PORTRAIT = new Set([19]);
+
+/** Keep only photos of the listing itself: no chrome, no portraits, one copy of each photo, the listing's own image host. */
+function listingPhotos(urls: string[]): string[] {
+  const seen = Object.create(null) as Record<string, true>;
+  const kept: string[] = [];
+  for (const u of urls) {
+    if (CHROME.test(u)) continue;
+    const mw = mindworking(u);
+    if (mw && MW_PORTRAIT.has(mw.purpose)) continue;
+    // One copy per photo: Mindworking by media id, EDC & co. by the name without size and query.
+    const key = mw ? `mw:${mw.id}` : u.replace(/\?.*$/, "").replace(/_Size\d+x\d+(crop)?/i, "").replace(/-\d{2,4}x\d{2,4}(?=\.\w+$)/, "");
+    if (seen[key]) continue;
+    seen[key] = true;
+    kept.push(u);
+  }
+  // When most photos come from one image host, the rest are stray site images.
+  const hostOf = (u: string) => { try { return new URL(u).hostname; } catch { return ""; } };
+  const count = new Map<string, number>();
+  for (const u of kept) count.set(hostOf(u), (count.get(hostOf(u)) ?? 0) + 1);
+  const [top, n] = Array.from(count.entries()).sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const photos = n >= 4 ? kept.filter((u) => hostOf(u) === top) : kept;
+  return photos.slice(0, 30);
+}
 
 /* ---------------- listing photos (for AI condition analysis) ---------------- */
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, BarChart3, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BarChart3 } from "lucide-react";
 import { Nav } from "@/components/Nav";
 import { createClient } from "@/lib/supabase/server";
 import { DealsOptIn } from "@/components/account/DealsOptIn";
@@ -106,7 +106,6 @@ export default async function KontoPage() {
         <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-6">
           {hasToolAccess(user) && (
             <>
-              <Link href="/dashboard/launch" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[14px] font-medium"><Rocket size={15} /> Launch</Link>
               <Link href="/dashboard/analytics" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[14px] font-medium"><BarChart3 size={15} /> Analytics</Link>
             </>
           )}

@@ -428,6 +428,12 @@ export function AnalyzerApp() {
       if (elapsed < 2600) await new Promise((r) => setTimeout(r, 2600 - elapsed));
       if (cancelled) return;
 
+      // An investment listing (Ejendomstorvet) pasted as a link: open it as an
+      // investment analysis, like a Deal-motor card, instead of as a home.
+      if (!isInvestment && typeof d?.analyzeHref === "string" && d.analyzeHref.startsWith("/analyseren?")) {
+        window.location.replace(d.analyzeHref.replace(/^\/analyseren/, window.location.pathname));
+        return;
+      }
       if (Array.isArray(d.images)) setImages(d.images as string[]);
       if (d?.fields?.propertyType) setListingType(String(d.fields.propertyType));
       if (Number(d?.fields?.bfe) > 0) setBfe(Number(d.fields.bfe));
