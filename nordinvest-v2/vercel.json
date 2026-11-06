@@ -34,7 +34,7 @@
     },
     {
       "path": "/api/agents/cron",
-      "schedule": "3 * * * *"
+      "schedule": "0 4 * * *"
     }
   ]
 }
