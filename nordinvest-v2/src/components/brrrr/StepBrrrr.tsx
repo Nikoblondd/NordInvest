@@ -1,0 +1,189 @@
+"use client";
+
+import { CircleCheck, CircleSlash, Handshake, Plus, Trash2 } from "lucide-react";
+import { Segmented, btn } from "@/components/app/ui";
+import { clsx } from "@/lib/clsx";
+import type { Derived } from "@/lib/brrrr/model";
+import type { Assumptions, Project } from "@/lib/brrrr/project";
+import type { Line } from "@/lib/brrrr/finance";
+import type { Update } from "./ProjectApp";
+import { Missing, NumField, Panel, Source } from "./parts";
+import { kr, krMd, pct, signed } from "./fmt";
+
+export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Update }) {
+  const a = p.assumptions;
+  const set = <K extends keyof Assumptions>(k: K, v: Assumptions[K]) => update((x) => ({ ...x, assumptions: { ...x.assumptions, [k]: v } }));
+  const r = d.result;
+  const v = d.verdict;
+  const i = d.input;
+
+  return (
+    <div className="space-y-4">
+      {/* Conclusion first: it is what the page is for. */}
+      {v && r && i ? (
+        <section className={clsx("rounded-2xl border p-5 sm:p-6", v.kind === "koeb" ? "border-emerald-200 bg-emerald-50" : v.kind === "forhandl" ? "border-amber-200 bg-amber-50" : "border-rose-200 bg-rose-50")}>
+          <div className="flex items-start gap-3">
+            <span className={clsx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", v.kind === "koeb" ? "bg-emerald-100 text-emerald-700 ring-emerald-200" : v.kind === "forhandl" ? "bg-amber-100 text-amber-700 ring-amber-200" : "bg-rose-100 text-rose-700 ring-rose-200")}>
+              {v.kind === "koeb" ? <CircleCheck size={22} strokeWidth={1.8} /> : v.kind === "forhandl" ? <Handshake size={22} strokeWidth={1.8} /> : <CircleSlash size={22} strokeWidth={1.8} />}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-slate-600">Konklusion</p>
+              <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{v.title}</h2>
+              <ul className="mt-2 space-y-1 text-[14px] text-slate-800">{v.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5 sm:grid-cols-4">
+            <Kpi k="Penge tilbage i boligen" v={kr(r.cashLeft)} s={r.cashLeft <= 0 ? "I får alt ud igen" : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af det, I lagde i`} />
+            <Kpi k="Cash flow før afdrag" v={krMd(r.monthly.cashflowExPrincipal)} tone={r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg"} s={`${krMd(r.monthly.cashflow)} efter afdrag`} />
+            <Kpi k="Ved +2 procentpoint" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
+            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Cash flow før afdrag ÷ penge tilbage" />
+          </dl>
+          <p className="mt-3 text-[13px] text-slate-600">Krav: egenkapitalen rækker til toppen ({kr(r.peakCash)} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>
+        </section>
+      ) : (
+        <Panel title="Konklusion">
+          <p className="text-[14px] text-slate-600">Konklusionen kræver:</p>
+          <ul className="mt-2 space-y-2">{d.missing.map((m) => <li key={m}><Missing text={m} /></li>)}</ul>
+        </Panel>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-4">
+          {r && i && (
+            <>
+              <Panel title="1. Køb">
+                <Rows rows={[{ label: "Købspris", amount: i.price }, ...r.buy.costs]} />
+                <Total label="Lån ved køb" amount={r.buy.loan} note={`${a.buyLtvPct} % belåning`} />
+                <Total label="Egen betaling ved køb" amount={r.buy.cashNeeded} strong />
+              </Panel>
+              <Panel title="2. Renovering">
+                <Rows rows={[{ label: "Renovering (jeres plan)", amount: r.rehab.renovation }, { label: `Uforudset (${a.contingencyPct} %)`, amount: r.rehab.contingency }, ...r.rehab.holdingLines]} />
+                <Total label="Renovering i alt" amount={r.rehab.total} strong />
+                <Total label="Alt i alt (køb + renovering)" amount={r.allIn} />
+              </Panel>
+              <Panel title="3. Omlægning">
+                <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af spændet)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
+                <Total label="Penge ud ved omlægning" amount={r.refi.cashOut} strong />
+                <Total label="Penge tilbage i boligen" amount={r.cashLeft} note={`Toppen før omlægning: ${kr(r.peakCash)}`} />
+              </Panel>
+              <Panel title="4. Hver måned som udlejet">
+                <Rows rows={[
+                  { label: "Leje", amount: r.monthly.rent },
+                  { label: `Tomgang (${a.vacancyPct} %)`, amount: -r.monthly.vacancy },
+                  { label: "Faste udgifter", amount: -r.monthly.costs },
+                  { label: `Renter (${pct(a.refiRatePct)})`, amount: -r.monthly.interest },
+                  { label: `Bidrag (${pct(a.bidragPct)})`, amount: -r.monthly.bidrag },
+                ]} unit="kr/md." />
+                <Total label="Cash flow før afdrag" amount={r.monthly.cashflowExPrincipal} strong unit="kr/md." />
+                <Rows rows={[{ label: "Afdrag (opsparing i boligen)", amount: -r.monthly.principal }]} unit="kr/md." />
+                <Total label="Cash flow efter afdrag" amount={r.monthly.cashflow} unit="kr/md." />
+                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">Stresstest: stiger renten til {pct(r.stress.ratePct)}, bliver cash flow før afdrag <b className="tabular-nums">{krMd(r.stress.cashflow)}</b>, og den samlede ydelse {krMd(r.stress.payment)}.</p>
+                <Source text="Leje fra trin 4, faste udgifter fra listen til højre, lån fra jeres antagelser. Afdrag er vist for sig, fordi det er opsparing, ikke en udgift." />
+              </Panel>
+              <Panel title="5. Om 5, 10 og 20 år">
+                <div className="-mx-4 overflow-x-auto sm:mx-0">
+                  <table className="w-full min-w-[560px] text-[13px] tabular-nums">
+                    <thead><tr className="border-b border-slate-200 text-left text-[12px] text-slate-500"><th className="py-2 pl-4 font-medium sm:pl-0">Efter</th><th className="px-2 text-right font-medium">Værdi</th><th className="px-2 text-right font-medium">Gæld</th><th className="px-2 text-right font-medium">Friværdi</th><th className="px-2 text-right font-medium">Cash flow i alt</th><th className="px-2 text-right font-medium">Gevinst</th><th className="pr-4 text-right font-medium sm:pr-0">I dagens kroner</th></tr></thead>
+                    <tbody>
+                      {d.projection.map((row) => (
+                        <tr key={row.year} className="border-b border-slate-100">
+                          <td className="py-2 pl-4 font-medium sm:pl-0">{row.year} år</td>
+                          <td className="px-2 text-right">{kr(row.value)}</td>
+                          <td className="px-2 text-right text-slate-600">{kr(row.loan)}</td>
+                          <td className="px-2 text-right">{kr(row.equity)}</td>
+                          <td className={clsx("px-2 text-right", row.cumulativeCashflow < 0 && "text-rose-700")}>{kr(row.cumulativeCashflow)}</td>
+                          <td className="px-2 text-right">{kr(row.nominalGain)}</td>
+                          <td className="pr-4 text-right font-semibold sm:pr-0">{kr(row.realGain)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-[13px] text-slate-600">Gevinst = friværdi + samlet cash flow − de penge, der stadig står i boligen. &quot;I dagens kroner&quot; trækker inflationen ud. Det er en fremskrivning med jeres satser, ikke en prognose: ret dem til højre og se, hvor følsom den er.</p>
+              </Panel>
+            </>
+          )}
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          <Panel title="Jeres antagelser">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2"><NumField id="eq" label="Egenkapital" value={a.equity} onChange={(n) => set("equity", n)} suffix="kr" step={10000} /></div>
+              <NumField id="bl" label="Belåning ved køb" value={a.buyLtvPct} onChange={(n) => set("buyLtvPct", n)} suffix="%" />
+              <NumField id="br" label="Rente ved køb" value={a.buyRatePct} onChange={(n) => set("buyRatePct", n)} suffix="%" step={0.1} />
+              <NumField id="rm" label="Renoveringstid" value={a.renovationMonths} onChange={(n) => set("renovationMonths", n)} suffix="mdr." />
+              <NumField id="ct" label="Uforudset" value={a.contingencyPct} onChange={(n) => set("contingencyPct", n)} suffix="%" />
+              <NumField id="rl" label="Belåning ved omlægning" value={a.refiLtvPct} onChange={(n) => set("refiLtvPct", n)} suffix="%" hint="Op til 80 % i ejerbolig, typisk 60–75 % til udlejning" />
+              <NumField id="rr" label="Rente ved omlægning" value={a.refiRatePct} onChange={(n) => set("refiRatePct", n)} suffix="%" step={0.1} />
+              <NumField id="bd" label="Bidrag" value={a.bidragPct} onChange={(n) => set("bidragPct", n)} suffix="% om året" step={0.05} />
+              <NumField id="rf" label="Låneomkostninger" value={a.refiFeePct} onChange={(n) => set("refiFeePct", n)} suffix="%" step={0.1} />
+              <NumField id="ly" label="Løbetid" value={a.loanYears} onChange={(n) => set("loanYears", n)} suffix="år" />
+              <NumField id="io" label="Afdragsfrie år" value={a.interestOnlyYears} onChange={(n) => set("interestOnlyYears", n)} suffix="år" />
+              <NumField id="vc" label="Tomgang" value={a.vacancyPct} onChange={(n) => set("vacancyPct", n)} suffix="%" />
+            </div>
+            <p className="mt-4 text-[13px] font-medium text-slate-700">Værdi brugt til omlægning</p>
+            <div className="mt-1"><Segmented label="Værdi til omlægning" size="sm" value={a.arvCase} onChange={(x) => set("arvCase", x)} options={[{ id: "low", label: "Bunden (forsigtig)" }, { id: "mid", label: "Midten" }]} /></div>
+            <p className="mt-1 text-[12px] text-slate-500">Banken vurderer selv. Bunden er det forsigtige valg.</p>
+          </Panel>
+
+          <Panel title="Faste udgifter pr. måned" action={<button type="button" onClick={() => set("costs", [...a.costs, { label: "Ny udgift", amount: 0, source: "Jeres tal" }])} className={btn.ghost}><Plus size={14} /> Tilføj</button>}>
+            <ul className="space-y-2">
+              {a.costs.map((c, idx) => (
+                <li key={idx} className="rounded-lg border border-slate-200 p-2">
+                  <div className="flex items-center gap-2">
+                    <input aria-label="Udgift" value={c.label} onChange={(e) => set("costs", a.costs.map((x, j) => (j === idx ? { ...x, label: e.target.value } : x)))} className="h-9 min-w-0 flex-1 rounded-md border border-transparent px-1.5 text-[13px] hover:border-slate-200 focus:border-blue-500 focus:outline-none" />
+                    <input aria-label="Beløb pr. måned" type="number" min={0} value={c.amount} onChange={(e) => set("costs", a.costs.map((x, j) => (j === idx ? { ...x, amount: Math.max(0, Number(e.target.value) || 0), source: x.source.startsWith("Jeres") ? x.source : "Jeres tal" } : x)))} className="h-9 w-24 rounded-md border border-slate-300 px-2 text-right text-[13px] tabular-nums" />
+                    <button type="button" aria-label="Fjern" onClick={() => set("costs", a.costs.filter((_, j) => j !== idx))} className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={14} /></button>
+                  </div>
+                  <p className="px-1.5 text-[11px] text-slate-400">{c.source}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex justify-between text-[14px] font-semibold text-slate-900"><span>I alt</span><span className="tabular-nums">{krMd(d.monthlyCosts)}</span></p>
+          </Panel>
+
+          <Panel title="Fremskrivning">
+            <div className="grid grid-cols-3 gap-2">
+              <NumField id="inf" label="Inflation" value={a.inflationPct} onChange={(n) => set("inflationPct", n)} suffix="%" step={0.1} />
+              <NumField id="app" label="Prisstigning" value={a.appreciationPct} onChange={(n) => set("appreciationPct", n)} suffix="%" step={0.1} />
+              <NumField id="rg" label="Lejestigning" value={a.rentGrowthPct} onChange={(n) => set("rentGrowthPct", n)} suffix="%" step={0.1} />
+            </div>
+            <p className="mt-2 text-[12px] text-slate-500">Om året. Reguleret leje stiger typisk kun med nettoprisindekset.</p>
+          </Panel>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ k, v, s, tone }: { k: string; v: string; s?: string; tone?: "pos" | "neg" }) {
+  return (
+    <div className="min-w-0 bg-white/70 px-3 py-3">
+      <dt className="text-[12px] text-slate-500">{k}</dt>
+      <dd className={clsx("truncate text-[17px] font-semibold tabular-nums", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{v}</dd>
+      {s && <dd className="truncate text-[11px] text-slate-500">{s}</dd>}
+    </div>
+  );
+}
+
+function Rows({ rows, unit }: { rows: Line[]; unit?: string }) {
+  return (
+    <ul className="divide-y divide-slate-100 text-[14px]">
+      {rows.map((l, idx) => (
+        <li key={`${l.label}-${idx}`} className="flex items-start justify-between gap-3 py-1.5">
+          <span className="min-w-0 text-slate-700">{l.label}{l.note && <span className="block text-[12px] text-slate-400">{l.note}</span>}</span>
+          <span className="shrink-0 tabular-nums text-slate-900">{unit ? krMd(l.amount) : kr(l.amount)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Total({ label, amount, note, strong, unit }: { label: string; amount: number; note?: string; strong?: boolean; unit?: string }) {
+  return (
+    <div className={clsx("mt-1 flex items-start justify-between gap-3 border-t py-2", strong ? "border-slate-300" : "border-slate-100")}>
+      <span className={clsx("text-[14px]", strong ? "font-semibold text-slate-900" : "text-slate-700")}>{label}{note && <span className="block text-[12px] font-normal text-slate-400">{note}</span>}</span>
+      <span className={clsx("shrink-0 tabular-nums", strong ? "text-[15px] font-semibold" : "text-[14px]", amount < 0 ? "text-rose-700" : "text-slate-900")}>{unit ? krMd(amount) : kr(amount)}</span>
+    </div>
+  );
+}

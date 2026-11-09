@@ -86,7 +86,7 @@ export type Project = {
   bbr: Bbr | null;
   valuation: (Valuation & { fetchedAt: string; sources: string[]; zips: string[] }) | null;
   condition: Condition;
-  plan: { before: Plan | null; after: Plan | null; imageUrl: string | null; note: string | null };
+  plan: { before: Plan | null; after: Plan | null; imageUrl: string | null; note: string | null; /** The traced image's width in metres, so the drawing stays on top of it. */ imageWidthM?: number | null };
   selection: Selection;
   conditionReport: { fileName: string; uploadedAt: string; items: ConditionItem[]; warnings: string[] } | null;
   rent: { suggested: number | null; ppmMonth: number | null; source: string | null; ruling: RentRuling | null } | null;

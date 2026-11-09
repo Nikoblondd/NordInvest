@@ -250,3 +250,12 @@ export function bounds(p: Plan): { x: number; y: number; w: number; h: number } 
   const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y));
   return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
 }
+
+/** Coordinates within 20 cm of each other become one line, so neighbouring rooms share their wall exactly. */
+export function snapLines(vals: number[], tol = 0.2): (v: number) => number {
+  const s = Array.from(new Set(vals)).sort((a, b) => a - b);
+  const groups: number[][] = [];
+  for (const v of s) { const g = groups[groups.length - 1]; if (g && v - g[g.length - 1] <= tol) g.push(v); else groups.push([v]); }
+  const means = groups.map((g) => ({ lo: g[0], hi: g[g.length - 1], m: Math.round((g.reduce((a, b) => a + b, 0) / g.length) * 100) / 100 }));
+  return (v: number) => means.find((g) => v >= g.lo - 1e-9 && v <= g.hi + 1e-9)?.m ?? v;
+}

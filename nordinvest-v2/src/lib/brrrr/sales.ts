@@ -22,7 +22,8 @@ export const centroid = (zip: string) => (C[zip] ? { lat: C[zip][0], lon: C[zip]
 
 /** Boligsiden addressType → our home type. Andelsboliger have no tinglyst price and are left out. */
 export function homeTypeOf(addressType?: string | null): HomeType {
-  switch (addressType) {
+  // Boligsiden writes types with spaces ("terraced house"); older data used camelCase.
+  switch ((addressType ?? "").replace(/\s+(\w)/g, (_, c: string) => c.toUpperCase())) {
     case "condo":
     case "villaApartment":
       return "lejlighed";
@@ -31,6 +32,8 @@ export function homeTypeOf(addressType?: string | null): HomeType {
     case "houseWithFlat":
       return "hus";
     case "terraced":
+    case "terracedHouse":
+    case "doubleHouse":
       return "raekkehus";
     case "holidayHouse":
       return "fritidshus";
@@ -39,7 +42,7 @@ export function homeTypeOf(addressType?: string | null): HomeType {
   }
 }
 
-export const BS_TYPES: Record<HomeType, string> = { lejlighed: "condo", hus: "villa", raekkehus: "terraced", fritidshus: "holidayHouse", andet: "condo" };
+export const BS_TYPES: Record<HomeType, string> = { lejlighed: "condo", hus: "villa", raekkehus: "terraced house", fritidshus: "holiday house", andet: "condo" };
 
 /** Postcodes whose centre lies within `km` of the home, nearest first (the home's own first). */
 export function nearbyZips(zip: string, km: number, max = 5): string[] {
@@ -100,7 +103,7 @@ async function boligsidenZip(zip: string, type: HomeType, area: number): Promise
   const lo = Math.floor(area * 0.6), hi = Math.ceil(area * 1.6);
   const cases: BsCase[] = [];
   for (let page = 1; page <= 4; page++) {
-    const url = `${BS}?zipCodes=${zip}&addressTypes=${BS_TYPES[type]}&housingArea=${lo}-${hi}&per_page=50&page=${page}`;
+    const url = `${BS}?zipCodes=${zip}&addressTypes=${encodeURIComponent(BS_TYPES[type])}&housingArea=${lo}-${hi}&per_page=50&page=${page}`;
     const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
     if (!r?.ok) break;
     const j = (await r.json().catch(() => null)) as { cases?: BsCase[] } | null;

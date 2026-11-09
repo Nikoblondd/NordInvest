@@ -1,0 +1,44 @@
+"use client";
+
+import { AlertTriangle, Database } from "lucide-react";
+import { clsx } from "@/lib/clsx";
+
+/* Small shared parts for the project steps. */
+
+export function Panel({ title, action, children, className, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
+  return (
+    <section id={id} className={clsx("rounded-2xl border border-slate-200 bg-white card-highlight", className)}>
+      {title && (
+        <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-slate-100 px-4 py-2 sm:px-5">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
+          {action}
+        </div>
+      )}
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
+/** Where a number comes from. Every figure on the page carries one. */
+export function Source({ text }: { text: string }) {
+  return <p className="mt-4 flex items-start gap-1.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500"><Database size={13} strokeWidth={1.8} className="mt-px shrink-0" />Kilde: {text}</p>;
+}
+
+export function Missing({ text }: { text: string }) {
+  return <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-950"><AlertTriangle size={15} strokeWidth={1.8} className="mt-px shrink-0 text-amber-600" />{text}</p>;
+}
+
+export function NumField({ label, value, onChange, suffix, step = 1, min = 0, hint, id }: { label: string; value: number; onChange: (n: number) => void; suffix?: string; step?: number; min?: number; hint?: string; id: string }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-[13px] font-medium text-slate-700">{label}</label>
+      <div className="mt-1 flex h-11 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
+        <input id={id} type="number" inputMode="decimal" step={step} min={min} value={Number.isFinite(value) ? value : 0}
+          onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+          className="h-full min-w-0 flex-1 rounded-lg bg-transparent px-3 text-[15px] tabular-nums text-slate-900 outline-none" />
+        {suffix && <span className="shrink-0 pr-3 text-[13px] text-slate-500">{suffix}</span>}
+      </div>
+      {hint && <p className="mt-1 text-[12px] text-slate-500">{hint}</p>}
+    </div>
+  );
+}

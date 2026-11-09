@@ -14,12 +14,12 @@ const BS_BASE = "https://api.boligsiden.dk/search/cases";
 const TYPE_MAP: Record<string, string> = {
   condo: "condo",
   villa: "villa",
-  terraced: "terraced",
+  terraced: "terraced house",
   cooperative: "cooperative",
-  holiday: "holidayHouse",
+  holiday: "holiday house",
   farm: "farm",
-  houseWithFlat: "houseWithFlat",
-  villa_apartment: "villaApartment",
+  houseWithFlat: "villa",
+  villa_apartment: "villa apartment",
 };
 
 export type Comparable = {
@@ -94,7 +94,7 @@ export async function getComparables(
   const maxArea = Math.ceil(areaM2 * 1.3);
   const url =
     `${BS_BASE}?zipCodes=${encodeURIComponent(zip)}` +
-    `&addressTypes=${bsType}` +
+    `&addressTypes=${encodeURIComponent(bsType)}` +
     `&housingArea=${minArea}-${maxArea}` +
     `&per_page=40`;
 

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { gateApi } from "@/lib/gate";
 import { ZIP_NAME } from "@/lib/postnumre";
-import type { InvestmentDeal } from "@/lib/deals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -528,7 +527,6 @@ type BsCase = {
 };
 
 
-const ET_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /**
  * An Ejendomstorvet investment listing: price, stated yield, operating costs

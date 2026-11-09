@@ -4,6 +4,7 @@
  * platform takes no payments.)
  */
 export const CHECKOUT_COOKIE = "ni_buy";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const checkoutDest = (_raw: string | null | undefined): string | null => null;
 
 export const RETURN_COOKIE = "ni_return";

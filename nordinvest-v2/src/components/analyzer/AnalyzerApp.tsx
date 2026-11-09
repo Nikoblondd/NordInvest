@@ -6,13 +6,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Loader2, CheckCircle2, AlertCircle, AlertTriangle, XCircle, Info, FileSpreadsheet, ChevronDown, ChevronRight, HelpCircle, X, Bookmark, Check, FileText, Bell, BellRing, ArrowRight, CalendarPlus, ListPlus, Gavel, Upload, SlidersHorizontal } from "lucide-react";
-import { EMPTY_MAPPE, STAGES, STAGE_LABEL, type Mappe, type Stage } from "@/lib/mappe/checklist";
+import { Loader2, CheckCircle2, AlertCircle, AlertTriangle, XCircle, Info, FileSpreadsheet, ChevronDown, ChevronRight, HelpCircle, X, FileText, ArrowRight, SlidersHorizontal } from "lucide-react";
+import { EMPTY_MAPPE, type Mappe, type Stage } from "@/lib/mappe/checklist";
 import { AppHero } from "@/components/analyzer/story/AppHero";
 import type { HeroMetric } from "@/components/analyzer/story/DealHero";
 import { toneNum } from "@/components/analyzer/story/tone";
 import { Toast } from "@/components/app/ui";
-import { addTaskToRow } from "@/lib/app/pipeline";
 import { analyze, kr, krMd, pct, num, type Strategy, type AnalysisResult } from "@/lib/analysis";
 import { runUncertainty } from "@/lib/uncertainty";
 import { assessInvestment } from "@/lib/deals";
@@ -252,11 +251,10 @@ export function AnalyzerApp() {
   const [fullSheet, setFullSheet] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [save, setSave] = useState<{ status: "idle" | "saving" | "saved" | "limit" | "error"; msg?: string; id?: string }>({ status: "idle" });
-  const [saveStage, setSaveStage] = useState<Stage>("screening");
+  const [saveStage] = useState<Stage>("screening");
   // The analysis as tabs inside the app, and the appointment dialog it can open.
   const [tab, setTab] = useState("overblik");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
-  const [watch, setWatch] = useState<{ status: "idle" | "saving" | "saved" | "error"; msg?: string }>({ status: "idle" });
   const [listingUrl, setListingUrl] = useState<string | null>(null);
   const [ex, setEx] = useState<Extract>({ status: "idle" });
   const [cal, setCal] = useState<CalState>(NEUTRAL_CAL);
@@ -903,32 +901,8 @@ export function AnalyzerApp() {
     window.open("/rapport", "_blank");
   };
 
-  const startWatch = async () => {
-    if (!listingUrl) return;
-    const supabase = await loadSupabase();
-    if (!supabase) { window.location.href = "/auth/login?next=/app/analyser"; return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { window.location.href = "/auth/login?next=/app/analyser"; return; }
-    setWatch({ status: "saving" });
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const { error } = await supabase.from("watches").insert({
-      user_id: user.id,
-      listing_url: listingUrl,
-      address,
-      strategy: inputs.strategy,
-      inputs: { ...inputs },
-      baseline_price: inputs.price,
-      baseline_score: r.score,
-      current_price: inputs.price,
-      current_score: r.score,
-      price_history: [{ d: todayStr, price: inputs.price, score: r.score }],
-      status: "active",
-    });
-    if (error) setWatch({ status: "error", msg: error.message });
-    else setWatch({ status: "saved" });
-  };
-
-  /** Saves the property to the pipeline (once) and returns its id. */
+  /** Saves the property to the pipeline (once) and returns its id. Kept for the bank report flow. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const saveToPortfolio = async (): Promise<string | null> => {
     if (save.status === "saved" && save.id) return save.id;
     const supabase = await loadSupabase();
