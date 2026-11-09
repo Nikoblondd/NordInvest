@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
+import { fmtFloor } from "@/lib/brrrr/address";
 import { nearbyZips } from "@/lib/brrrr/sales";
 import zipCentroids from "@/data/zip-centroids.json";
 
@@ -35,7 +36,7 @@ async function forSale(zip: string): Promise<Record<string, unknown>[]> {
       const a = c.address ?? {};
       const img = c.defaultImage?.imageSources?.slice().sort((x, y) => (x.size?.width ?? 0) - (y.size?.width ?? 0)).find((x) => (x.size?.width ?? 0) >= 300)?.url ?? null;
       out.push({ lat: c.coordinates.lat, lon: c.coordinates.lon, plot: t === "full year plot", type: t, price: c.priceCash ?? null, area: c.housingArea ?? null, lot: c.lotArea ?? null,
-        address: `${a.roadName ?? ""} ${a.houseNumber ?? ""}${a.floor ? `, ${a.floor}.${a.door ? ` ${a.door}` : ""}` : ""}, ${a.zipCode ?? ""} ${a.cityName ?? ""}`.trim(),
+        address: `${a.roadName ?? ""} ${a.houseNumber ?? ""}${fmtFloor(a.floor, a.door)}, ${a.zipCode ?? ""} ${a.cityName ?? ""}`.trim(),
         url: c.slugAddress ? `https://www.boligsiden.dk/adresse/${c.slugAddress}` : null, image: img });
     }
   }
@@ -45,7 +46,8 @@ async function forSale(zip: string): Promise<Record<string, unknown>[]> {
 /** GET ?bbox=w,s,e,n : local plans (proposals and plans adopted in the last 24 months) and homes and plots for sale in view. */
 export async function GET(req: NextRequest) {
   const v = await viewer();
-  if (!v) return NextResponse.json({ ok: false }, { status: 403 });
+  // The dev preview (/dev/kort) runs without a login; production always requires one.
+  if (!v && process.env.NODE_ENV !== "development") return NextResponse.json({ ok: false }, { status: 403 });
   const bbox = (req.nextUrl.searchParams.get("bbox") ?? "").split(",").map(Number);
   if (bbox.length !== 4 || bbox.some((n) => !Number.isFinite(n))) return NextResponse.json({ ok: false, error: "bbox" }, { status: 400 });
   const [w, s, e, n] = bbox;

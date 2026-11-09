@@ -135,7 +135,8 @@ export function brrrr(i: FinanceInput): FinanceResult {
     refi: { loan: refiLoan, costs: refiCosts, costsTotal: refiCostsTotal, payoff, cashOut },
     cashLeft,
     peakCash,
-    equityOk: peakCash <= i.equity,
+    // If the new loan does not cover the old one, the difference is paid in at refinancing too.
+    equityOk: Math.max(peakCash, cashLeft) <= i.equity,
     monthly: { rent: i.rent, vacancy, costs: i.monthlyCosts, interest, bidrag, principal, cashflow, cashflowExPrincipal },
     stress: { ratePct: stressRate, payment: stressPayment, cashflow: stressCashflow },
     cocPct: cashLeft > 0 ? (annual / cashLeft) * 100 : null,
@@ -233,7 +234,7 @@ function passes(r: FinanceResult, i: FinanceInput, c: Criteria): { ok: boolean; 
 }
 
 const FAIL_TEXT: Record<string, string> = {
-  egenkapital: "Jeres egenkapital rækker ikke til købet og renoveringen før omlægningen.",
+  egenkapital: "Jeres egenkapital rækker ikke til det, I skal lægge i boligen.",
   cashflow: "Cash flow efter alle udgifter og renter er under jeres minimum.",
   stresstest: "Hvis renten stiger 2 procentpoint, taber boligen for mange penge hver måned.",
   margin: "Værdien efter renovering er ikke mindst 10 % over alt, hvad I lægger i boligen.",
@@ -261,6 +262,7 @@ export function verdict(i: FinanceInput, c: Criteria = DEFAULT_CRITERIA): Verdic
     return { kind: "koeb", title: "Køb", maxPrice: mp, reasons, binding: null };
   }
   if (now.fail) reasons.push(FAIL_TEXT[now.fail]);
+  if (now.fail === "egenkapital") reasons.push(`Ved udbudsprisen skal I selv have ${fmtKr(Math.max(r.peakCash, r.cashLeft))} i boligen${r.cashLeft > r.peakCash ? " efter omlægningen" : " før omlægningen"}. I har ${fmtKr(i.equity)}.`);
   if (mp && mp >= i.price * 0.85) {
     reasons.push(`Ved ${fmtKr(mp)} holder alle krav. Det er ${Math.round((1 - mp / i.price) * 100)} % under udbudsprisen, hvilket er realistisk at forhandle.`);
     return { kind: "forhandl", title: `Forhandl prisen ned til ${fmtKr(mp)}`, maxPrice: mp, reasons, binding: now.fail };

@@ -6,7 +6,7 @@
  * rooms on top of the listing's floor plan image, and is the architect editor
  * (select, merge, split, move walls). All edits go through lib/brrrr/floorplan.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { bounds, innerWalls, moveWall, newId, roomArea, splitRoom, walls, ROOM_LABEL, type Plan, type Rect, type RoomKind, type Wall } from "@/lib/brrrr/floorplan";
 
 export type Mode = "view" | "select" | "draw" | "split" | "merge";
@@ -45,7 +45,16 @@ export function PlanCanvas({
     const pad = Math.max(b.w, b.h) * 0.06 + 0.3;
     return { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
   }, [plan, image]);
-  const fs = Math.max(box.w, box.h) / 42;
+  // Labels at least ~10 px on screen, also on a narrow phone.
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPx(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fs = Math.max(Math.max(box.w, box.h) / 42, px ? (10 * box.w) / px : 0);
   const all = useMemo(() => walls(plan), [plan]);
   const inner = useMemo(() => new Set(innerWalls(plan).map((w) => w.key)), [plan]);
 
@@ -114,13 +123,17 @@ export function PlanCanvas({
       if (next !== d.base) onChange(next);
     }
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
-    if (d?.kind === "draw" && draft && onChange) {
-      if (draft.w >= 0.6 && draft.h >= 0.6) {
+    if (d?.kind === "draw") {
+      // Computed from the release point, not from state: a fast drag can release before the last move has rendered.
+      const p = toPlan(e);
+      const x2 = snap(p.x, "x"), y2 = snap(p.y, "y");
+      const r = { x: Math.min(d.x, x2), y: Math.min(d.y, y2), w: Math.abs(x2 - d.x), h: Math.abs(y2 - d.y) };
+      if (onChange && r.w >= 0.6 && r.h >= 0.6) {
         const id = newId("r");
-        onChange({ ...plan, source: plan.source === "tom" ? "tegnet" : plan.source, rooms: [...plan.rooms, { id, name: ROOM_LABEL[drawKind], kind: drawKind, rects: [draft] }] });
+        onChange({ ...plan, source: plan.source === "tom" ? "tegnet" : plan.source, rooms: [...plan.rooms, { id, name: ROOM_LABEL[drawKind], kind: drawKind, rects: [r] }] });
         onSelect?.(id);
       }
       setDraft(null);

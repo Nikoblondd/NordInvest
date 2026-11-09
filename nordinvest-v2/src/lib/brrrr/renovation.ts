@@ -71,6 +71,27 @@ export type Selection = {
   movedBath: boolean;
 };
 
+/**
+ * Work ticked on a room that no longer exists in the plan after (merged, or the
+ * plan was changed after the work was chosen) moves to the room that now covers
+ * it; work on a room that is gone is dropped. Cost and value always see the same rooms.
+ */
+export function normalizeSelection(sel: Selection, before: Plan, after: Plan): Selection {
+  const ids = new Set(after.rooms.map((r) => r.id));
+  const out: Record<string, string[]> = {};
+  const add = (id: string, ks: string[]) => { out[id] = Array.from(new Set([...(out[id] ?? []), ...ks])); };
+  for (const [id, ks] of Object.entries(sel.rooms)) {
+    if (!ks.length) continue;
+    if (ids.has(id)) { add(id, ks); continue; }
+    const q0 = before.rooms.find((r) => r.id === id)?.rects[0];
+    if (!q0) continue;
+    const cx = q0.x + q0.w / 2, cy = q0.y + q0.h / 2;
+    const host = after.rooms.find((r) => r.rects.some((q) => cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h));
+    if (host) add(host.id, ks);
+  }
+  return { ...sel, rooms: out };
+}
+
 export const EMPTY_SELECTION: Selection = { rooms: {}, home: {}, bearingRemoved: [], movedKitchen: false, movedBath: false };
 
 export type CostLine = { key: string; label: string; qty: number; unit: Unit; price: number; amount: number; roomId?: string; mandatory?: boolean; source?: string };
@@ -101,15 +122,15 @@ export function costLines(before: Plan, after: Plan, sel: Selection, prices: Pri
   const d = diffPlans(before, after);
   const bearingSet = new Set(sel.bearingRemoved);
   const removed = d.removedWalls;
-  const plain = removed.filter((w) => !bearingSet.has(w.key) && before.bearing[w.key] !== "ja" && before.bearing[w.key] !== "måske");
-  const bearing = removed.filter((w) => bearingSet.has(w.key) || before.bearing[w.key] === "ja" || before.bearing[w.key] === "måske");
+  // A wall nobody has checked counts as maybe load-bearing: the prudent cost stays in until it is marked "nej".
+  const bearing = removed.filter((w) => bearingSet.has(w.key) || before.bearing[w.key] !== "nej");
+  const unknown = bearing.filter((w) => !bearingSet.has(w.key) && !before.bearing[w.key]);
   add("vaeg_ned", removed.reduce((s, w) => s + w.length, 0));
   if (bearing.length) {
-    add("vaeg_baerende", bearing.reduce((s, w) => s + w.length, 0), { mandatory: true, source: "Væggen er eller kan være bærende" });
+    add("vaeg_baerende", bearing.reduce((s, w) => s + w.length, 0), { mandatory: true, source: unknown.length === bearing.length ? "Ukendt om væggen er bærende: regnet med, til den er tjekket (marker den i plantegningen)" : "Væggen er eller kan være bærende" });
     add("ingenioer", 1, { mandatory: true, source: "Bærende væg kræver statisk beregning" });
     add("tilladelse", 1, { mandatory: true, source: "Ændring af bærende konstruktion kræver byggetilladelse (BR18)" });
   }
-  void plain;
   add("vaeg_ny", d.newWalls.reduce((s, w) => s + w.length, 0));
   if (sel.movedKitchen) add("flyt_koekken", 1);
   if (sel.movedBath) add("flyt_bad", 1);
@@ -133,6 +154,9 @@ export const UPLIFT_SHARE: Record<string, number> = {
   vinduer: 0.07, el: 0.05, vvs: 0.05, isolering: 0.03, planloesning: 0.09,
 };
 
+/** Most a full renovation can add over the home as it stands (low / mid / high case). An assumption: Danish renovated-vs-unrenovated premiums are typically 15–35 %. */
+export const FULL_CAP = { low: 0.2, mid: 0.3, high: 0.4 };
+
 export type Comparables = { p: (q: number) => number };
 
 export type ValueAfter = {
@@ -148,11 +172,20 @@ export type ValueAfter = {
  * Value as it stands and after the chosen work. `ppmAt(q)` is the local comparable
  * kr/m² at quantile q (from the valuation). Area after the plan counts.
  */
-export function valueAfter(ppmAt: (q: number) => number, condition: Condition, areaBefore: number, areaAfter: number, sel: Selection, planChanged: boolean, mergedKitchenLiving: boolean): ValueAfter {
+export function valueAfter(ppmAt: (q: number) => number, condition: Condition, areaBefore: number, areaAfter: number, sel: Selection, planChanged: boolean, mergedKitchenLiving: boolean, band = 0.1): ValueAfter {
   const q0 = CONDITION_PCT[condition];
   const asIsPpm = ppmAt(q0);
-  const asIs = { low: ppmAt(Math.max(0.05, q0 - 0.1)) * areaBefore, mid: asIsPpm * areaBefore, high: ppmAt(Math.min(0.95, q0 + 0.1)) * areaBefore };
-  const full = { low: ppmAt(0.75) * areaAfter, mid: ppmAt(0.85) * areaAfter, high: ppmAt(0.9) * areaAfter };
+  const asIs = { low: ppmAt(Math.max(0.05, q0 - band)) * areaBefore, mid: asIsPpm * areaBefore, high: ppmAt(Math.min(0.95, q0 + band)) * areaBefore };
+  const full0 = { low: ppmAt(0.75) * areaAfter, mid: ppmAt(0.85) * areaAfter, high: ppmAt(0.9) * areaAfter };
+  // The spread in local sales is also location, floor and size, not only condition. So a full renovation
+  // is never counted as more than FULL_CAP above the same home as it stands (prudent; documented on the page).
+  const scale = areaAfter / areaBefore;
+  const capped = full0.mid > asIs.mid * scale * (1 + FULL_CAP.mid);
+  const full = {
+    low: Math.min(full0.low, asIs.low * scale * (1 + FULL_CAP.low)),
+    mid: Math.min(full0.mid, asIs.mid * scale * (1 + FULL_CAP.mid)),
+    high: Math.min(full0.high, asIs.high * scale * (1 + FULL_CAP.high)),
+  };
   const done = new Set<string>();
   for (const ks of Object.values(sel.rooms)) for (const k of ks) done.add(k);
   for (const [k, v] of Object.entries(sel.home)) if (v) done.add(k);
@@ -171,7 +204,7 @@ export function valueAfter(ppmAt: (q: number) => number, condition: Condition, a
   after.low = Math.min(after.low, full.high); after.mid = Math.min(after.mid, full.high); after.high = Math.min(after.high, full.high);
   return {
     asIs, after, full, coveredShare: covered, lines,
-    note: `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) sælges boligen typisk ved ${Math.round(q0 * 100)} %-punktet af handelspriserne i området. Fuldt renoveret ved 75–90 %-punktet. Hver renovering lukker en andel af forskellen.`,
+    note: `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) sælges boligen typisk ved ${Math.round(q0 * 100)} %-punktet af handelspriserne i området. Fuldt renoveret ved 75–90 %-punktet, dog højst ${Math.round(FULL_CAP.mid * 100)} % over boligen som den står${capped ? " (loftet er brugt her, fordi spredningen i handlerne også skyldes beliggenhed og størrelse)" : ""}. Hver renovering lukker en andel af forskellen.`,
   };
 }
 

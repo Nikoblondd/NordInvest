@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 import { GET as extract } from "@/app/api/extract/route";
 import { resolveAddress } from "@/lib/dar";
 import { dossier } from "@/lib/dossier";
+import { fmtFloor } from "./address";
 import { homeTypeOf } from "./sales";
 import type { Bbr, Listing } from "./project";
 
@@ -83,7 +84,7 @@ export async function importListing(url: string, cookie: string | null): Promise
   }
   const p = parseAddr(address);
   const addr = a
-    ? `${a.roadName} ${a.houseNumber}${a.letter ?? ""}${a.floor ? `, ${a.floor}.${a.door ? ` ${a.door}` : ""}` : ""}, ${a.zipCode} ${a.cityName}`
+    ? `${a.roadName} ${a.houseNumber}${a.letter ?? ""}${fmtFloor(a.floor, a.door)}, ${a.zipCode} ${a.cityName}`
     : address;
   const images = Array.from(new Set([...(j?.images ?? []), largest(c?.defaultImage), ...(c?.images ?? []).map(largest)].filter((x): x is string => !!x))).slice(0, 30);
   const rawType = c?.addressType ?? (typeof f.propertyType === "string" ? f.propertyType : null);

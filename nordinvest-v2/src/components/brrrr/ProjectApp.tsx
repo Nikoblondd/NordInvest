@@ -32,16 +32,22 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
-export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Project; me: string; overrides: Record<string, number>; aiReady: boolean }) {
+export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { initial: Project; me: string; overrides: Record<string, number>; aiReady: boolean; initialStep?: string }) {
   const router = useRouter();
   const [p, setP] = useState(initial);
   const version = useRef(initial.version);
   const [status, setStatus] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [conflict, setConflict] = useState<Project | null>(null);
-  const [step, setStep] = useState<StepId>("vaerdi");
+  const [step, setStep] = useState<StepId>(STEPS.some((x) => x.id === initialStep) ? (initialStep as StepId) : "vaerdi");
   const [refreshing, setRefreshing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const first = useRef(true);
+  const navRef = useRef<HTMLElement>(null);
+  // On a phone the step bar scrolls sideways: keep the active step in view (horizontal only).
+  useEffect(() => {
+    const nav = navRef.current, el = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (nav && el) nav.scrollTo({ left: Math.max(0, el.offsetLeft - 16), behavior: "smooth" });
+  }, [step]);
 
   const prices = useMemo(() => priceList(overrides), [overrides]);
   const d = useMemo(() => derive(p, prices), [p, prices]);
@@ -59,9 +65,21 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const inflight = useRef<Promise<void> | null>(null);
   const update: Update = useCallback((fn) => { setP((cur) => fn(cur)); setStatus("dirty"); }, []);
 
-  const save = useCallback(async (proj: Project, base: number) => {
+  const save = useCallback(async (proj: Project) => {
+    // One save at a time: a second save waits for the first, so it carries the version the first one got back.
+    const prev = inflight.current;
+    let done!: () => void;
+    inflight.current = new Promise<void>((res) => { done = res; });
+    if (prev) await prev;
+    try { await saveNow(proj); } finally { done(); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prices]);
+
+  const saveNow = async (proj: Project) => {
+    const base = version.current;
     setStatus("saving");
     const vd = derive(proj, prices).verdict;
     const r = await fetch(`/api/projekter/${proj.id}`, {
@@ -73,13 +91,13 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
     if (!j?.ok || !j.project) { setStatus("error"); return; }
     version.current = j.project.version;
     setStatus((s) => (s === "saving" ? "saved" : s));
-  }, [prices]);
+  };
 
   // Save a moment after the last edit.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (status !== "dirty" || conflict) return;
-    const t = setTimeout(() => void save(p, version.current), 900);
+    const t = setTimeout(() => void save(p), 900);
     return () => clearTimeout(t);
   }, [p, status, conflict, save]);
 
@@ -92,7 +110,7 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
 
   const refresh = async () => {
     setRefreshing(true);
-    if (status === "dirty") await save(p, version.current);
+    if (status === "dirty") await save(p);
     const r = await fetch(`/api/projekter/${p.id}`, { method: "POST" }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; project?: Project } | null;
     if (j?.ok && j.project) { setP(j.project); version.current = j.project.version; setStatus("saved"); }
@@ -111,7 +129,7 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/app" className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-medium text-slate-500 hover:text-slate-900"><ArrowLeft size={16} /> Projekter</Link>
-        <SaveState status={status} onRetry={() => void save(p, version.current)} />
+        <SaveState status={status} onRetry={() => void save(p)} />
       </div>
 
       {conflict && (
@@ -120,7 +138,7 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
           <p className="mt-0.5">Dine sidste ændringer er ikke gemt. Vælg, hvilken version der skal gælde.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btn.secondary} onClick={() => { setP(conflict); version.current = conflict.version; setConflict(null); setStatus("saved"); }}>Hent {conflict.updatedBy.split(" ")[0]}s version</button>
-            <button type="button" className={btn.ghost} onClick={() => { version.current = conflict.version; setConflict(null); void save(p, conflict.version); }}>Behold min og overskriv</button>
+            <button type="button" className={btn.ghost} onClick={() => { version.current = conflict.version; setConflict(null); void save(p); }}>Behold min og overskriv</button>
           </div>
         </div>
       )}
@@ -157,14 +175,14 @@ export function ProjectApp({ initial, me, overrides, aiReady }: { initial: Proje
         <Stat label="Renovering" value={kr(d.renovation)} sub={d.lines.length ? `+ ${p.assumptions.contingencyPct} % uforudset` : "Intet valgt endnu"} />
         <Stat label="Værdi efter" value={d.value ? range(d.value.after.low, d.value.after.high) : "Mangler"} />
         <Stat label="Cash flow" value={d.result ? krMd(d.result.monthly.cashflowExPrincipal) : "–"} sub="Før afdrag" tone={d.result ? (d.result.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg") : undefined} />
-        <button type="button" onClick={() => go("brrrr")} className={clsx("col-span-2 flex flex-col justify-center border-t px-4 py-3 text-left sm:col-span-1 lg:border-l lg:border-t-0",
+        <button type="button" onClick={() => go("brrrr")} className={clsx("flex flex-col justify-center border-b border-slate-100 px-4 py-3 text-left lg:border-b-0 lg:border-l lg:border-slate-200",
           tone === "emerald" ? "bg-emerald-50" : tone === "amber" ? "bg-amber-50" : tone === "rose" ? "bg-rose-50" : "bg-slate-50")}>
           <span className="text-[12px] font-medium text-slate-500">Konklusion</span>
           <span className={clsx("text-[15px] font-semibold leading-snug", tone === "emerald" ? "text-emerald-800" : tone === "amber" ? "text-amber-900" : tone === "rose" ? "text-rose-800" : "text-slate-500")}>{vd ? vd.title : "Mangler data"}</span>
         </button>
       </section>
 
-      <nav aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto border-b border-slate-200 bg-[#f8fafc]/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
+      <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto border-b border-slate-200 bg-[#f8fafc]/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
         <ol className="flex min-w-max gap-1">
           {STEPS.map((s) => (
             <li key={s.id}>
@@ -193,7 +211,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
   return (
     <div className="min-w-0 border-b border-r border-slate-100 px-4 py-3 lg:border-b-0">
       <p className="text-[12px] font-medium text-slate-500">{label}</p>
-      <p className={clsx("truncate text-[15px] font-semibold tabular-nums", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{value}</p>
+      <p className={clsx("text-[15px] font-semibold leading-snug tabular-nums", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{value}</p>
       {sub && <p className="truncate text-[12px] text-slate-400">{sub}</p>}
     </div>
   );

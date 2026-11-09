@@ -6,7 +6,7 @@
 import { effectiveRentArea } from "@/lib/rent-estimate";
 import { EMPTY_PLAN, diffPlans, planArea, type Plan } from "./floorplan";
 import { brrrr, project as projectYears, verdict, type FinanceInput, type FinanceResult, type ProjectionRow, type Verdict } from "./finance";
-import { costLines, total, valueAfter, RENT_SHARE, type CostLine, type PriceList, type ValueAfter } from "./renovation";
+import { costLines, normalizeSelection, total, valueAfter, RENT_SHARE, type CostLine, type PriceList, type Selection, type ValueAfter } from "./renovation";
 import { rentRules, type RentRuling } from "./rent-rules";
 import { median } from "./stats";
 import { ppmAtQuantile } from "./valuation";
@@ -26,6 +26,8 @@ export type RentPlan = {
 };
 
 export type Derived = {
+  /** The ticked work, mapped onto the rooms of the plan after. */
+  selection: Selection;
   area: number | null;
   areaSource: string;
   areaAfter: number | null;
@@ -73,7 +75,8 @@ export function derive(p: Project, prices: PriceList): Derived {
   const d = diffPlans(before, after);
   const planChanged = d.removedWalls.length + d.newWalls.length > 0;
 
-  const lines = costLines(before, after, p.selection, prices, p.conditionReport?.items ?? []);
+  const selection = normalizeSelection(p.selection, before, after);
+  const lines = costLines(before, after, selection, prices, p.conditionReport?.items ?? []);
   const renovation = total(lines);
 
   const v = p.valuation?.status === "ok" ? p.valuation : null;
@@ -83,7 +86,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   const mergedKitchenLiving =
     d.removedWalls.some((w) => { const k = w.rooms.map((id) => kindOf.get(id)); return k.includes("koekken") && (k.includes("stue") || k.includes("alrum")); }) ||
     (after.rooms.some((r) => r.kind === "alrum") && !before.rooms.some((r) => r.kind === "alrum"));
-  const value = ppmAt && area && areaAfter ? valueAfter(ppmAt, p.condition, area, areaAfter, p.selection, planChanged, mergedKitchenLiving) : null;
+  const value = ppmAt && area && areaAfter ? valueAfter(ppmAt, p.condition, area, areaAfter, selection, planChanged, mergedKitchenLiving, v ? ({ høj: 0.1, middel: 0.15, lav: 0.2 } as const)[v.confidence] : 0.2) : null;
   const arv = value ? (p.assumptions.arvCase === "mid" ? value.after.mid : value.after.low) : null;
 
   // Rent: the rules first, then the level.
@@ -97,8 +100,8 @@ export function derive(p: Project, prices: PriceList): Derived {
   if (rentArea && obsPpm) { base = Math.round((obsPpm * rentArea) / 100) * 100; baseSource = `Median af ${p.rentObservations.length} lejeannonce${p.rentObservations.length === 1 ? "" : "r"} I selv har fundet (${Math.round(obsPpm)} kr/m²/md.)`; }
   else if (rentArea && p.rent?.ppmMonth) { base = Math.round((p.rent.ppmMonth * rentArea) / 100) * 100; baseSource = `NordInvests skøn for postnummeret (${p.rent.ppmMonth} kr/m²/md.). Et skøn, ikke sammenlignelige lejemål.`; }
   const done = new Set<string>();
-  for (const ks of Object.values(p.selection.rooms)) for (const k of ks) done.add(k);
-  for (const [k, n] of Object.entries(p.selection.home)) if (n) done.add(k);
+  for (const ks of Object.values(selection.rooms)) for (const k of ks) done.add(k);
+  for (const [k, n] of Object.entries(selection.home)) if (n) done.add(k);
   if (planChanged && mergedKitchenLiving) done.add("planloesning");
   if (d.newRooms.some((id) => after.rooms.find((r) => r.id === id)?.kind === "vaerelse")) done.add("ekstra_vaerelse");
   const workPct = Array.from(done).reduce((s, k) => s + (RENT_SHARE[k] ?? 0), 0);
@@ -138,7 +141,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   }) : [];
 
   return {
-    area, areaSource, areaAfter, before, after, planChanged, lines, renovation, value, ppmAt, arv,
+    area, areaSource, areaAfter, before, after, selection, planChanged, lines, renovation, value, ppmAt, arv,
     rent: { ruling, base, baseSource, after: rentAfter, used, usedSource, workPct, observationsPpm: obsPpm },
     monthlyCosts, input, result, verdict: vd, projection, missing,
   };

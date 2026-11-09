@@ -30,11 +30,19 @@ describe("costs", () => {
     expect(l.find((x) => x.key === "gulv")!.amount).toBe(650 * 30);
     expect(l.find((x) => x.key === "affald")).toBeTruthy();
   });
-  it("removing a wall is charged per metre", () => {
-    const after = mergeRooms(plan, "stue", "kok", "alrum");
-    const l = costLines(plan, after, EMPTY_SELECTION, prices);
+  it("removing a wall marked not load-bearing is charged per metre, without engineer", () => {
+    const key = innerWalls(plan).find((w) => w.rooms.includes("stue") && w.rooms.includes("kok"))!.key;
+    const before = { ...plan, bearing: { [key]: "nej" as const } };
+    const after = mergeRooms(before, "stue", "kok", "alrum");
+    const l = costLines(before, after, EMPTY_SELECTION, prices);
     expect(l.find((x) => x.key === "vaeg_ned")!.qty).toBe(5);
     expect(l.find((x) => x.key === "ingenioer")).toBeUndefined();
+  });
+  it("a wall nobody has checked is costed as maybe load-bearing", () => {
+    const after = mergeRooms(plan, "stue", "kok", "alrum");
+    const l = costLines(plan, after, EMPTY_SELECTION, prices);
+    expect(l.find((x) => x.key === "ingenioer")?.mandatory).toBe(true);
+    expect(l.find((x) => x.key === "vaeg_baerende")!.source).toMatch(/Ukendt/);
   });
   it("a load-bearing wall adds beam, engineer and permit, and they cannot be skipped", () => {
     const key = innerWalls(plan).find((w) => w.rooms.includes("stue") && w.rooms.includes("kok"))!.key;
@@ -57,12 +65,20 @@ describe("value", () => {
   it("as-is value follows the condition, full renovation sits at the top", () => {
     const v = valueAfter(ppmAt, "slidt", 70, 70, EMPTY_SELECTION, false, false);
     expect(v.asIs.mid).toBeCloseTo(26_000 * 70);
-    expect(v.full.mid).toBeCloseTo(37_000 * 70);
+    // 85 %-punktet (37.000 kr/m²) is more than 30 % above as-is: capped.
+    expect(v.full.mid).toBeCloseTo(26_000 * 1.3 * 70);
+    expect(v.note).toMatch(/loftet er brugt/);
     expect(v.after.mid).toBeCloseTo(v.asIs.mid);
+  });
+  it("a narrow local spread is not capped", () => {
+    const narrow = (q: number) => 30_000 + 6_000 * q;
+    const v = valueAfter(narrow, "slidt", 70, 70, EMPTY_SELECTION, false, false);
+    expect(v.full.mid).toBeCloseTo((30_000 + 6_000 * 0.85) * 70);
+    expect(v.note).not.toMatch(/loftet er brugt/);
   });
   it("kitchen + bath close their share of the gap", () => {
     const v = valueAfter(ppmAt, "slidt", 70, 70, { ...EMPTY_SELECTION, rooms: { kok: ["koekken"], bad: ["bad"] } }, false, false);
-    expect(v.after.mid - v.asIs.mid).toBeCloseTo((37_000 - 26_000) * 70 * 0.44, 0);
+    expect(v.after.mid - v.asIs.mid).toBeCloseTo((26_000 * 1.3 - 26_000) * 70 * 0.44, 0);
   });
   it("never above the local top", () => {
     const all = { ...EMPTY_SELECTION, rooms: { a: ["koekken", "bad", "gulv", "maling", "doere"] }, home: { vinduer: 6, el: 1, vvs: 1, isolering: 1 } };
@@ -109,5 +125,21 @@ describe("rent rules", () => {
     const r = rentRules({ kind: "hus" });
     expect(r.regime).toBe("ukendt");
     expect(r.marketAllowed).toBe(false);
+  });
+});
+
+describe("normalizeSelection", () => {
+  it("moves work from a merged room to the room that now covers it, and drops work on rooms that are gone", async () => {
+    const { normalizeSelection } = await import("./renovation");
+    const { mergeRooms } = await import("./floorplan");
+    const before = { source: "tegnet" as const, rooms: [
+      { id: "k", name: "Køkken", kind: "koekken" as const, rects: [{ x: 0, y: 0, w: 3, h: 3 }] },
+      { id: "s", name: "Stue", kind: "stue" as const, rects: [{ x: 3, y: 0, w: 4, h: 3 }] },
+      { id: "v", name: "Værelse", kind: "vaerelse" as const, rects: [{ x: 0, y: 3, w: 3, h: 3 }] },
+    ], openings: [], bearing: {} };
+    const merged = mergeRooms(before as never, "s", "k", "alrum");
+    const after = { ...merged, rooms: merged.rooms.filter((r) => r.id !== "v") };
+    const sel = normalizeSelection({ rooms: { k: ["koekken"], s: ["gulv"], v: ["maling"] }, home: {}, bearingRemoved: [], movedKitchen: false, movedBath: false }, before as never, after as never);
+    expect(sel.rooms).toEqual({ s: ["koekken", "gulv"] });
   });
 });

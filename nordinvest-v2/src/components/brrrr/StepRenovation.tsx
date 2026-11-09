@@ -6,13 +6,13 @@ import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, 
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, roomArea, splitRoom, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
-import { HOME_WORK, ROOM_WORK, UNIT_LABEL, suggest, type ConditionItem, type PriceList, type Suggestion } from "@/lib/brrrr/renovation";
+import { HOME_WORK, ROOM_WORK, UNIT_LABEL, normalizeSelection, suggest, type ConditionItem, type PriceList, type Suggestion } from "@/lib/brrrr/renovation";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { Missing, Panel, Source } from "./parts";
-import { kr, m2, range, signed } from "./fmt";
+import { approx, kr, m2, range } from "./fmt";
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 const HOME_LABEL: Record<(typeof HOME_WORK)[number], string> = { vinduer: "Nye vinduer (antal)", el: "Ny el i hele boligen", vvs: "Nye rør og radiatorer", isolering: "Efterisolering af loft" };
@@ -47,8 +47,9 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
     update((x) => ({ ...x, plan: { ...x.plan, after: prev } }));
   };
   const setWork = (roomId: string, key: string, on: boolean) => update((x) => {
-    const cur = x.selection.rooms[roomId] ?? [];
-    return { ...x, selection: { ...x.selection, rooms: { ...x.selection.rooms, [roomId]: on ? Array.from(new Set([...cur, key])) : cur.filter((k) => k !== key) } } };
+    const sel = normalizeSelection(x.selection, x.plan.before ?? EMPTY_PLAN, x.plan.after ?? x.plan.before ?? EMPTY_PLAN);
+    const cur = sel.rooms[roomId] ?? [];
+    return { ...x, selection: { ...sel, rooms: { ...sel.rooms, [roomId]: on ? Array.from(new Set([...cur, key])) : cur.filter((k) => k !== key) } } };
   });
 
   const doMerge = (a: string, b: string) => {
@@ -89,8 +90,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const applied = (s: Suggestion) => {
     const a = s.apply;
     if (a.kind === "merge") return !after.rooms.some((r) => r.id === a.b);
-    if (a.kind === "work") return (p.selection.rooms[a.roomId] ?? []).includes(a.work);
-    if (a.kind === "home") return (HOME_WORK as readonly string[]).includes(a.work) ? !!p.selection.home[a.work as (typeof HOME_WORK)[number]] : after.rooms.length > 0 && after.rooms.every((r) => (p.selection.rooms[r.id] ?? []).includes(a.work));
+    if (a.kind === "work") { const host = Object.keys(normalizeSelection({ ...p.selection, rooms: { [a.roomId]: [a.work] } }, before, after).rooms)[0]; return !!host && (d.selection.rooms[host] ?? []).includes(a.work); }
+    if (a.kind === "home") return (HOME_WORK as readonly string[]).includes(a.work) ? !!p.selection.home[a.work as (typeof HOME_WORK)[number]] : after.rooms.length > 0 && after.rooms.every((r) => (d.selection.rooms[r.id] ?? []).includes(a.work));
     return after.rooms.length > before.rooms.length;
   };
   const apply = (s: Suggestion) => {
@@ -227,7 +228,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {ROOM_WORK.filter((x) => !x.kinds || x.kinds.includes(room.kind)).map((x) => {
-                  const on = (p.selection.rooms[room.id] ?? []).includes(x.key);
+                  const on = (d.selection.rooms[room.id] ?? []).includes(x.key);
                   const pr = prices[x.key];
                   return (
                     <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
@@ -243,7 +244,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               {(room.kind === "bad" || room.kind === "toilet") && (
                 <label className="mt-3 flex items-center gap-2 text-[14px] text-slate-700"><input type="checkbox" className="accent-blue-600" checked={p.selection.movedBath} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, movedBath: e.target.checked } }))} /> Badet flyttes hertil (afløb, faldstamme, vådrum)</label>
               )}
-              <Illustration p={p} roomId={room.id} roomName={room.name} kind={room.kind} work={p.selection.rooms[room.id] ?? []} update={update} />
+              <Illustration p={p} roomId={room.id} roomName={room.name} kind={room.kind} work={d.selection.rooms[room.id] ?? []} update={update} />
             </div>
           )}
 
@@ -300,12 +301,12 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               </div>
               {d.value.lines.length > 0 && (
                 <ul className="mt-3 divide-y divide-slate-100 text-[13px]">
-                  {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label} <span className="text-slate-400">({Math.round(l.share * 100)} % af forskellen)</span></span><span className="tabular-nums text-slate-900">+{kr(l.amount)}</span></li>)}
+                  {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label} <span className="text-slate-400">({Math.round(l.share * 100)} % af forskellen)</span></span><span className="whitespace-nowrap tabular-nums text-slate-900">{approx(l.amount, true)}</span></li>)}
                 </ul>
               )}
               {net != null && d.renovation > 0 && (
                 <p className={clsx("mt-3 rounded-lg px-3 py-2 text-[14px] font-medium", net >= 0 ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900")}>
-                  Midt i spændet giver planen {signed(net)} efter renovering og uforudset.
+                  Midt i spændet giver planen {approx(net, true)} efter renovering og uforudset.
                 </p>
               )}
               <p className="mt-3 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af forskellen op til et fuldt renoveret niveau.</p>

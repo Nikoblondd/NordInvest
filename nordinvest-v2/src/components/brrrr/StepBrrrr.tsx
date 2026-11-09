@@ -33,12 +33,12 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5 sm:grid-cols-4">
-            <Kpi k="Penge tilbage i boligen" v={kr(r.cashLeft)} s={r.cashLeft <= 0 ? "I får alt ud igen" : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af det, I lagde i`} />
+            <Kpi k="Penge tilbage i boligen" v={kr(r.cashLeft)} s={r.cashLeft <= 0 ? "I får alt ud igen" : r.refi.cashOut < 0 ? `Heraf ${kr(-r.refi.cashOut)} ekstra ind ved omlægningen` : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af det, I lagde i`} />
             <Kpi k="Cash flow før afdrag" v={krMd(r.monthly.cashflowExPrincipal)} tone={r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg"} s={`${krMd(r.monthly.cashflow)} efter afdrag`} />
             <Kpi k="Ved +2 procentpoint" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
             <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Cash flow før afdrag ÷ penge tilbage" />
           </dl>
-          <p className="mt-3 text-[13px] text-slate-600">Krav: egenkapitalen rækker til toppen ({kr(r.peakCash)} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>
+          <p className="mt-3 text-[13px] text-slate-600">Krav: egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>
         </section>
       ) : (
         <Panel title="Konklusion">
@@ -63,7 +63,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
               </Panel>
               <Panel title="3. Omlægning">
                 <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af spændet)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
-                <Total label="Penge ud ved omlægning" amount={r.refi.cashOut} strong />
+                <Total label={r.refi.cashOut >= 0 ? "Penge ud ved omlægning" : "I skal betale ind ved omlægning"} amount={r.refi.cashOut} strong />
                 <Total label="Penge tilbage i boligen" amount={r.cashLeft} note={`Toppen før omlægning: ${kr(r.peakCash)}`} />
               </Panel>
               <Panel title="4. Hver måned som udlejet">
@@ -77,7 +77,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
                 <Total label="Cash flow før afdrag" amount={r.monthly.cashflowExPrincipal} strong unit="kr/md." />
                 <Rows rows={[{ label: "Afdrag (opsparing i boligen)", amount: -r.monthly.principal }]} unit="kr/md." />
                 <Total label="Cash flow efter afdrag" amount={r.monthly.cashflow} unit="kr/md." />
-                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">Stresstest: stiger renten til {pct(r.stress.ratePct)}, bliver cash flow før afdrag <b className="tabular-nums">{krMd(r.stress.cashflow)}</b>, og den samlede ydelse {krMd(r.stress.payment)}.</p>
+                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">Stresstest: stiger renten til {pct(r.stress.ratePct)}, bliver cash flow før afdrag <b className="tabular-nums">{krMd(r.stress.cashflow)}</b>, og den samlede ydelse {krMd(r.stress.payment)}</p>
                 <Source text="Leje fra trin 4, faste udgifter fra listen til højre, lån fra jeres antagelser. Afdrag er vist for sig, fordi det er opsparing, ikke en udgift." />
               </Panel>
               <Panel title="5. Om 5, 10 og 20 år">

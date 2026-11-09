@@ -118,7 +118,7 @@ export function PlanMap({ center }: { center: [number, number] | null }) {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <form onSubmit={(e) => { e.preventDefault(); goZip(); }} className="flex gap-2">
           <input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="Postnummer" inputMode="numeric" className={clsx(input, "w-36")} aria-label="Postnummer" />
-          <button type="submit" className={btn.secondary}><Search size={15} /> Gå til</button>
+          <button type="submit" className={clsx(btn.secondary, "whitespace-nowrap")}><Search size={15} /> Gå til</button>
         </form>
         <div className="flex flex-wrap gap-1.5">
           {([["forslag", "Forslag", "bg-amber-500"], ["vedtaget", "Vedtaget", "bg-blue-600"], ["boliger", "Boliger", "bg-slate-900"], ["grunde", "Grunde", "bg-emerald-600"]] as const).map(([k, l, c]) => (

@@ -47,7 +47,7 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
         </Panel>
 
         <Panel title="Lejeannoncer for lignende boliger">
-          <p className="text-[14px] text-slate-600">Den stærkeste dokumentation for lejen er rigtige lejemål. Tilføj 3–5 annoncer for lignende boliger i området (fx fra BoligPortal). Medianen bruges, når I har mindst én.</p>
+          <p className="text-[14px] text-slate-600">Den stærkeste dokumentation for lejen er rigtige lejemål. Tilføj 3–5 annoncer for lignende boliger i området (fx fra BoligPortal). {r.ruling.marketAllowed ? "Medianen bruges, når I har mindst én." : "Her er lejen reguleret, så annoncerne bruges ikke i beregningen. De viser, hvad markedet ville give, hvis reglerne ændrer sig."}</p>
           {p.rentObservations.length > 0 && (
             <ul className="mt-3 divide-y divide-slate-100 text-[14px]">
               {p.rentObservations.map((x) => (
@@ -55,7 +55,7 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
                   <span className="min-w-0 flex-1 truncate">{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">{x.label}</a> : x.label}</span>
                   <span className="tabular-nums text-slate-600">{x.area} m²</span>
                   <span className="tabular-nums font-medium text-slate-900">{krMd(x.rent)}</span>
-                  <span className="w-24 text-right tabular-nums text-slate-500">{Math.round(x.rent / x.area)} kr/m²</span>
+                  <span className="w-28 text-right tabular-nums text-slate-500">{Math.round((x.rent * 12) / x.area).toLocaleString("da-DK")} kr/m²/år</span>
                   <button type="button" aria-label="Fjern" onClick={() => update((y) => ({ ...y, rentObservations: y.rentObservations.filter((z) => z.id !== x.id) }))} className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={14} /></button>
                 </li>
               ))}

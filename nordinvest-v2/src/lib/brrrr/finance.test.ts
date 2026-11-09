@@ -94,3 +94,14 @@ describe("projection", () => {
     expect(io[2].loan).toBeLessThan(800_000);
   });
 });
+
+describe("equity at refinancing", () => {
+  it("counts money paid in at refinancing: peak alone is not enough", () => {
+    const i = { ...base, price: 3_000_000, renovation: 100_000, arv: 2_000_000, equity: 900_000 };
+    const r = brrrr(i);
+    expect(r.refi.cashOut).toBeLessThan(0);
+    expect(r.cashLeft).toBeGreaterThan(r.peakCash);
+    expect(r.peakCash).toBeLessThan(900_000);
+    expect(r.equityOk).toBe(false);
+  });
+});
