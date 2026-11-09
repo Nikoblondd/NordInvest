@@ -393,7 +393,7 @@ export function FlipReport() {
             <p className="text-sm font-medium text-blue-300">{answers.strategy === "live_flip" ? "Bo og flip" : "Flip"} · {listing.address ?? "Boligen"}</p>
             <div className="no-print flex gap-2">
               {saved === "saved" ? (
-                <Link href="/app/ejendomme" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-200 ring-1 ring-inset ring-emerald-400/30 hover:bg-emerald-500/30"><Check size={14} /> Gemt under Ejendomme</Link>
+                <Link href="/app" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-200 ring-1 ring-inset ring-emerald-400/30 hover:bg-emerald-500/30"><Check size={14} /> Gemt under Ejendomme</Link>
               ) : (
                 <button type="button" onClick={saveFlip} disabled={saved === "saving"} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/15 hover:bg-white/15 disabled:opacity-60">
                   {saved === "saving" ? <Loader2 size={14} className="animate-spin" /> : <Bookmark size={14} />} {saved === "error" ? "Prøv igen" : "Gem"}

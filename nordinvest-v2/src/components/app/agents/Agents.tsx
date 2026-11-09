@@ -40,7 +40,7 @@ export function useHitActions(agentFor: (h: Hit) => Agent | undefined, update: (
     setBusy(null);
     if (!id) return setToast({ text: "Boligen kunne ikke gemmes. Prøv igen.", tone: "bad" });
     await mark(a, h, "gemt", id);
-    setToast({ text: `${h.road} er gemt i din pipeline.`, href: `/app/ejendomme/${id}` });
+    setToast({ text: `${h.road} er oprettet som projekt.`, href: `/app/projekter/${id}` });
   };
   return { busy, toast, setToast, save, mark };
 }
@@ -269,7 +269,7 @@ export function AgentDetail({ initial }: { initial: Agent }) {
           <div className="px-1">
             {confirmDelete ? (
               <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-                <p className="text-[14px] text-rose-900">Slet agenten? Gemte boliger bliver i din pipeline.</p>
+                <p className="text-[14px] text-rose-900">Slet agenten? Oprettede projekter bliver liggende.</p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={remove} className="inline-flex min-h-[40px] items-center rounded-lg bg-rose-600 px-3 text-[14px] font-semibold text-white hover:bg-rose-500">Ja, slet</button>
                   <button type="button" onClick={() => setConfirmDelete(false)} className={btn.ghost}>Annullér</button>

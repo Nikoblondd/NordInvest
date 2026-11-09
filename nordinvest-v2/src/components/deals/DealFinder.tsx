@@ -270,10 +270,10 @@ function CardActions({ href, saved, onSave }: { href: string; saved?: SaveState;
         Se analysen <ArrowUpRight size={15} />
       </Link>
       {onSave && (saved?.status === "saved" ? (
-        <Link href={saved.id ? `/app/ejendomme/${saved.id}` : "/app/ejendomme"} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 hover:bg-emerald-100"><Check size={14} /> I pipeline</Link>
+        <Link href={saved.id ? `/app/projekter/${saved.id}` : "/app"} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 hover:bg-emerald-100"><Check size={14} /> Projekt oprettet</Link>
       ) : (
         <button type="button" onClick={onSave} disabled={saved?.status === "saving"} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-800 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60">
-          {saved?.status === "saving" ? <Loader2 size={14} className="animate-spin" /> : <Bookmark size={14} />} {saved?.status === "error" ? "Prøv igen" : "Gem i pipeline"}
+          {saved?.status === "saving" ? <Loader2 size={14} className="animate-spin" /> : <Bookmark size={14} />} {saved?.status === "error" ? "Prøv igen" : "Regn BRRRR"}
         </button>
       ))}
     </div>

@@ -50,12 +50,12 @@ export function HitCard({ h, busy, onSave, onDismiss, onRestore, compact }: {
         {!compact && <p className="mt-0.5 text-[12px] text-slate-400">{h.fresh ? `Fundet ${ago(h.foundAt)}` : "På markedet, da agenten startede"} · {h.source}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {h.status === "gemt" ? (
-            <Link href={h.savedId ? `/app/ejendomme/${h.savedId}` : "/app/ejendomme"} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 hover:bg-emerald-100"><Check size={14} /> I pipeline, åbn sagen</Link>
+            <Link href={h.savedId ? `/app/projekter/${h.savedId}` : "/app"} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 hover:bg-emerald-100"><Check size={14} /> Projekt oprettet, åbn</Link>
           ) : h.status === "afvist" ? (
             onRestore && <button type="button" onClick={onRestore} className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-100">Fortryd</button>
           ) : (
             <button type="button" onClick={onSave} disabled={busy} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[13px] font-semibold text-white hover:bg-blue-500 disabled:opacity-60">
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <Bookmark size={14} />} Gem i pipeline
+              {busy ? <Loader2 size={14} className="animate-spin" /> : <Bookmark size={14} />} Regn BRRRR
             </button>
           )}
           <Link href={h.href} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[13px] font-semibold text-slate-700 hover:border-slate-300">Analysér <ArrowUpRight size={13} /></Link>
