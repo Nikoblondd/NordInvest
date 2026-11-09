@@ -11,10 +11,8 @@ import { EMPTY_MAPPE, STAGES, STAGE_LABEL, type Mappe, type Stage } from "@/lib/
 import { AppHero } from "@/components/analyzer/story/AppHero";
 import type { HeroMetric } from "@/components/analyzer/story/DealHero";
 import { toneNum } from "@/components/analyzer/story/tone";
-import { EventDialog, type DialogState } from "@/components/app/EventDialog";
 import { Toast } from "@/components/app/ui";
 import { addTaskToRow } from "@/lib/app/pipeline";
-import { toTask } from "@/lib/app/calendar";
 import { analyze, kr, krMd, pct, num, type Strategy, type AnalysisResult } from "@/lib/analysis";
 import { runUncertainty } from "@/lib/uncertainty";
 import { assessInvestment } from "@/lib/deals";
@@ -257,7 +255,6 @@ export function AnalyzerApp() {
   const [saveStage, setSaveStage] = useState<Stage>("screening");
   // The analysis as tabs inside the app, and the appointment dialog it can open.
   const [tab, setTab] = useState("overblik");
-  const [planFor, setPlanFor] = useState<DialogState>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [watch, setWatch] = useState<{ status: "idle" | "saving" | "saved" | "error"; msg?: string }>({ status: "idle" });
   const [listingUrl, setListingUrl] = useState<string | null>(null);
@@ -1207,59 +1204,20 @@ export function AnalyzerApp() {
     </div>
   );
 
-  // Save first (once), then do the next step on the saved case.
-  const plan = async (kind: "fremvisning" | "andet" | "bank") => {
-    const id = await saveToPortfolio();
-    if (id) setPlanFor({ rowId: id, kind });
-  };
-  const goCase = async (fane: string) => {
-    const id = await saveToPortfolio();
-    if (id) window.location.href = `/app/ejendomme/${id}?fane=${fane}`;
-  };
   const lightBtn = "flex min-h-[42px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-[14px] font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-60";
   const actionPanel = (
     <>
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        {save.status === "saved" ? (
-          <>
-            <p className="flex items-center gap-2 text-[15px] font-semibold text-emerald-700"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white"><Check aria-hidden size={14} strokeWidth={3} /></span> Gemt i pipeline</p>
-            <p className="mt-1 text-[13px] text-slate-500">Opgaver, bud og noter gemmes på sagen.</p>
-            <a href={save.id ? `/app/ejendomme/${save.id}` : "/app/ejendomme"} className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 text-[14px] font-semibold text-white hover:bg-slate-800">Åbn sagen <ArrowRight aria-hidden size={15} /></a>
-          </>
-        ) : (
-          <>
-            <p className="text-[15px] font-semibold text-slate-900">Gem i pipeline</p>
-            <p className="mt-0.5 text-[13px] text-slate-500">Ejendommen gemmes med analysens tal.</p>
-            <div className="mt-3 flex gap-2">
-              <label className="sr-only" htmlFor="save-stage">Fase</label>
-              <select id="save-stage" value={saveStage} onChange={(e) => setSaveStage(e.target.value as Stage)} className="h-[42px] min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[14px] font-medium text-slate-800">
-                {STAGES.filter((x) => x.id !== "koebt").map((x) => <option key={x.id} value={x.id}>{STAGE_LABEL[x.id]}</option>)}
-              </select>
-              <button type="button" onClick={() => void saveToPortfolio()} disabled={save.status === "saving"} className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-[14px] font-semibold text-white hover:bg-blue-500 disabled:opacity-60">
-                {save.status === "saving" ? <Loader2 aria-hidden size={15} className="animate-spin" /> : <Bookmark aria-hidden size={15} />} Gem
-              </button>
-            </div>
-            {save.status === "error" && <p role="alert" className="mt-2 text-[13px] font-medium text-rose-600">Kunne ikke gemme. Prøv igen.</p>}
-          </>
-        )}
-      </section>
-      <section className="rounded-2xl border border-slate-200 bg-white p-2">
-        <p className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-500">Næste skridt</p>
-        <button type="button" onClick={() => plan("fremvisning")} disabled={save.status === "saving"} className={lightBtn}><CalendarPlus aria-hidden size={16} className="text-sky-600" /> Planlæg fremvisning</button>
-        <button type="button" onClick={() => plan("andet")} disabled={save.status === "saving"} className={lightBtn}><ListPlus aria-hidden size={16} className="text-slate-500" /> Opret opgave</button>
-        <button type="button" onClick={() => goCase("bud")} disabled={save.status === "saving"} className={lightBtn}><Gavel aria-hidden size={16} className="text-orange-600" /> Registrér bud</button>
-        <button type="button" onClick={() => goCase("papirer")} disabled={save.status === "saving"} className={lightBtn}><Upload aria-hidden size={16} className="text-amber-600" /> Gennemgå salgsdokumenter</button>
+        <p className="text-[15px] font-semibold text-slate-900">Regn BRRRR på boligen</p>
+        <p className="mt-0.5 text-[13px] text-slate-500">Værdi, plantegning, renovering og omlægning i ét projekt.</p>
+        <a href={`/app/projekter/ny${listingUrl ? `?url=${encodeURIComponent(listingUrl)}` : ""}`} className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 text-[14px] font-semibold text-white hover:bg-blue-500">Start projekt <ArrowRight aria-hidden size={15} /></a>
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-2">
         <p className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-500">Del og eksportér</p>
         <button type="button" onClick={() => requirePaid("report", openBankReport)} className={lightBtn}><FileText aria-hidden size={16} className="text-blue-600" /> Bankrapport (PDF)</button>
         <button type="button" onClick={() => requirePaid("excel", exportExcel)} disabled={exporting} className={lightBtn}>{exporting ? <Loader2 aria-hidden size={16} className="animate-spin" /> : <FileSpreadsheet aria-hidden size={16} className="text-emerald-600" />} {exporting ? "Eksporterer…" : "Eksportér til Excel"}</button>
-        {listingUrl && (watch.status === "saved"
-          ? <p className={clsx(lightBtn, "text-emerald-700 hover:bg-transparent")}><BellRing aria-hidden size={16} /> Prisvagt aktiv</p>
-          : <button type="button" onClick={startWatch} disabled={watch.status === "saving"} className={lightBtn}>{watch.status === "saving" ? <Loader2 aria-hidden size={16} className="animate-spin" /> : <Bell aria-hidden size={16} className="text-slate-500" />} Giv besked ved prisfald</button>)}
         <ShareAnalysis className={lightBtn} title={address ? `Analyse af ${address.split(",")[0]}` : "Analyse af ejendommen"}
           params={{ url: urlParam, addr: address, price: inputs.price, rent: inputs.monthlyRent, opex: inputs.monthlyOpex, downPaymentPct: inputs.downPaymentPct, interestRate: inputs.interestRate }} />
-        {watch.status === "error" && <p role="alert" className="px-3 pb-2 text-[13px] font-medium text-rose-600">Prisvagten kunne ikke startes.</p>}
       </section>
       <button type="button" onClick={() => setSheetOpen(true)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 hover:border-slate-300 sm:hidden"><SlidersHorizontal size={15} /> Justér tallene</button>
     </>
@@ -1664,8 +1622,6 @@ export function AnalyzerApp() {
         {form}
       </Sheet>
 
-      <EventDialog state={planFor} onClose={() => setPlanFor(null)} homes={save.id ? [{ id: save.id, address: address ?? "Boligen" }] : []}
-        onSave={async (d) => { if (!d.rowId) return false; const ok = await addTaskToRow(d.rowId, toTask({ ...d, id: `t${Date.now()}` }), `${d.title} planlagt`); if (ok) setActionMsg("Aftalen er gemt i kalenderen og på sagen."); return ok; }} />
       {actionMsg && <Toast text={actionMsg} onClose={() => setActionMsg(null)} />}
 
       {/* Analytikeren: in-analysis expert chat (appears once an analysis exists) */}

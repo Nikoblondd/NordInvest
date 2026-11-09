@@ -1,0 +1,18 @@
+PR. OMRÅDE
+Aarhus C, ejerlejlighed: 12 testboliger, median afvigelse 17,4 %
+København NV, ejerlejlighed: 12 testboliger, median afvigelse 9,0 %
+Odense SV, villa: 9 testboliger, median afvigelse 30,9 %
+Aalborg, ejerlejlighed: 12 testboliger, median afvigelse 20,5 %
+Viborg, villa: 10 testboliger, median afvigelse 33,4 %
+
+EKSEMPLER (én pr. område)
+Aarhus C, ejerlejlighed: Anholtsgade 11, 2. th, 8000 — solgt 2024-12-10 for 2.600.000 kr (66 m²). Værdi før salget: 2.390.000 kr (spænd 1.615.000–3.220.000), sikkerhed middel, 23 handler. Afvigelse -8,1 %.
+København NV, ejerlejlighed: Houmanns Allé 10, 2. tv, 2400 — solgt 2024-12-08 for 2.925.000 kr (58 m²). Værdi før salget: 2.770.000 kr (spænd 2.200.000–3.410.000), sikkerhed høj, 45 handler. Afvigelse -5,3 %.
+Odense SV, villa: Bronzevej 25A, 5250 — solgt 2024-09-10 for 1.000.000 kr (160 m²). Værdi før salget: 1.465.000 kr (spænd 845.000–5.100.000), sikkerhed lav, 29 handler. Afvigelse 46,5 %.
+Aalborg, ejerlejlighed: Strubjerg 25, 3. mf, 9400 — solgt 2024-10-09 for 955.000 kr (60 m²). Værdi før salget: 715.000 kr (spænd 410.000–1.590.000), sikkerhed lav, 13 handler. Afvigelse -25,1 %.
+Viborg, villa: Tapdrupvænget 2, 8800 — solgt 2024-10-24 for 3.700.000 kr (212 m²). Værdi før salget: 2.590.000 kr (spænd 1.205.000–5.470.000), sikkerhed lav, 21 handler. Afvigelse -30,0 %.
+
+SAMLET: 57 testboliger, 55 fik en værdi, 2 afvist pga. for få handler.
+Median absolut afvigelse: 19,0 %
+Inden for ±10 %: 29 %   Inden for ±20 %: 53 %
+Faktisk pris inden for det viste spænd: 75 %

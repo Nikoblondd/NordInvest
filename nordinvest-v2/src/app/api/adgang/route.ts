@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ACCESS_INBOX, confirmationEmail, notifyEmail, storeRequest, validate, type AccessRequest } from "@/lib/access/requests";
-import { REPORT_FROM } from "@/lib/outreach/schedule";
+import { REPORT_FROM } from "@/lib/mail-from";
 import { ACCOUNT_FROM, sendMail } from "@/lib/mail/send";
 
 export const runtime = "nodejs";

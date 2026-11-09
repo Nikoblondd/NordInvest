@@ -2,7 +2,7 @@
 import { GET as searchDeals } from "@/app/api/deals/search/route";
 import { INTERNAL_HEADER, internalToken } from "@/lib/internal";
 import { dealHref, investHref } from "@/lib/deal-links";
-import { PITCH_FROM } from "@/lib/outreach/schedule";
+import { PITCH_FROM } from "@/lib/mail-from";
 import { MAX_HITS, criteriaChips, inArea, nextRun, perRunOf, scheduleLabel, searchParams, strategyOf, tidyAgent, type Agent, type Hit, type Strategy } from "./agents";
 import { enrich, reviewHits } from "./agent-ai";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { topicLabel, validateContact } from "@/lib/contact";
-import { REPORT_FROM } from "@/lib/outreach/schedule";
+import { REPORT_FROM } from "@/lib/mail-from";
 import { site } from "@/lib/site";
 import { toolUser } from "@/lib/gate";
 

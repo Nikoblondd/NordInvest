@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/access";
 import { generateLink, getAuthUser, setAccess } from "@/lib/supabase/admin";
 import { brokerInvitationEmail, getRequest, invitationEmail, updateRequest, type RequestStatus } from "@/lib/access/requests";
-import { REPORT_FROM, REPORT_TO } from "@/lib/outreach/schedule";
+import { REPORT_FROM, REPORT_TO } from "@/lib/mail-from";
 import { mailStatus, sendMail } from "@/lib/mail/send";
 import { INVITE_TEXT_MAX } from "@/lib/access/invite-copy";
 import { FIELD, INVITE_NEXT, linkUrl, newLink, type InviteKind } from "@/lib/access/invite-link";

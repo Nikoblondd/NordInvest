@@ -2,10 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { gateApi } from "@/lib/gate";
 import { ZIP_NAME } from "@/lib/postnumre";
-import { readMarketRow } from "@/lib/portals/marketdb";
-import { etImage } from "@/lib/portals/ejendomstorvet";
-import { caseFromUrl, findCases, listingPhotos as etPhotos } from "@/lib/broker/cases";
-import { investHref } from "@/lib/deal-links";
 import type { InvestmentDeal } from "@/lib/deals";
 
 export const runtime = "nodejs";
@@ -51,12 +47,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid_url" }, { status: 400 });
   }
 
-  // Ejendomstorvet blocks page fetches, so the listing comes from the market
-  // dataset (or its search API), and the photos from the agent's own page.
-  if (/(^|\.)ejendomstorvet\.dk$/i.test(host)) {
-    const et = await fromEjendomstorvet(url).catch(() => null);
-    return et ?? NextResponse.json({ ok: false, error: "fetch_403" });
-  }
 
   // Portal-specific fast paths bypass Cloudflare bot-protection by hitting the
   // portal's own public JSON API instead of scraping the SPA shell. Falls back
@@ -545,37 +535,6 @@ const ET_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
  * and type. When it has a yield, `analyzeHref` opens it as an investment
  * analysis, the same way a Deal-motor card does.
  */
-async function fromEjendomstorvet(url: string) {
-  const id = url.match(ET_ID)?.[0]?.toLowerCase();
-  if (!id) return null;
-  const [row, live] = await Promise.all([readMarketRow(`ejendomstorvet:${id}`), caseFromUrl(url).catch(() => null)]);
-  const n = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
-  const c = row
-    ? { addr: String(row.address ?? ""), price: n(row.price), yieldPct: n(row.return_percent), subcat: (row.subcategory as string | null) ?? null, image: etImage(row.image), opex: n(row.operating_cost), area: n(row.area), energy: (row.energy_label as string | null) ?? null }
-    : live
-    ? { addr: live.addr, price: live.price, yieldPct: live.yieldPct, subcat: live.subcat, image: live.image, opex: live.opex, area: live.area, energy: null }
-    : null;
-  if (!c?.price || !c.addr) return null;
-
-  // The agent's page has the full gallery; find it through the search when the link lookup missed it.
-  const agencyUrl = live?.agencyUrl ?? (await findCases(c.addr).catch(() => [])).find((x) => x.id.toLowerCase() === id)?.agencyUrl ?? null;
-  const agent = agencyUrl ? await extractFromMaeglerUrl(agencyUrl).catch(() => null) : null;
-  const agentPhotos = listingPhotos(agent?.images ?? []);
-  const etList = agentPhotos.length >= 4 ? [] : await etPhotos(url, c.image).catch(() => (c.image ? [c.image] : []));
-  const images = Array.from(new Set([...etList, ...agentPhotos]));
-
-  const fields: Fields = { address: c.addr, price: c.price };
-  if (c.area) fields.area = c.area;
-  if (c.yieldPct) fields.yieldPct = c.yieldPct;
-  if (c.subcat) fields.propertyType = c.subcat;
-  if (c.energy) fields.energyLabel = c.energy;
-  if (agent?.fields?.yearBuilt) fields.yearBuilt = agent.fields.yearBuilt;
-  const found = Object.keys(fields);
-  const analyzeHref = c.yieldPct
-    ? investHref({ url, price: c.price, area: c.area, noi: (c.price * c.yieldPct) / 100, operatingCost: c.opex, subcategory: c.subcat, address: c.addr } as unknown as InvestmentDeal, "40", "5")
-    : null;
-  return done({ ok: true, fields, found, images, market: "investering", analyzeHref });
-}
 
 /** Ranges a real listing can have. A value outside is a misread label (e.g. the price read as rooms). */
 const SANE: Partial<Record<keyof Fields, [number, number]>> = {

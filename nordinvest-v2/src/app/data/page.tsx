@@ -222,7 +222,7 @@ export default function DataPage() {
               </li>
               <li className="flex gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
-                <span><b>Værdistigning</b> — Danmarks Statistik (EJ55, prisindeks for ejendomssalg), realiserede salgspriser pr. landsdel og ejendomstype.</span>
+                <span><b>Værdistigning</b> — Danmarks Statistik (EJ56, prisindeks for ejendomssalg), realiserede salgspriser pr. landsdel og ejendomstype.</span>
               </li>
               <li className="flex gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />

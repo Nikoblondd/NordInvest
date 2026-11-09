@@ -1,11 +1,11 @@
 // Danmarks Statistik (DST) open API — free, no auth, official transaction-based
-// property statistics. We use table EJ55 "Prisindeks for ejendomssalg" (regional
+// property statistics. We use table EJ56 "Prisindeks for ejendomssalg" (regional
 // property price index by category) to ground the analyzer's appreciation
 // assumption in ACTUAL realized-sale trends per region, instead of a flat guess.
 // This is the same class of official source Resights builds on. Degrades
 // gracefully: any failure returns null and callers fall back to their default.
 
-const DST = "https://api.statbank.dk/v1/data/EJ55/JSONSTAT";
+const DST = "https://api.statbank.dk/v1/data/EJ56/JSONSTAT";
 
 // App region/kommune slug → DST OMRÅDE (landsdel) code. Unmapped → national.
 const AREA: Record<string, string> = {
@@ -40,7 +40,7 @@ export const LANDSDEL: Record<string, string> = { "000": "Hele landet", "01": "B
 export const landsdelOf = (region?: string | null) => LANDSDEL[areaFor(region)] ?? "Hele landet";
 
 // App property type → DST EJENDOMSKATE.
-function categoryFor(type?: string): string {
+export function categoryFor(type?: string): string {
   const t = (type || "").toLowerCase();
   if (t.includes("holiday") || t.includes("sommer")) return "0801"; // Sommerhuse
   if (t.includes("condo") || t.includes("apartment") || t.includes("cooperative") || t.includes("lejlighed"))
@@ -48,14 +48,14 @@ function categoryFor(type?: string): string {
   return "0111"; // Enfamiliehuse (villa, terraced, farm, …)
 }
 
-function areaFor(region?: string | null): string {
+export function areaFor(region?: string | null): string {
   if (!region) return "000";
   return AREA[region.toLowerCase()] ?? KOMMUNE_AREA[region.toLowerCase()] ?? "000";
 }
 
 type Series = { period: string; value: number }[];
 
-async function fetchIndexSeries(area: string, category: string): Promise<Series | null> {
+export async function fetchIndexSeries(area: string, category: string): Promise<Series | null> {
   try {
     const url = `${DST}?OMR%C3%85DE=${area}&EJENDOMSKATE=${category}&TAL=100&Tid=*`;
     const res = await fetch(url, { next: { revalidate: 86400 } });

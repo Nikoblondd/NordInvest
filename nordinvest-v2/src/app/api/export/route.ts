@@ -457,7 +457,7 @@ export async function POST(req: NextRequest) {
 
   // ── data sources footer (CC BY 4.0 kræver kildeangivelse på outputs) ──
   const sr = dr + 2;
-  A.ws.getCell(`A${sr}`).value = "Kilder: Bygningsdata fra Bygnings- og Boligregistret (BBR) via Datafordeler — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.da). Prisudvikling: Danmarks Statistik EJ55. Markedspris pr. m²: NordInvests egen indsamling af udbudte annoncer.";
+  A.ws.getCell(`A${sr}`).value = "Kilder: Bygningsdata fra Bygnings- og Boligregistret (BBR) via Datafordeler — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.da). Prisudvikling: Danmarks Statistik EJ56. Markedspris pr. m²: NordInvests egen indsamling af udbudte annoncer.";
   A.ws.getCell(`A${sr}`).font = { italic: true, size: 9, color: { argb: "FF64748B" } };
   A.ws.getCell(`A${sr}`).alignment = { wrapText: true };
 
