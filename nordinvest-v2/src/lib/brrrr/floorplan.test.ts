@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { adjacent, areaCheck, diffPlans, fitToBbr, innerWalls, mergeRooms, moveWall, planArea, roomArea, scalePlan, sharedLength, splitRoom, walls, type Plan } from "./floorplan";
+
+// 10 × 6 m flat: stue (6×4) | køkken (4×4) on top, bad (3×2) | værelse (7×2) below.
+const plan: Plan = {
+  source: "tegnet", openings: [], bearing: {},
+  rooms: [
+    { id: "stue", name: "Stue", kind: "stue", rects: [{ x: 0, y: 0, w: 6, h: 4 }] },
+    { id: "kok", name: "Køkken", kind: "koekken", rects: [{ x: 6, y: 0, w: 4, h: 4 }] },
+    { id: "bad", name: "Bad", kind: "bad", rects: [{ x: 0, y: 4, w: 3, h: 2 }] },
+    { id: "vae", name: "Værelse", kind: "vaerelse", rects: [{ x: 3, y: 4, w: 7, h: 2 }] },
+  ],
+};
+
+describe("areas", () => {
+  it("room and plan area", () => {
+    expect(roomArea(plan.rooms[0])).toBe(24);
+    expect(planArea(plan)).toBe(60);
+  });
+});
+
+describe("walls", () => {
+  it("finds the inner walls once each", () => {
+    const iw = innerWalls(plan);
+    // stue|køkken 4 m, stue|bad 3 m, stue|værelse 3 m, køkken|værelse 4 m, bad|værelse 2 m
+    expect(iw.reduce((s, w) => s + w.length, 0)).toBeCloseTo(16);
+    expect(sharedLength(plan, "stue", "kok")).toBeCloseTo(4);
+    expect(adjacent(plan, "bad", "kok")).toBe(false);
+  });
+  it("outer walls make the 32 m perimeter", () => {
+    expect(walls(plan).filter((w) => w.outer).reduce((s, w) => s + w.length, 0)).toBeCloseTo(32);
+  });
+});
+
+describe("editing", () => {
+  it("merging stue and køkken removes their wall and keeps the m²", () => {
+    const m = mergeRooms(plan, "stue", "kok", "alrum");
+    expect(m.rooms).toHaveLength(3);
+    expect(planArea(m)).toBe(60);
+    expect(sharedLength(m, "stue", "kok")).toBe(0);
+    expect(walls(m).some((w) => w.x1 === 6 && w.x2 === 6 && w.y1 === 0 && w.y2 === 4)).toBe(false);
+    const d = diffPlans(plan, m);
+    expect(d.removedWalls.reduce((s, w) => s + w.length, 0)).toBeCloseTo(4);
+    expect(d.changedRooms).toEqual(["stue"]);
+    expect(d.untouchedRooms.sort()).toEqual(["bad", "vae"]);
+  });
+  it("splitting a room adds a wall and a room, same m²", () => {
+    const { plan: s, newRoomId } = splitRoom(plan, "stue", 0, "x", 3);
+    expect(newRoomId).toBeTruthy();
+    expect(s.rooms).toHaveLength(5);
+    expect(planArea(s)).toBe(60);
+    expect(diffPlans(plan, s).newWalls.reduce((a, w) => a + w.length, 0)).toBeCloseTo(4);
+  });
+  it("cannot split at the very edge", () => {
+    expect(splitRoom(plan, "stue", 0, "x", 0.2).newRoomId).toBeNull();
+  });
+  it("moving the stue|køkken wall moves m² between them", () => {
+    const w = innerWalls(plan).find((x) => x.rooms.includes("stue") && x.rooms.includes("kok"))!;
+    const m = moveWall(plan, w.key, 7);
+    expect(roomArea(m.rooms.find((r) => r.id === "stue")!)).toBe(28);
+    expect(roomArea(m.rooms.find((r) => r.id === "kok")!)).toBe(12);
+    expect(planArea(m)).toBe(60);
+  });
+  it("refuses to make a room thinner than 60 cm", () => {
+    const w = innerWalls(plan).find((x) => x.rooms.includes("stue") && x.rooms.includes("kok"))!;
+    expect(moveWall(plan, w.key, 9.8)).toBe(plan);
+  });
+});
+
+describe("BBR check", () => {
+  it("accepts inner area a little under BBR", () => {
+    expect(areaCheck(plan, 65).ok).toBe(true);
+  });
+  it("flags a plan that is bigger than BBR", () => {
+    expect(areaCheck(plan, 50).ok).toBe(false);
+  });
+  it("flags missing rooms", () => {
+    expect(areaCheck(plan, 90).ok).toBe(false);
+  });
+  it("fit to BBR scales the plan to BBR minus walls", () => {
+    const k = fitToBbr(plan, 100, 0.08);
+    expect(planArea(scalePlan(plan, k))).toBeCloseTo(92, 6);
+  });
+});

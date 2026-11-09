@@ -292,3 +292,10 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
     excludedOutliers,
   };
 }
+
+/** The comparable kr/m² at quantile q (0..1), from a finished valuation. Used to price condition and renovation. */
+export function ppmAtQuantile(v: Extract<Valuation, { status: "ok" }>, q: number): number {
+  const items = v.comps.map((c) => ({ v: c.adjPpm, w: c.weight }));
+  const shift = v.anchor ? v.ppm.mid / wQuantile(items, 0.5) : 1;
+  return wQuantile(items, Math.min(0.97, Math.max(0.03, q))) * shift;
+}
