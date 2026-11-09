@@ -184,7 +184,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
     if (pick.length >= TARGET_SALES) break;
   }
 
-  if (quick) method.push(`${quick} handel${quick === 1 ? "" : "er"} udeladt, fordi boligen kom til salg igen under ${QUICK} måneder efter (typisk projektkøb eller tvangssalg).`);
+  if (quick) method.push(`${quick} ${quick === 1 ? "handel" : "handler"} udeladt, fordi boligen kom til salg igen under ${QUICK} måneder efter (typisk projektkøb eller tvangssalg).`);
   method.push(`Handler af samme boligtype inden for ${step.radiusKm.toString().replace(".", ",")} km og ${step.yearsBack} år, 60–160 % af boligens areal.`);
 
   // Robust outlier cut on log kr/m².
@@ -199,12 +199,12 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
       pick = kept;
     }
   }
-  if (excludedOutliers) method.push(`${excludedOutliers} handel${excludedOutliers === 1 ? "" : "er"} udeladt som ekstreme (mere end 3 robuste spredninger fra midten).`);
+  if (excludedOutliers) method.push(`${excludedOutliers} ${excludedOutliers === 1 ? "handel" : "handler"} udeladt som ekstreme (mere end 3 robuste spredninger fra midten).`);
 
   if (pick.length < MIN_SALES) {
     return {
       status: "insufficient",
-      reasons: [`Kun ${pick.length} brugbar${pick.length === 1 ? "" : "e"} handel${pick.length === 1 ? "" : "er"} inden for ${step.radiusKm.toString().replace(".", ",")} km og ${step.yearsBack} år. Der skal mindst ${MIN_SALES} til et tal; ellers ville det være et gæt.`],
+      reasons: [`Kun ${pick.length} brugbar${pick.length === 1 ? "" : "e"} ${pick.length === 1 ? "handel" : "handler"} inden for ${step.radiusKm.toString().replace(".", ",")} km og ${step.yearsBack} år. Der skal mindst ${MIN_SALES} til et tal; ellers ville det være et gæt.`],
       nFound: pick.length,
       radiusKm: step.radiusKm,
       yearsBack: step.yearsBack,

@@ -55,7 +55,7 @@ export function nearbyZips(zip: string, km: number, max = 5): string[] {
 
 type BsCase = {
   housingArea?: number; yearBuilt?: number; daysOnMarket?: number; addressType?: string; coordinates?: { lat: number; lon: number };
-  address?: { roadName?: string; houseNumber?: string; floor?: string; door?: string; zipCode?: number; cityName?: string; slugAddress?: string; addressType?: string;
+  address?: { roadName?: string; houseNumber?: string; letter?: string; floor?: string; door?: string; zipCode?: number; cityName?: string; slugAddress?: string; addressType?: string;
     registrations?: { amount?: number; area?: number; livingArea?: number; date?: string; type?: string; registrationID?: string }[] };
 };
 
@@ -66,7 +66,7 @@ export function salesFromCases(cases: BsCase[], today = new Date()): Sale[] {
     const listed = today.getTime() - (c.daysOnMarket ?? 0) * 86_400_000;
     const a = c.address ?? {};
     const type = homeTypeOf(a.addressType ?? c.addressType);
-    const addr = [`${a.roadName ?? ""} ${a.houseNumber ?? ""}`.trim(), [a.floor, a.door].filter(Boolean).join(". ")].filter(Boolean).join(", ");
+    const addr = [`${a.roadName ?? ""} ${a.houseNumber ?? ""}${a.letter ?? ""}`.trim(), [a.floor, a.door].filter(Boolean).join(". ")].filter(Boolean).join(", ");
     for (const r of a.registrations ?? []) {
       if (r.type !== "normal" || !r.amount || !r.date) continue;
       const own = r.area ?? r.livingArea;

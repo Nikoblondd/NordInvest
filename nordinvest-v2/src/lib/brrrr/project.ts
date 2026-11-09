@@ -1,0 +1,135 @@
+/*
+ * A project is one home you are looking at. It holds everything the flow
+ * produces, from the listing to the conclusion, as one JSON document. The
+ * document lives in the private Storage bucket; only the server reads it.
+ */
+import type { Plan } from "./floorplan";
+import type { Condition, ConditionItem, Selection } from "./renovation";
+import type { HomeType, Valuation } from "./valuation";
+import type { RentRuling } from "./rent-rules";
+import { EMPTY_SELECTION } from "./renovation";
+
+export type Listing = {
+  url: string | null;
+  address: string;
+  zip: string;
+  city: string;
+  price: number | null;
+  area: number | null;
+  rooms: number | null;
+  yearBuilt: number | null;
+  type: HomeType;
+  /** Boligsiden's own type, e.g. condo, villa. */
+  rawType: string | null;
+  lat: number | null;
+  lon: number | null;
+  images: string[];
+  floorPlanImages: string[];
+  monthlyExpense: number | null;
+  energyLabel: string | null;
+  bfe: number | null;
+  daysOnMarket: number | null;
+  priorSales: { date: string; price: number; area?: number | null }[];
+};
+
+export type Bbr = {
+  source: string;
+  area: number | null;
+  yearBuilt: number | null;
+  renovatedYear: number | null;
+  floors: number | null;
+  roof: string | null;
+  wall: string | null;
+  heating: string | null;
+  unitsInProperty: number | null;
+  landTaxYear: number | null;
+  publicValue: number | null;
+  kommune: string | null;
+  fetchedAt: string;
+};
+
+export type Assumptions = {
+  equity: number;
+  buyLtvPct: number;
+  buyRatePct: number;
+  refiLtvPct: number;
+  refiRatePct: number;
+  bidragPct: number;
+  loanYears: number;
+  interestOnlyYears: number;
+  renovationMonths: number;
+  refiFeePct: number;
+  contingencyPct: number;
+  vacancyPct: number;
+  inflationPct: number;
+  appreciationPct: number;
+  rentGrowthPct: number;
+  /** Monthly running costs while renting, itemised. */
+  costs: { label: string; amount: number; source: string }[];
+  /** The rent you plan with (kr/md.); null = use the suggested one. */
+  rentOverride: number | null;
+  /** Which part of the ARV range the refinance uses. */
+  arvCase: "low" | "mid";
+};
+
+export type Project = {
+  id: string;
+  owner: string;
+  ownerName: string;
+  shared: boolean;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+  version: number;
+  title: string;
+  listing: Listing;
+  bbr: Bbr | null;
+  valuation: (Valuation & { fetchedAt: string; sources: string[]; zips: string[] }) | null;
+  condition: Condition;
+  plan: { before: Plan | null; after: Plan | null; imageUrl: string | null; note: string | null };
+  selection: Selection;
+  conditionReport: { fileName: string; uploadedAt: string; items: ConditionItem[]; warnings: string[] } | null;
+  rent: { suggested: number | null; ppmMonth: number | null; source: string | null; ruling: RentRuling | null } | null;
+  /** Rental ads you found yourselves for similar homes: the strongest rent evidence there is. */
+  rentObservations: { id: string; label: string; area: number; rent: number; url?: string }[];
+  assumptions: Assumptions;
+  illustrations: { roomId: string; url: string; prompt: string; createdAt: string }[];
+  notes: string;
+};
+
+export type ProjectSummary = Pick<Project, "id" | "owner" | "ownerName" | "shared" | "title" | "updatedAt" | "updatedBy"> & {
+  address: string; price: number | null; image: string | null; verdict: string | null;
+};
+
+export const DEFAULT_ASSUMPTIONS: Assumptions = {
+  equity: 350_000,
+  buyLtvPct: 80,
+  buyRatePct: 4.2,
+  refiLtvPct: 75,
+  refiRatePct: 4.2,
+  bidragPct: 0.8,
+  loanYears: 30,
+  interestOnlyYears: 0,
+  renovationMonths: 4,
+  refiFeePct: 1,
+  contingencyPct: 15,
+  vacancyPct: 4,
+  inflationPct: 2,
+  appreciationPct: 2,
+  rentGrowthPct: 2,
+  costs: [],
+  rentOverride: null,
+  arvCase: "low",
+};
+
+export function newProject(id: string, owner: { id: string; name: string }, listing: Listing): Project {
+  const now = new Date().toISOString();
+  return {
+    id, owner: owner.id, ownerName: owner.name, shared: false, createdAt: now, updatedAt: now, updatedBy: owner.name, version: 1,
+    title: listing.address.split(",")[0] || "Ny bolig",
+    listing, bbr: null, valuation: null, condition: "slidt",
+    plan: { before: null, after: null, imageUrl: listing.floorPlanImages[0] ?? null, note: null },
+    selection: EMPTY_SELECTION, conditionReport: null, rent: null, rentObservations: [],
+    assumptions: { ...DEFAULT_ASSUMPTIONS, costs: [] }, illustrations: [], notes: "",
+  };
+}
