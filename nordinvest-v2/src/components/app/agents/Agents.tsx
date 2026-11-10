@@ -74,7 +74,7 @@ export function AgentsHome({ initial, prefill }: { initial: Agent[]; prefill: Pa
               <p className="mt-2 max-w-md text-[15px] leading-relaxed text-slate-600">En søgeagent gennemgår hele markedet efter dine kriterier på de tidspunkter, du vælger, og sender en mail, når en ny bolig matcher.</p>
               <button type="button" onClick={() => setEditor({})} className={clsx(btn.primary, "mt-5")}><Plus size={16} /> Opret din første agent</button>
             <ol className="mt-6 space-y-2.5">
-              {[["Kriterier", "Område, type, pris og minimumskrav til nøgletallene."], ["Tidspunkt", "Hver morgen kl. 7, på hverdage eller en gang om ugen."], ["Besked", "Mail ved nye fund, som kan gemmes i pipelinen med ét klik."]].map(([t, d], i) => (
+              {[["Kriterier", "Område, type, pris og minimumskrav til nøgletallene."], ["Tidspunkt", "Hver morgen, på hverdage eller en gang om ugen."], ["Besked", "Mail ved nye fund. Hver bolig kan blive et projekt med ét klik."]].map(([t, d], i) => (
                 <li key={t} className="flex gap-3 rounded-xl bg-slate-50 p-3.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-bold text-blue-700 ring-1 ring-blue-100">{i + 1}</span>
                   <span><span className="block text-[14px] font-semibold text-slate-900">{t}</span><span className="block text-[13px] text-slate-500">{d}</span></span>

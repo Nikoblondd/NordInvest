@@ -156,10 +156,9 @@ export function criteriaChips(c: Criteria): string[] {
 }
 
 export function scheduleLabel(s: Schedule): string {
-  if (s.freq === "hourly") return "Hver time kl. 06-22";
-  if (s.freq === "every3") return "Hver 3. time kl. 07-22";
-  const at = `kl. ${String(s.hour).padStart(2, "0")}.00`;
-  return s.freq === "weekly" ? `Hver ${WEEKDAYS[s.weekday]} ${at}` : `${FREQ_LABEL[s.freq]} ${at}`;
+  if (s.freq === "hourly" || s.freq === "every3") return "Hver morgen";
+  // One run a day, early morning (see the agents cron).
+  return s.freq === "weekly" ? `Hver ${WEEKDAYS[s.weekday]} morgen` : s.freq === "weekdays" ? "Hverdage, om morgenen" : "Hver morgen";
 }
 
 /** The Deal-motor search query for these criteria. */

@@ -1,9 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
+import { DEV_LOCAL, DEV_USER } from "./dev-local";
+import type { User } from "@supabase/supabase-js";
 import { hasBrokerAccess, isAdmin } from "@/lib/access";
 
 /* Server-side data for the app pages. RLS keeps every query to the member's own rows. */
 
 export async function appUser() {
+  if (DEV_LOCAL) {
+    const user = DEV_USER as unknown as User;
+    return { supabase: null as unknown as NonNullable<ReturnType<typeof createClient>>, user, profile: null, name: "Test Medlem", firstName: "Test", admin: true, broker: true, onboarded: true, tour: "done" as string | null };
+  }
   const supabase = createClient();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { AppShell } from "@/components/app/AppShell";
+import { cookies } from "next/headers";
+import { AppShell, type Theme } from "@/components/app/AppShell";
 import { appUser } from "@/lib/app/data";
 import { listProjects } from "@/lib/brrrr/store";
 import { readStore } from "@/lib/app/store";
@@ -19,8 +20,12 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   ]);
   const fresh = agents.reduce((n, a) => n + a.hits.filter((h) => h.status === "ny").length, 0);
 
+  const t = cookies().get("ni_theme")?.value;
+  const theme: Theme = t === "light" || t === "dark" ? t : "auto";
+
   return (
     <AppShell
+      theme={theme}
       user={{ name: me.name, email: me.user.email ?? "", admin: me.admin, tour: me.tour }}
       props={projects.map((p) => ({ id: p.id, address: p.address }))}
       counts={{ projects: projects.length, fresh }}

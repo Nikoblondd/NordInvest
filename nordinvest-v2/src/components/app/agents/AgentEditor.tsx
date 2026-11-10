@@ -19,8 +19,9 @@ import { PropertyImage } from "../PropertyImage";
  */
 
 export type AgentInput = { name: string; criteria: Criteria; schedule: Schedule; email: boolean; strategy?: Strategy; brief?: string; maxPerRun?: number };
-const HOURS = Array.from({ length: 18 }, (_, i) => 5 + i);
-const FREQS: { id: Freq; label: string }[] = [{ id: "hourly", label: "Hver time" }, { id: "every3", label: "Hver 3. time" }, { id: "daily", label: "Dagligt" }, { id: "weekdays", label: "Hverdage" }, { id: "weekly", label: "Ugentligt" }];
+// The agents run once a day, early in the morning (one scheduled job), so there is no hour to pick.
+const FREQS: { id: Freq; label: string }[] = [{ id: "daily", label: "Dagligt" }, { id: "weekdays", label: "Hverdage" }, { id: "weekly", label: "Ugentligt" }];
+const RUN_HOUR = 5;
 
 export function AgentEditor({ open, onClose, initial, onSave, title }: {
   open: boolean; onClose: () => void; initial?: Partial<AgentInput> | Agent | null; onSave: (a: AgentInput) => Promise<string | null>; title: string;
@@ -30,7 +31,7 @@ export function AgentEditor({ open, onClose, initial, onSave, title }: {
   const [brief, setBrief] = useState("");
   const [parsing, setParsing] = useState(false);
   const [parsed, setParsed] = useState<string | null>(null);
-  const [s, setS] = useState<Schedule>({ freq: "daily", hour: 7, weekday: 1 });
+  const [s, setS] = useState<Schedule>({ freq: "daily", hour: RUN_HOUR, weekday: 1 });
   const [email, setEmail] = useState(true);
   const [perRun, setPerRun] = useState(PER_RUN_MAX);
   const [name, setName] = useState("");
@@ -42,7 +43,8 @@ export function AgentEditor({ open, onClose, initial, onSave, title }: {
   useEffect(() => {
     if (!open) return;
     setC({ ...EMPTY_CRITERIA, ...(initial?.criteria ?? {}), zips: initial?.criteria?.zips ?? [] });
-    setS({ freq: "daily", hour: 7, weekday: 1, ...(initial?.schedule ?? {}) });
+    const sch = { freq: "daily" as Freq, weekday: 1, ...(initial?.schedule ?? {}), hour: RUN_HOUR };
+    setS({ ...sch, freq: sch.freq === "hourly" || sch.freq === "every3" ? "daily" : sch.freq });
     setEmail(initial?.email ?? true);
     setPerRun(Math.min(PER_RUN_MAX, (initial as { maxPerRun?: number } | null | undefined)?.maxPerRun ?? PER_RUN_MAX));
     const init = initial as (Partial<AgentInput> & { strategy?: Strategy; brief?: string }) | null | undefined;
@@ -207,12 +209,6 @@ export function AgentEditor({ open, onClose, initial, onSave, title }: {
                 </select>
               </div>
             )}
-            {(s.freq === "daily" || s.freq === "weekdays" || s.freq === "weekly") && <div>
-              <label htmlFor="ag-hour" className="sr-only">Klokkeslæt</label>
-              <select id="ag-hour" value={s.hour} onChange={(e) => setS((p) => ({ ...p, hour: Number(e.target.value) }))} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-[14px] tabular-nums">
-                {HOURS.map((h) => <option key={h} value={h}>kl. {String(h).padStart(2, "0")}.00</option>)}
-              </select>
-            </div>}
             <div>
               <label htmlFor="ag-per" className="sr-only">Højst nye boliger pr. kørsel</label>
               <select id="ag-per" value={perRun} onChange={(e) => setPerRun(Number(e.target.value))} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-[14px] tabular-nums">
@@ -220,7 +216,7 @@ export function AgentEditor({ open, onClose, initial, onSave, title }: {
               </select>
             </div>
           </div>
-          <p className="mt-2 text-[13px] text-slate-500">{s.freq === "hourly" ? "Kører hver hele time fra kl. 06 til 22. " : s.freq === "every3" ? "Kører kl. 07, 10, 13, 16, 19 og 22. " : ""}Næste gang: {whenLabel(nextRun(s))}. Agenten finder kun boliger, der er kommet på markedet siden sidste kørsel, og viser de {perRun} bedste.</p>
+          <p className="mt-2 text-[13px] text-slate-500">Agenterne kører tidligt om morgenen, så nye boliger er klar, når dagen starter. Næste gang: {whenLabel(nextRun(s))}. Agenten finder kun boliger, der er kommet på markedet siden sidste kørsel, og viser de {perRun} bedste.</p>
         </section>
 
         {/* Notify + name */}

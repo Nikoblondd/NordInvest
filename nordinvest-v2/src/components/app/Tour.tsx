@@ -18,19 +18,16 @@ import { createClient } from "@/lib/supabase/client";
 type Step = { target: string | null; title: string; text: string };
 
 const STEPS: Step[] = [
-  { target: null, title: "Velkommen til NordInvest", text: "En kort gennemgang af platformen, fra du finder en ejendom, til du afgiver bud." },
-  { target: "nav", title: "Menuen", text: "Analyser, aftaler, bud og dokumenter gemmes på ejendommen, så tallene kun skal indtastes én gang." },
-  { target: "quickfind", title: "Hurtigsøgning", text: "Indsæt et link fra Boligsiden, Home eller EDC for at analysere boligen, eller søg efter en adresse blandt dine ejendomme. På computer åbner ⌘K feltet." },
-  { target: "kpis", title: "Status", text: "Ejendomme i pipelinen, dagens aftaler, aktive bud og nye fund fra søgeagenterne. Klik på et tal for at åbne det." },
-  { target: "next-steps", title: "Dagens plan", text: "Aftaler i dag og de næste 7 dage. Markér dem som udført, når de er klaret. Du får en mail dagen før hver aftale." },
-  { target: "opportunities", title: "Nyt fra dine agenter", text: "Søgeagenterne gennemgår markedet på de tidspunkter, du har valgt. Nye fund vises her og kan gemmes i pipelinen med ét klik." },
-  { target: "pipeline", title: "Din pipeline", text: "Hver farve er en fase i købsprocessen: screening, fremvisning, papirer, bank og bud. Klik for at se ejendommene." },
-  { target: "nav-ejendomme", title: "Ejendomme", text: "Pipelinen som tavle eller liste. Hver ejendom har en sag med aftaler, bud, dokumenter, tjekliste og mæglerens kontaktoplysninger." },
-  { target: "nav-kalender", title: "Kalender", text: "Fremvisninger, bankmøder og svarfrister for alle dine boliger i én kalender, som måned, uge eller liste." },
-  { target: "nav-find", title: "Find boliger", text: "Søg i hele markedet med dine egne filtre, eller opret en søgeagent, der giver besked på mail om nye fund." },
-  { target: "nav-analyser", title: "Analysér", text: "Cash flow, afkast, rentefølsomhed og fremskrivning over 10 år. Gem analysen i pipelinen for at følge ejendommen videre." },
-  { target: "help", title: "Hjælp", text: "Her kan du starte guiden igen eller skrive til os under Kontakt. Vi svarer typisk inden for en arbejdsdag." },
-  { target: "add", title: "Kom i gang", text: "Klik på Tilføj bolig, indsæt et link i søgefeltet, eller opret din første søgeagent under Find boliger." },
+  { target: null, title: "Velkommen til NordInvest", text: "En kort rundtur: fra et link til en bolig til en konklusion, I kan handle på." },
+  { target: "nav", title: "Menuen", text: "Overblik, projekter, søgning efter boliger, jeres prisliste, kortet og hurtig analyse." },
+  { target: "start", title: "Regn en ny bolig", text: "Indsæt linket fra Boligsiden eller mæglerens side. Værdi ud fra tinglyste handler, BBR og leje hentes med det samme, og boligen bliver et projekt." },
+  { target: "quickfind", title: "Hurtigsøgning", text: "Feltet øverst virker overalt: indsæt et link for at oprette et projekt, eller skriv en adresse for at finde et af jeres projekter. På computer åbner ⌘K feltet." },
+  { target: "kpis", title: "Status", text: "Antal projekter, hvor mange der er fælles, og nye boliger fra søgeagenterne. Klik på et tal for at åbne det." },
+  { target: "opportunities", title: "Nyt fra søgeagenterne", text: "Agenterne gennemgår markedet hver dag. Nye boliger, der passer til jeres kriterier, lægges her." },
+  { target: "nav-projekter", title: "Projekter", text: "Hver bolig er et projekt med værdi, plantegning, renovering, leje og BRRRR. Fælles projekter kan I begge se og rette." },
+  { target: "nav-find", title: "Find boliger", text: "Søgeagenter og listen over boliger til salg under markedsværdi, værdisat ud fra handler." },
+  { target: "nav-kort", title: "Kort", text: "Lokalplaner i høring og vedtaget de sidste 24 måneder, med boliger og grunde til salg ovenpå." },
+  { target: "help", title: "Hjælp og udseende", text: "Her vælger du lys eller mørk app, starter guiden igen eller skriver til os. Vi svarer typisk inden for en arbejdsdag." },
 ];
 
 const EVENT = "ni:tour";

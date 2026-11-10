@@ -119,7 +119,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
 
   const remove = async () => {
     const r = await fetch(`/api/projekter/${p.id}`, { method: "DELETE" }).catch(() => null);
-    if (r?.ok) router.push("/app");
+    if (r?.ok) router.push("/app/projekter");
   };
 
   const vd = d.verdict;
@@ -128,7 +128,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/app" className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-medium text-slate-500 hover:text-slate-900"><ArrowLeft size={16} /> Projekter</Link>
+        <Link href="/app/projekter" className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-medium text-slate-500 hover:text-slate-900"><ArrowLeft size={16} /> Projekter</Link>
         <SaveState status={status} onRetry={() => void save(p)} />
       </div>
 

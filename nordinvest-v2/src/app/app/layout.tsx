@@ -5,6 +5,8 @@ import { geist } from "@/components/home/fonts";
 import { toolUser } from "@/lib/gate";
 import { isBroker } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
+import { DEV_LOCAL, DEV_USER } from "@/lib/app/dev-local";
+import type { User } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
  */
 export default async function AppGate({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
-  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  const user = DEV_LOCAL ? (DEV_USER as unknown as User) : supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!user) {
     const path = headers().get("x-ni-path") ?? "";
     redirect(`/auth/login?next=${encodeURIComponent(path.startsWith("/app") && !path.startsWith("//") ? path : "/app")}`);

@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 import { GET as extract } from "@/app/api/extract/route";
 import { resolveAddress } from "@/lib/dar";
 import { dossier } from "@/lib/dossier";
+import { INTERNAL_HEADER, internalToken } from "@/lib/internal";
 import { fmtFloor } from "./address";
 import { homeTypeOf } from "./sales";
 import type { Bbr, Listing } from "./project";
@@ -27,28 +28,76 @@ type BsCase = {
 const largest = (img?: { imageSources?: { url: string; size?: { width: number } }[] }) =>
   img?.imageSources?.slice().sort((a, b) => (b.size?.width ?? 0) - (a.size?.width ?? 0))[0]?.url ?? null;
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9æøå]/g, "");
+/** Road names compared loosely: "Åboulevard", "Aaboulevard" and "aboulevard" are the same road. */
+const canon = (s: string) => s.toLowerCase().replace(/å/g, "aa").replace(/ø/g, "oe").replace(/æ/g, "ae").normalize("NFKD").replace(/[^a-z0-9]/g, "").replace(/aa/g, "a").replace(/oe/g, "o").replace(/ae/g, "e");
+/** Floors as Boligsiden writes them: "st" is 0, "kl" is -1. */
+const floorKey = (f: string | null | undefined) => { const x = (f ?? "").toLowerCase().replace(/[^a-z0-9-]/g, ""); return x === "st" ? "0" : x === "kl" || x === "k" || x === "k1" ? "-1" : x; };
+const doorKey = (d: string | null | undefined) => (d ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const ENT: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", aring: "å", Aring: "Å", oslash: "ø", Oslash: "Ø", aelig: "æ", AElig: "Æ" };
+/** Broker pages hand over titles: decode entities and cut the page-title noise around the address. */
+export function cleanAddress(raw: string): string {
+  let a = raw.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&([a-z]+);/gi, (m, n) => ENT[n] ?? m);
+  a = a.split(/\s[|–—]\s|\|/)[0];
+  a = a.replace(/^\s*(ejerlejlighed|lejlighed|villa|rækkehus|fritidshus|landejendom|andelsbolig|villalejlighed|bolig|helårsgrund|grund)\s*[-–:,]?\s+/i, "");
+  return a.replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
+}
+
+/** Many broker links carry the address in the path: ".../aaboulevard-16-st/..." with the zip nearby. */
+export function addressFromUrl(url: string): string | null {
+  let path = "";
+  try { path = decodeURIComponent(new URL(url).pathname).toLowerCase(); } catch { return null; }
+  const segs = path.split("/").filter(Boolean);
+  const zipSeg = segs.find((x) => /^\d{4}$/.test(x));
+  for (const seg of segs) {
+    const m = seg.match(/^([a-zæøå.]+(?:-[a-zæøå.]+)*?)-(\d{1,4}[a-z]?)(?:-((?:st|kl|\d{1,2})(?:-(?:th|tv|mf|\d{1,4}))?))?(?:-(\d{4})(?:-[a-zæøå-]+)?)?$/);
+    if (!m) continue;
+    const zip = m[4] ?? zipSeg;
+    if (!zip) continue;
+    const road = m[1].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const fl = m[3] ? `, ${m[3].replace("-", ". ")}` : "";
+    return `${road} ${m[2].toUpperCase()}${fl}, ${zip}`;
+  }
+  return null;
+}
 
 /** Parse "Vejnavn 12A, 2. tv, 8000 Aarhus C" into parts. */
 export function parseAddr(a: string): { road: string; number: string; letter: string; floor: string; door: string; zip: string } | null {
   const zip = a.match(/\b(\d{4})\b(?!.*\b\d{4}\b)/)?.[1];
   const m = a.match(/^\s*(.+?)\s+(\d+)\s*([A-Za-z])?\b/);
   if (!zip || !m) return null;
-  const rest = a.slice(m[0].length);
+  const rest = a.slice(m[0].length).replace(new RegExp(`\\b${zip}\\b.*$`), "");
   const fl = rest.match(/(\d+|st|kl)\.?\s*(th|tv|mf|\d+)?/i);
-  return { road: m[1].trim(), number: m[2], letter: (m[3] ?? "").toLowerCase(), floor: fl && !/\b\d{4}\b/.test(fl[0]) ? fl[1].toLowerCase() : "", door: fl?.[2]?.toLowerCase() ?? "", zip };
+  return { road: m[1].trim(), number: m[2], letter: (m[3] ?? "").toLowerCase(), floor: fl ? fl[1].toLowerCase() : "", door: fl?.[2]?.toLowerCase() ?? "", zip };
 }
 
-async function findCase(address: string): Promise<BsCase | null> {
+async function casesFor(q: string): Promise<BsCase[] | null> {
+  const r = await fetch(`https://api.boligsiden.dk/search/cases?${q}`, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (!r?.ok) return null;
+  return ((await r.json().catch(() => null)) as { cases?: BsCase[] } | null)?.cases ?? [];
+}
+
+/** Boligsiden keeps the letter in the house number ("8E"), sometimes also as its own field. */
+const houseOf = (c: BsCase) => { const n = String(c.address?.houseNumber ?? "").toLowerCase(), l = (c.address?.letter ?? "").toLowerCase(); return l && !n.endsWith(l) ? n + l : n; };
+
+/** The home on Boligsiden: by road first (one call), then the whole postcode page by page. */
+export async function findCase(address: string): Promise<BsCase | null> {
   const p = parseAddr(address);
   if (!p) return null;
-  for (let page = 1; page <= 8; page++) {
-    const r = await fetch(`https://api.boligsiden.dk/search/cases?zipCodes=${p.zip}&per_page=50&page=${page}`, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
-    if (!r?.ok) return null;
-    const cs = ((await r.json().catch(() => null)) as { cases?: BsCase[] } | null)?.cases ?? [];
-    const hits = cs.filter((c) => norm(c.address?.roadName ?? "") === norm(p.road) && String(c.address?.houseNumber ?? "") === p.number && (c.address?.letter ?? "").toLowerCase() === p.letter);
-    const exact = hits.find((c) => (!p.floor || (c.address?.floor ?? "").toLowerCase() === p.floor) && (!p.door || (c.address?.door ?? "").toLowerCase() === p.door));
-    if (exact ?? (hits.length === 1 ? hits[0] : null)) return exact ?? hits[0];
+  const house = `${p.number}${p.letter}`.toLowerCase();
+  const pick = (cs: BsCase[]) => {
+    const hits = cs.filter((c) => canon(c.address?.roadName ?? "") === canon(p.road) && houseOf(c) === house);
+    const exact = hits.find((c) => (!p.floor || floorKey(c.address?.floor) === floorKey(p.floor)) && (!p.door || doorKey(c.address?.door) === doorKey(p.door)));
+    return exact ?? (hits.length === 1 ? hits[0] : null);
+  };
+  const byRoad = await casesFor(`zipCodes=${p.zip}&roads=${encodeURIComponent(p.road)}&per_page=50`);
+  const hit = byRoad && pick(byRoad);
+  if (hit) return hit;
+  for (let page = 1; page <= 10; page++) {
+    const cs = await casesFor(`zipCodes=${p.zip}&per_page=50&page=${page}`);
+    if (!cs) return null;
+    const h = pick(cs);
+    if (h) return h;
     if (cs.length < 50) break;
   }
   return null;
@@ -69,13 +118,37 @@ export function utm32ToLatLon(E: number, N: number): { lat: number; lon: number 
 }
 
 export async function importListing(url: string, cookie: string | null): Promise<{ ok: true; listing: Listing } | { ok: false; error: string }> {
-  const req = new NextRequest(`http://localhost/api/extract?url=${encodeURIComponent(url)}`, { headers: cookie ? { cookie } : {} });
-  const res = await extract(req).catch(() => null);
-  const j = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[] } | null;
+  const run = async () => {
+    // Called from our own routes after the member check, so the extractor's gate is passed with the in-process token.
+    const req = new NextRequest(`http://localhost/api/extract?url=${encodeURIComponent(url)}`, { headers: { [INTERNAL_HEADER]: internalToken, ...(cookie ? { cookie } : {}) } });
+    const res = await extract(req).catch(() => null);
+    return (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[] } | null;
+  };
+  let j = await run();
+  // A portal that hiccups (rate limit, cold start) gets one more try.
+  if (!(typeof j?.fields?.address === "string" && j.fields.address)) j = (await run()) ?? j;
   const f = j?.fields ?? {};
-  const address = typeof f.address === "string" ? f.address : "";
-  if (!address) return { ok: false, error: j?.error ?? "Linket gav ingen adresse. Prøv linket fra Boligsiden eller mæglerens egen side." };
-  const c = await findCase(address);
+  const fromPage = typeof f.address === "string" ? cleanAddress(f.address) : "";
+  const fromUrl = addressFromUrl(url);
+  // The page's own address first; the link's address when the page gave none, or when only the link's finds the home.
+  let c: BsCase | null = null, address = fromPage || fromUrl || "";
+  for (const cand of [fromPage, fromUrl].filter((x): x is string => !!x)) {
+    c = await findCase(cand);
+    if (c) { address = cand; break; }
+  }
+  // No postcode on the page or in the link: find the road on Boligsiden and match house number and town.
+  if (!c && address && !parseAddr(address)) {
+    const m = address.match(/^\s*(.+?)\s+(\d+\s*[A-Za-z]?)\b(.*)$/);
+    const cs = m ? await casesFor(`roads=${encodeURIComponent(m[1].trim())}&per_page=50`) : null;
+    const town = m ? canon(m[3].split(",").pop() ?? "") : "";
+    const hit = cs?.filter((x) => houseOf(x) === m![2].replace(/\s/g, "").toLowerCase() && (!town || canon(x.address?.cityName ?? "") === town));
+    if (hit?.length) {
+      const z = hit[0].address!;
+      c = await findCase(`${m![1].trim()} ${m![2]}${m![3].replace(/,[^,]*$/, "")}, ${z.zipCode} ${z.cityName}`) ?? (hit.length === 1 ? hit[0] : null);
+    }
+  }
+  if (!address) return { ok: false, error: "Linket gav ingen adresse. Prøv linket fra Boligsiden, eller mæglerens side for boligen (ikke en søgeside)." };
+  if (!c && !parseAddr(address) && fromUrl && parseAddr(fromUrl)) address = fromUrl;
   const a = c?.address;
   let lat = c?.coordinates?.lat ?? null, lon = c?.coordinates?.lon ?? null;
   if (lat == null) {

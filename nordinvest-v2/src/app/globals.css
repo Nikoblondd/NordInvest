@@ -71,7 +71,71 @@
   --radius-xl: 0.625rem;
   --radius-2xl: 0.75rem;
 }
-/* Dark theme: the app and the landing page follow the system setting. */
+/* Dark theme. In the app a member picks Lys, Mørk or System (cookie ni_theme):
+   .theme-dark forces it, .theme-auto follows the system setting. */
+.theme-dark {
+  --slate-50: 30 30 29;
+  --slate-100: 38 38 37;
+  --slate-200: 52 52 50;
+  --slate-300: 70 70 68;
+  --slate-400: 118 118 114;
+  --slate-500: 150 150 146;
+  --slate-600: 178 178 173;
+  --slate-700: 205 205 200;
+  --slate-800: 228 228 224;
+  --slate-900: 240 240 236;
+  --slate-950: 250 250 247;
+  --blue-50: 22 38 33;
+  --blue-100: 26 48 41;
+  --blue-200: 34 66 57;
+  --blue-300: 48 94 81;
+  --blue-400: 72 128 111;
+  --blue-500: 102 162 142;
+  --blue-600: 128 188 168;
+  --blue-700: 154 208 189;
+  --blue-800: 188 227 213;
+  --blue-900: 216 241 232;
+  --blue-950: 236 249 244;
+  --emerald-50: 16 38 30;
+  --emerald-100: 20 50 39;
+  --emerald-200: 26 72 54;
+  --emerald-300: 34 102 74;
+  --emerald-400: 45 142 102;
+  --emerald-500: 52 180 125;
+  --emerald-600: 80 204 150;
+  --emerald-700: 116 218 170;
+  --emerald-800: 162 232 198;
+  --emerald-900: 202 243 222;
+  --emerald-950: 226 250 237;
+  --rose-50: 48 20 24;
+  --rose-100: 62 24 30;
+  --rose-200: 88 32 41;
+  --rose-300: 128 44 58;
+  --rose-400: 182 68 88;
+  --rose-500: 226 98 118;
+  --rose-600: 240 128 143;
+  --rose-700: 248 162 174;
+  --rose-800: 252 196 204;
+  --rose-900: 254 223 227;
+  --rose-950: 255 240 242;
+  --amber-50: 44 33 12;
+  --amber-100: 58 43 14;
+  --amber-200: 84 61 18;
+  --amber-300: 122 88 22;
+  --amber-400: 172 122 28;
+  --amber-500: 215 156 38;
+  --amber-600: 236 182 64;
+  --amber-700: 245 202 104;
+  --amber-800: 250 222 154;
+  --amber-900: 253 237 203;
+  --amber-950: 255 247 230;
+    --white: 24 24 23;
+    --ink: 240 240 236;
+    --page: 16 16 15;
+    --band: 20 20 19;
+    color-scheme: dark;
+    background-color: rgb(var(--page));
+  }
 @media (prefers-color-scheme: dark) {
   .theme-auto {
   --slate-50: 30 30 29;
@@ -582,6 +646,31 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 /* Set only on pages that arrive by navigation (see PageTransition), so the first page paints at once. */
 .page-in { animation: page-in 0.22s ease-out backwards; }
 .page-rise { animation: page-rise 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.skeleton { animation: skeleton-pulse 1.4s ease-in-out infinite; background: #e9eef5; border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .page-in, .page-rise, .skeleton { animation: none; } }
+/* Placeholders in the theme's own colours, with a slow light sweep. */
+@keyframes skeleton-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: rgb(var(--slate-100)) linear-gradient(100deg, transparent 30%, rgb(var(--white) / 0.55) 50%, transparent 70%) 0 0 / 200% 100% no-repeat;
+  animation: skeleton-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+/* A loading screen that only appears when the wait is long enough to notice. */
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+.appear-late { animation: appear 0.25s ease-out 0.18s backwards; }
+@media (prefers-reduced-motion: reduce) { .page-in, .page-rise, .skeleton, .appear-late { animation: none; } }
+
+/* Dashboard and lists: blocks arrive one after the other (set --i on each). */
+.rise-in { animation: page-rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 55ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .rise-in { animation: none; } }
+
+/* Map popups (MapLibre) in the app's own colours, light and dark. */
+.pm-popup .maplibregl-popup-content { background: rgb(var(--white)); color: rgb(var(--slate-700)); border: 1px solid rgb(var(--slate-200)); border-radius: var(--radius-xl); padding: 12px 14px; box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35); font: 400 13px/1.45 var(--font-inter, system-ui), system-ui, sans-serif; }
+.pm-popup .maplibregl-popup-tip { border-top-color: rgb(var(--white)) !important; border-bottom-color: rgb(var(--white)) !important; }
+.pm-popup .maplibregl-popup-close-button { color: rgb(var(--slate-500)); font-size: 18px; padding: 2px 8px; }
+.pm-popup p { margin: 0; }
+.pm-popup img { display: block; width: 100%; height: 112px; object-fit: cover; border-radius: var(--radius-lg); margin-bottom: 8px; }
+.pm-popup .pm-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.pm-popup .pm-title { margin: 2px 0 4px; font-weight: 600; font-size: 14px; color: rgb(var(--slate-900)); }
+.pm-popup a { display: inline-block; margin-top: 6px; color: rgb(var(--blue-700)); font-weight: 600; }
+.pm-popup .pm-links { display: flex; gap: 12px; }
+.theme-dark .maplibregl-ctrl-group, .theme-dark .maplibregl-ctrl-attrib { filter: invert(0.9) hue-rotate(180deg); }
+@media (prefers-color-scheme: dark) { .theme-auto .maplibregl-ctrl-group, .theme-auto .maplibregl-ctrl-attrib { filter: invert(0.9) hue-rotate(180deg); } }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fmtFloor } from "@/lib/brrrr/address";
 import { createClient } from "@/lib/supabase/server";
 import { gateApi } from "@/lib/gate";
 import { ZIP_NAME } from "@/lib/postnumre";
@@ -402,13 +403,10 @@ async function fromBoligsiden(url: string): Promise<BsResult | null> {
   if (c.addressType) f.propertyType = c.addressType;
   if (Array.isArray(c.address?.bfeNumbers) && c.address!.bfeNumbers!.length === 1) f.bfe = Number(c.address!.bfeNumbers![0]);
   if (typeof c.lotArea === "number" && c.lotArea > 0) f.lotArea = c.lotArea;
-  const parts = [
-    a.roadName,
-    [a.houseNumber, a.letter].filter(Boolean).join(""),
-    [a.floor, a.door].filter(Boolean).join("."),
-  ].filter(Boolean);
+  // "Åparken 2K, st. 7, 8000 Aarhus C": Boligsiden gives the ground floor as "0".
+  const street = [a.roadName, [a.houseNumber, a.letter].filter(Boolean).join("")].filter(Boolean).join(" ");
   const cityParts = [a.zipCode, a.cityName].filter(Boolean).join(" ");
-  const addr = [parts.join(" "), cityParts].filter(Boolean).join(", ");
+  const addr = [street ? `${street}${fmtFloor(a.floor, a.door)}` : "", cityParts].filter(Boolean).join(", ");
   if (addr) f.address = addr.slice(0, 120);
 
   // Boligsiden emits each image as an `imageSources[]` array with 5-6 size

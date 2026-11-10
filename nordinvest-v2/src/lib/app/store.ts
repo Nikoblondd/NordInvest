@@ -6,6 +6,8 @@
  * signed-in member's own id.
  */
 
+import { DEV_LOCAL, devList, devRead, devWrite } from "./dev-local";
+
 const BUCKET = "member-data";
 const URL_ = () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -26,6 +28,7 @@ async function ensureBucket() {
 }
 
 export async function readStore<T>(kind: Kind, userId: string): Promise<T[]> {
+  if (DEV_LOCAL) { const d = await devRead<T[]>(`${kind}/${userId}`); return Array.isArray(d) ? d : []; }
   if (!validId(userId) || !URL_() || !KEY()) return [];
   const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path(kind, userId)}`, { headers: h(), cache: "no-store" }).catch(() => null);
   if (!r?.ok) return [];
@@ -34,6 +37,7 @@ export async function readStore<T>(kind: Kind, userId: string): Promise<T[]> {
 }
 
 export async function writeStore<T>(kind: Kind, userId: string, rows: T[]): Promise<boolean> {
+  if (DEV_LOCAL) return devWrite(`${kind}/${userId}`, rows);
   if (!validId(userId) || !URL_() || !KEY()) return false;
   await ensureBucket();
   const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path(kind, userId)}`, {
@@ -46,6 +50,7 @@ export async function writeStore<T>(kind: Kind, userId: string, rows: T[]): Prom
 
 /** Every member id that has a file of this kind (for the scheduled jobs). */
 export async function storeOwners(kind: Kind): Promise<string[]> {
+  if (DEV_LOCAL) return (await devList(kind)).filter(validId);
   if (!URL_() || !KEY()) return [];
   const out: string[] = [];
   for (let offset = 0; offset < 20000; offset += 1000) {
@@ -63,6 +68,7 @@ export async function storeOwners(kind: Kind): Promise<string[]> {
 
 /** A shared cached JSON document (not per member), e.g. area news per kommune. */
 export async function readCache<T>(name: string, maxAgeMs: number): Promise<T | null> {
+  if (DEV_LOCAL) { const d = await devRead<{ at: number; data: T }>(`cache/${name}`); return d && Date.now() - d.at < maxAgeMs ? d.data : null; }
   if (!/^[a-z0-9-]+$/.test(name) || !URL_() || !KEY()) return null;
   const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/cache/${name}.json`, { headers: h(), cache: "no-store" }).catch(() => null);
   if (!r?.ok) return null;
@@ -71,6 +77,7 @@ export async function readCache<T>(name: string, maxAgeMs: number): Promise<T | 
 }
 
 export async function writeCache<T>(name: string, data: T): Promise<void> {
+  if (DEV_LOCAL) { await devWrite(`cache/${name}`, { at: Date.now(), data }); return; }
   if (!/^[a-z0-9-]+$/.test(name) || !URL_() || !KEY()) return;
   await ensureBucket();
   await fetch(`${URL_()}/storage/v1/object/${BUCKET}/cache/${name}.json`, {
@@ -80,12 +87,14 @@ export async function writeCache<T>(name: string, data: T): Promise<void> {
 
 /** A private JSON document at a fixed path in the bucket (share links and the like). Server only. */
 export async function readDoc<T>(path: string): Promise<T | null> {
+  if (DEV_LOCAL) return /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) ? devRead<T>(path) : null;
   if (!/^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) || !URL_() || !KEY()) return null;
   const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}.json`, { headers: h(), cache: "no-store" }).catch(() => null);
   return r?.ok ? ((await r.json().catch(() => null)) as T | null) : null;
 }
 
 export async function writeDoc<T>(path: string, data: T): Promise<boolean> {
+  if (DEV_LOCAL) return /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) ? devWrite(path, data) : false;
   if (!/^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) || !URL_() || !KEY()) return false;
   await ensureBucket();
   const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}.json`, {

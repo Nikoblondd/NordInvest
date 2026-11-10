@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { DEV_LOCAL, DEV_USER } from "@/lib/app/dev-local";
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { hasToolAccess } from "@/lib/access";
 import { isInternal } from "@/lib/internal";
@@ -12,6 +14,7 @@ import { isInternal } from "@/lib/internal";
  */
 
 export async function toolUser() {
+  if (DEV_LOCAL) return DEV_USER as unknown as User;
   const supabase = createClient();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
