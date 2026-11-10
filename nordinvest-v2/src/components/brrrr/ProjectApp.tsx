@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Check, Cloud, ExternalLink, Loader2, Trash2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookmarkPlus, Check, Cloud, ExternalLink, Loader2, Trash2, Users } from "lucide-react";
 import { Toggle, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { derive } from "@/lib/brrrr/model";
@@ -126,6 +126,13 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     if (r?.ok) router.push("/app/projekter");
   };
 
+  const [justSaved, setJustSaved] = useState(false);
+  // A new analysis is a draft until saved: then it joins "Mine projekter" (and the partner can see it if shared).
+  const keep = () => {
+    update((x) => ({ ...x, draft: false }));
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 3500);
+  };
   const vd = d.verdict;
   const drawn = planArea(p.plan.before ?? { rooms: [] } as never);
   const done: Record<StepId, boolean> = {
@@ -149,7 +156,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/app/projekter" className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-medium text-slate-500 hover:text-slate-900"><ArrowLeft size={16} /> Projekter</Link>
-        <SaveState status={status} onRetry={() => void save(p)} />
+        {p.draft && status !== "error" ? <span className="text-[13px] text-slate-400">Kladde · ikke på listen</span> : <SaveState status={status} onRetry={() => void save(p)} />}
       </div>
 
       {conflict && (
@@ -172,10 +179,14 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <label className="flex items-center gap-2 text-[13px] text-slate-600" title="Del projektet med din partner">
+          {p.draft && isOwner && (
+            <button type="button" onClick={keep} className={clsx(btn.primary, "min-h-[40px] shadow-btn ring-1 ring-inset ring-white/10")}><BookmarkPlus size={16} /> Gem i mine projekter</button>
+          )}
+          {justSaved && <span className="ni-pop inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700"><Check size={15} /> Gemt i mine projekter</span>}
+          {!p.draft && <label className="flex items-center gap-2 text-[13px] text-slate-600" title="Del projektet med din partner">
             <Users size={15} strokeWidth={1.8} className="text-slate-400" />
             <Toggle on={p.shared} onChange={(v) => update((x) => ({ ...x, shared: v }))} label="Fælles projekt" disabled={!isOwner} />
-          </label>
+          </label>}
           {isOwner && (confirmDelete ? (
             <span className="flex items-center gap-1">
               <button type="button" className={btn.danger} onClick={remove}>Slet</button>
@@ -216,6 +227,15 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
         {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("brrrr")} />}
         {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} />}
+        {p.draft && isOwner && step === "brrrr" && (
+          <section className="mt-8 flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[17px] font-semibold text-slate-900">Vil I gå videre med boligen?</p>
+              <p className="mt-0.5 text-[14px] text-slate-500">Gem den i mine projekter. Ellers slettes analysen af sig selv efter 14 dage.</p>
+            </div>
+            <button type="button" onClick={keep} className={clsx(btn.primary, "shrink-0 shadow-btn ring-1 ring-inset ring-white/10")}><BookmarkPlus size={16} /> Gem i mine projekter</button>
+          </section>
+        )}
       </div>
     </div>
   );

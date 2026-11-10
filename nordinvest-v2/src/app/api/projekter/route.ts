@@ -25,6 +25,8 @@ export async function POST(req: NextRequest) {
   if (!imp.ok) return NextResponse.json({ ok: false, error: imp.error }, { status: 422 });
   let p = newProject(newProjectId(), { id: v.id, name: v.name }, imp.listing);
   p.shared = !!body.shared;
+  // Every new analysis starts as a draft; it joins "Mine projekter" when the member saves it.
+  p.draft = true;
   p = await enrich(p);
   if (!(await createProject(p))) return NextResponse.json({ ok: false, error: "Projektet kunne ikke gemmes." }, { status: 500 });
   return NextResponse.json({ ok: true, id: p.id });

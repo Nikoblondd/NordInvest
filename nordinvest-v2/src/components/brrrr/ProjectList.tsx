@@ -50,7 +50,7 @@ function chain(list: ProjectSummary[], equity: number) {
   };
 }
 
-export function ProjectList({ me, firstName, projects }: { me: string; firstName: string; projects: ProjectSummary[] }) {
+export function ProjectList({ me, firstName, projects, drafts = [] }: { me: string; firstName: string; projects: ProjectSummary[]; drafts?: ProjectSummary[] }) {
   const [items, setItems] = useState(projects);
   const [tab, setTab] = useState<"alle" | "mine" | "faelles" | "raad">("alle");
   const [equity, setEquity] = useState(350_000);
@@ -204,6 +204,25 @@ export function ProjectList({ me, firstName, projects }: { me: string; firstName
             );
           })}
         </ul>
+      )}
+
+      {/* Analyses not saved to the list: out of the way, gone by themselves after 14 days. */}
+      {drafts.length > 0 && (
+        <details className="group mt-8 border-t border-slate-200 pt-4">
+          <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-2 text-[14px] text-slate-500 hover:text-slate-800 [&::-webkit-details-marker]:hidden">
+            Ikke gemte analyser ({drafts.length}) <span className="text-[12px] text-slate-400">· slettes efter 14 dage uden ændringer</span>
+          </summary>
+          <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            {drafts.map((p) => (
+              <li key={p.id}>
+                <Link href={`/app/projekter/${p.id}`} className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2 hover:bg-slate-50">
+                  <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-slate-900">{p.title}</span><span className="block truncate text-[12px] text-slate-500">{p.address}</span></span>
+                  <span className="shrink-0 text-[12px] text-slate-400">{when(p.updatedAt)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

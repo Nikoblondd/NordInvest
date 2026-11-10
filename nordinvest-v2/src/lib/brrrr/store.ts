@@ -17,7 +17,10 @@ export const planImagePath = (id: string) => `projects/${id}-plan.img`;
 
 export type Viewer = { id: string; name: string; member: boolean };
 
-export const canSee = (v: Viewer, p: Pick<Project, "owner" | "shared">) => p.owner === v.id || (p.shared && v.member);
+export const canSee = (v: Viewer, p: Pick<Project, "owner" | "shared" | "draft">) => p.owner === v.id || (!p.draft && p.shared && v.member);
+
+/** Unsaved analyses are removed after this many days without an edit. */
+export const DRAFT_DAYS = 14;
 
 /** Only finite numbers within sane bounds get into the shared index. */
 export function cleanStats(x: unknown): ProjectStats | null {
@@ -28,13 +31,34 @@ export function cleanStats(x: unknown): ProjectStats | null {
 }
 
 export function summary(p: Project, verdict: string | null = null, stats: ProjectStats | null = null): ProjectSummary {
-  return { stats, id: p.id, owner: p.owner, ownerName: p.ownerName, shared: p.shared, title: p.title, updatedAt: p.updatedAt, updatedBy: p.updatedBy,
+  return { stats, ...(p.draft ? { draft: true } : {}), id: p.id, owner: p.owner, ownerName: p.ownerName, shared: p.shared, title: p.title, updatedAt: p.updatedAt, updatedBy: p.updatedBy,
     address: p.listing.address, price: p.listing.price, image: p.listing.images[0] ?? null, verdict };
 }
 
-export async function listProjects(v: Viewer): Promise<ProjectSummary[]> {
+/** Saved projects (the default), or only the viewer's own unsaved drafts. */
+export async function listProjects(v: Viewer, opts: { drafts?: boolean } = {}): Promise<ProjectSummary[]> {
   const all = (await readDoc<ProjectSummary[]>(INDEX)) ?? [];
-  return all.filter((p) => canSee(v, p)).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  return all.filter((p) => canSee(v, p) && !!p.draft === !!opts.drafts).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
+/**
+ * Delete drafts nobody has touched for DRAFT_DAYS (the project, its uploaded
+ * plan image and its index entry). Runs when the list page opens, so no cron;
+ * at most `max` per run.
+ */
+export async function pruneDrafts(max = 20): Promise<number> {
+  const all = (await readDoc<ProjectSummary[]>(INDEX)) ?? [];
+  const cutoff = new Date(Date.now() - DRAFT_DAYS * 86_400_000).toISOString();
+  const old = all.filter((x) => x.draft && x.updatedAt < cutoff).slice(0, max);
+  if (!old.length) return 0;
+  await Promise.all(old.map(async (x) => {
+    if (!(await deleteDoc(path(x.id)))) await writeDoc(path(x.id), { deleted: true });
+    await deleteBlob(planImagePath(x.id));
+  }));
+  const gone = new Set(old.map((x) => x.id));
+  const fresh = (await readDoc<ProjectSummary[]>(INDEX)) ?? [];
+  await writeDoc(INDEX, fresh.filter((x) => !gone.has(x.id)));
+  return old.length;
 }
 
 export async function getProject(v: Viewer, id: string): Promise<Project | null> {
@@ -88,6 +112,7 @@ export async function saveProject(v: Viewer, next: Project, baseVersion: number,
     ...next,
     id: cur.id, owner: cur.owner, ownerName: cur.ownerName, createdAt: cur.createdAt,
     shared: cur.owner === v.id ? next.shared : cur.shared,
+    draft: cur.draft && cur.owner === v.id && next.draft === false ? false : cur.draft,
     version: cur.version + 1, updatedAt: new Date().toISOString(), updatedBy: v.name,
   };
   if (!(await writeDoc(path(saved.id), saved))) return { ok: false, status: 500 };

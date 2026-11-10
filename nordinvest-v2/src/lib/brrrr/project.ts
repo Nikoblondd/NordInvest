@@ -80,6 +80,8 @@ export type Project = {
   owner: string;
   ownerName: string;
   shared: boolean;
+  /** An analysis not saved to "Mine projekter" yet: only the owner sees it, and it is removed after DRAFT_DAYS. */
+  draft?: boolean;
   createdAt: string;
   updatedAt: string;
   updatedBy: string;
@@ -116,7 +118,7 @@ export type ArchReview = {
   avoid: string[];
 };
 
-export type ProjectSummary = Pick<Project, "id" | "owner" | "ownerName" | "shared" | "title" | "updatedAt" | "updatedBy"> & {
+export type ProjectSummary = Pick<Project, "id" | "owner" | "ownerName" | "shared" | "title" | "updatedAt" | "updatedBy" | "draft"> & {
   address: string; price: number | null; image: string | null; verdict: string | null;
   /** Key figures from the last save, for the list page. Missing on projects not saved since Nov 2026. */
   stats?: ProjectStats | null;
