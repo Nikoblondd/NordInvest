@@ -37,12 +37,12 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
             <span className={clsx("rounded-lg px-2.5 py-1 text-[15px] font-semibold ring-1 ring-inset", REGIME_TONE[r.ruling.regime])}>{r.ruling.title}</span>
             <span className="text-[13px] text-slate-500">{r.ruling.marketAllowed ? "Lejen må følge markedet" : "Lejen må ikke sættes efter markedet"}</span>
           </div>
-          <p className="mt-3 text-[13px] font-semibold text-slate-700">Det bygger på</p>
+          <p className="mt-3 text-[13px] font-semibold text-slate-700">Hvorfor</p>
           <ul className="mt-1 space-y-1.5 text-[14px] text-slate-700">{r.ruling.basis.map((b) => <li key={b} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-slate-400" />{b}</li>)}</ul>
           <p className="mt-3 text-[13px] font-semibold text-slate-700">Bekræft før køb</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-[14px] text-slate-600">{r.ruling.confirm.map((c) => <li key={c}>{c}</li>)}</ul>
           {r.ruling.regime === "omkostningsbestemt" && (r.ruling.improvementSurcharge ?? 0) > 0 && (
-            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[14px] text-slate-700">Forbedringer for {kr(d.lines.filter((l) => !l.key.startsWith("tilstand:") && l.key !== "affald").reduce((s, l) => s + l.amount, 0))} kan give et forbedringstillæg på ca. <b>{krMd(r.ruling.improvementSurcharge ?? 0)}</b> (skøn: 7 % af beløbet om året). Vedligehold og K-skader tæller ikke.</p>
+            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[14px] text-slate-700">Forbedringer for {kr(d.lines.filter((l) => !l.key.startsWith("tilstand:") && l.key !== "affald").reduce((s, l) => s + l.amount, 0))} kan give et forbedringstillæg på ca. <b>{krMd(r.ruling.improvementSurcharge ?? 0)}</b> (anslået til 7 % af beløbet om året). Vedligehold og K-skader tæller ikke.</p>
           )}
           <Source text="Hovedreglerne i lejeloven (LBK 2022 med senere ændringer) og BBR's byggeår og antal boliger. Vejledning, ikke juridisk rådgivning." />
         </Panel>
@@ -76,10 +76,10 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
         <Panel title="Leje efter renovering">
           {!r.after ? <Missing text="Lejen kan ikke regnes: arealet eller lejeniveauet mangler." /> : (
             <div>
-              <p className="text-[13px] text-slate-500">Spænd</p>
+              <p className="text-[13px] text-slate-500">Interval</p>
               <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
-              {r.base != null && r.ruling.marketAllowed && <p className="mt-1 text-[13px] text-slate-600">Før renovering ca. {krMd(r.base)}. Jeres arbejde løfter lejen ca. {Math.round(r.workPct * 100)} %.</p>}
-              <p className="mt-2 text-[13px] text-slate-500">{r.ruling.marketAllowed ? r.baseSource : `Omkostningsbestemt leje: ${r.ruling.plannedPpmYear?.low}–${r.ruling.plannedPpmYear?.high} kr/m² om året (skøn; afhænger af ejendommens budget)${r.ruling.improvementSurcharge ? " plus forbedringstillæg" : ""}.`}</p>
+              {r.base != null && r.ruling.marketAllowed && <p className="mt-1 text-[13px] text-slate-600">Før renovering ca. {krMd(r.base)}. Renoveringen hæver lejen ca. {Math.round(r.workPct * 100)} %.</p>}
+              <p className="mt-2 text-[13px] text-slate-500">{r.ruling.marketAllowed ? r.baseSource : `Omkostningsbestemt leje: ${r.ruling.plannedPpmYear?.low}–${r.ruling.plannedPpmYear?.high} kr/m² om året (anslået; afhænger af ejendommens budget)${r.ruling.improvementSurcharge ? " plus forbedringstillæg" : ""}.`}</p>
             </div>
           )}
           <div className="mt-4 border-t border-slate-100 pt-4">

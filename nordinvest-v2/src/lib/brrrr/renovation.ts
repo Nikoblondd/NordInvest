@@ -301,7 +301,7 @@ export function suggest(args: {
   for (const b of plan.rooms.filter((r) => r.kind === "bad")) {
     const c = prices.bad.price * roomArea(b);
     const v = val(UPLIFT_SHARE.bad);
-    out.push({ id: `bad-${b.id}`, title: `Nyt badeværelse (${roomArea(b).toFixed(1).replace(".", ",")} m²)`, why: "Et nyt bad løfter både salgspris og leje, og et gammelt bad er ofte en skjult K2-skade.", cost: { low: c * 0.8, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.bad * 100, flags: ["Vådrum skal udføres efter BR18 og By og Byg anvisning 252, gerne med vådrumsattest."], verdict: judge(c, v), apply: { kind: "work", roomId: b.id, work: "bad" } });
+    out.push({ id: `bad-${b.id}`, title: `Nyt badeværelse (${roomArea(b).toFixed(1).replace(".", ",")} m²)`, why: "Et nyt bad hæver både salgspris og leje, og et gammelt bad er ofte en skjult K2-skade.", cost: { low: c * 0.8, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.bad * 100, flags: ["Vådrum skal udføres efter BR18 og By og Byg anvisning 252, gerne med vådrumsattest."], verdict: judge(c, v), apply: { kind: "work", roomId: b.id, work: "bad" } });
   }
   {
     const c = prices.maling.price * area;
@@ -326,7 +326,7 @@ export function suggest(args: {
     const n = Math.max(4, Math.round(area / 10));
     const c = prices.vinduer.price * n;
     const v = val(UPLIFT_SHARE.vinduer);
-    out.push({ id: "vinduer", title: `Nye vinduer (ca. ${n} stk.)`, why: `Energimærke ${args.energyLabel.toUpperCase()}: nye vinduer sænker varmeregningen og løfter mærket.`, cost: { low: c * 0.8, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.vinduer * 100, flags: ["I en ejerlejlighed hører vinduer ofte under ejerforeningen."], verdict: judge(c, v), apply: { kind: "home", work: "vinduer", qty: n } });
+    out.push({ id: "vinduer", title: `Nye vinduer (ca. ${n} stk.)`, why: `Energimærke ${args.energyLabel.toUpperCase()}: nye vinduer sænker varmeregningen og giver et bedre mærke.`, cost: { low: c * 0.8, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.vinduer * 100, flags: ["I en ejerlejlighed hører vinduer ofte under ejerforeningen."], verdict: judge(c, v), apply: { kind: "home", work: "vinduer", qty: n } });
   }
   return out.sort((a, b) => (b.value.mid - b.cost.mid) - (a.value.mid - a.cost.mid));
 }

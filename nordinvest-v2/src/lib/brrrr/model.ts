@@ -84,7 +84,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   const renovation = total(lines);
 
   const v = p.valuation?.status === "ok" ? p.valuation : null;
-  if (!v) missing.push(p.valuation ? "For få sammenlignelige handler til en markedsværdi. Værdien efter renovering kan ikke beregnes ærligt." : "Markedsværdien er ikke hentet endnu.");
+  if (!v) missing.push(p.valuation ? "For få sammenlignelige handler til en markedsværdi. Værdien efter renovering kan ikke beregnes." : "Markedsværdien er ikke hentet endnu.");
   const ppmAt = v ? (q: number) => ppmAtQuantile(v, q) : null;
   const kindOf = new Map(before.rooms.map((r) => [r.id, r.kind]));
   const mergedKitchenLiving =
@@ -106,7 +106,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   let base: number | null = null;
   let baseSource = "";
   if (rentArea && obsPpm) { base = Math.round((obsPpm * rentArea) / 100) * 100; baseSource = `Median af ${p.rentObservations.length} lejeannonce${p.rentObservations.length === 1 ? "" : "r"} I selv har fundet (${Math.round(obsPpm)} kr/m²/md.)`; }
-  else if (rentArea && p.rent?.ppmMonth) { base = Math.round((p.rent.ppmMonth * rentArea) / 100) * 100; baseSource = `NordInvests skøn for postnummeret (${p.rent.ppmMonth} kr/m²/md.). Et skøn, ikke sammenlignelige lejemål.`; }
+  else if (rentArea && p.rent?.ppmMonth) { base = Math.round((p.rent.ppmMonth * rentArea) / 100) * 100; baseSource = `NordInvests gennemsnit for postnummeret (${p.rent.ppmMonth} kr/m²/md.), ikke konkrete lejemål.`; }
   const done = new Set<string>();
   for (const ks of Object.values(selection.rooms)) for (const k of ks) done.add(k);
   for (const [k, n] of Object.entries(selection.home)) if (n) done.add(k);
@@ -128,7 +128,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   else if (rentAfter) {
     // Conservative: the low end where the rent is regulated or only estimated; the middle when you have your own rental ads.
     used = ruling.marketAllowed && obsPpm ? rentAfter.mid : rentAfter.low;
-    usedSource = ruling.marketAllowed ? (obsPpm ? "Midten af spændet (jeres lejeannoncer)" : "Bunden af spændet, fordi lejen kun er et skøn") : "Bunden af det regulerede spænd";
+    usedSource = ruling.marketAllowed ? (obsPpm ? "Midten af intervallet (jeres lejeannoncer)" : "Den lave ende, fordi lejen ikke er bekræftet af lejeannoncer") : "Den lave ende af den regulerede leje";
   }
   if (!used) missing.push("Lejen mangler. Tilføj lejeannoncer for lignende boliger eller skriv jeres egen leje.");
 

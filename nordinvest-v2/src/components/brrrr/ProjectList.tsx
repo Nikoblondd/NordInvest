@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, FolderOpen, Plus, Trash2, Users, Wallet } from "lucide-react";
 import { Empty, Segmented, btn } from "@/components/app/ui";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -55,7 +56,10 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
   const [tab, setTab] = useState<"alle" | "mine" | "faelles" | "raad">("alle");
   const [equity, setEquity] = useState(350_000);
   const [ask, setAsk] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [draftItems, setDraftItems] = useState(drafts);
+  const [failed, setFailed] = useState<string | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const router = useRouter();
 
   // The equity is a planning number per person: kept on this device, not on the server.
   useEffect(() => { try { const v = Number(localStorage.getItem(EQ_KEY)); if (v > 0) setEquity(v); } catch { /* private mode */ } }, []);
@@ -70,11 +74,19 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
   const pipeline = items.filter((p) => kind(p) !== "drop").reduce((a, p) => a + (p.price ?? 0), 0);
   const created = items.filter((p) => kind(p) !== "drop").reduce((a, p) => a + Math.max(0, p.stats?.equityCreated ?? 0), 0);
 
-  const remove = async (id: string) => {
-    setBusy(id);
-    const r = await fetch(`/api/projekter/${id}`, { method: "DELETE" }).catch(() => null);
-    setBusy(null); setAsk(null);
-    if (r?.ok) setItems((xs) => xs.filter((x) => x.id !== id));
+  // Gone from the screen at once; the server deletes one at a time in the background, so quick deletes never undo each other.
+  const remove = (id: string) => {
+    const gone = items.find((x) => x.id === id) ?? null, goneDraft = draftItems.find((x) => x.id === id) ?? null;
+    setAsk(null); setFailed(null);
+    setItems((xs) => xs.filter((x) => x.id !== id));
+    setDraftItems((xs) => xs.filter((x) => x.id !== id));
+    queue.current = queue.current.then(async () => {
+      const r = await fetch(`/api/projekter/${id}`, { method: "DELETE" }).catch(() => null);
+      if (r?.ok) { router.refresh(); return; }
+      if (gone) setItems((xs) => [gone, ...xs]);
+      if (goneDraft) setDraftItems((xs) => [goneDraft, ...xs]);
+      setFailed((gone ?? goneDraft)?.title ?? "Projektet");
+    });
   };
 
   return (
@@ -190,7 +202,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
                     <p className="text-[13px] font-semibold text-slate-900">Slet projektet?</p>
                     <p className="text-[12px] text-slate-500">Plantegning, renovering og beregninger forsvinder. Det kan ikke fortrydes.</p>
                     <div className="mt-2 flex gap-2">
-                      <button type="button" disabled={busy === p.id} onClick={() => void remove(p.id)} className={btn.danger}>{busy === p.id ? "Sletter…" : "Slet"}</button>
+                      <button type="button" onClick={() => remove(p.id)} className={btn.danger}>Slet</button>
                       <button type="button" onClick={() => setAsk(null)} className={btn.ghost}>Fortryd</button>
                     </div>
                   </div>
@@ -207,18 +219,21 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
       )}
 
       {/* Analyses not saved to the list: out of the way, gone by themselves after 14 days. */}
-      {drafts.length > 0 && (
+      {failed && <p role="alert" className="mt-4 text-[14px] text-rose-700">{failed} kunne ikke slettes. Prøv igen.</p>}
+
+      {draftItems.length > 0 && (
         <details className="group mt-8 border-t border-slate-200 pt-4">
           <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-2 text-[14px] text-slate-500 hover:text-slate-800 [&::-webkit-details-marker]:hidden">
-            Ikke gemte analyser ({drafts.length}) <span className="text-[12px] text-slate-400">· slettes efter 14 dage uden ændringer</span>
+            Ikke gemte analyser ({draftItems.length}) <span className="text-[12px] text-slate-400">· slettes efter 14 dage uden ændringer</span>
           </summary>
           <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-            {drafts.map((p) => (
-              <li key={p.id}>
-                <Link href={`/app/projekter/${p.id}`} className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2 hover:bg-slate-50">
+            {draftItems.map((p) => (
+              <li key={p.id} className="flex items-center">
+                <Link href={`/app/projekter/${p.id}`} className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 hover:bg-slate-50">
                   <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-slate-900">{p.title}</span><span className="block truncate text-[12px] text-slate-500">{p.address}</span></span>
                   <span className="shrink-0 text-[12px] text-slate-400">{when(p.updatedAt)}</span>
                 </Link>
+                <button type="button" aria-label={`Slet ${p.title}`} onClick={() => remove(p.id)} className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={15} /></button>
               </li>
             ))}
           </ul>

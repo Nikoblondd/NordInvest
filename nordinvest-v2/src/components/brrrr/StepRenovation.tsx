@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
@@ -14,7 +14,7 @@ import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { ArchitectCheck, MarketPanel } from "./Architect";
 import type { ArchFix } from "@/lib/brrrr/architect";
 import { Missing, Section, Source } from "./parts";
-import { ArchitectProposal } from "./Proposal";
+import { AdviceCard } from "./Advice";
 import { approx, kr, m2, range } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -37,7 +37,6 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
   const diff = useMemo(() => diffPlans(before, after), [before, after]);
   const changed = useMemo(() => new Set([...diff.changedRooms, ...diff.newRooms]), [diff]);
-  const aiPicks = useCallback(() => {}, []);
   const [showImage, setShowImage] = useState(true);
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
@@ -114,10 +113,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
       {!hasPlan && <Missing text="Tegn plantegningen i trin 2 først. Uden den kan vægge og rum ikke ændres, og forslagene kan ikke regnes pr. rum." />}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
 
-      {hasPlan && d.value && <ArchitectProposal p={p} update={update} prices={prices} />}
+      {hasPlan && d.value && <AdviceCard p={p} update={update} onDraw={() => { const el = document.getElementById("tegn") as HTMLDetailsElement | null; if (el) { el.open = true; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); } }} />}
 
       {hasPlan && (
-        <Section title="Tilpas planen selv" defaultOpen={!!p.plan.after && !d.value} meta={d.planChanged || d.lines.length ? "Ændret" : undefined} action={
+        <Section id="tegn" title="Tegn ændringerne" defaultOpen meta={d.planChanged || d.lines.length ? "Ændret" : undefined} action={
           <div className="flex items-center gap-1">
             <button type="button" onClick={undo} disabled={!history.length} className={btn.ghost} aria-label="Fortryd"><Undo2 size={15} /></button>
             {p.plan.after && <button type="button" onClick={() => { setAfter(before); update((x) => ({ ...x, selection: { ...x.selection, bearingRemoved: [] } })); }} className={btn.ghost}>Nulstil</button>}
@@ -161,7 +160,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-700" /> Bærende</span>
             <span>Areal efter: {m2(d.areaAfter)}</span>
           </div>
-          <ArchitectCheck p={p} d={d} update={update} onFix={onFix} aiPicks={aiPicks} />
+          <ArchitectCheck p={p} d={d} onFix={onFix} />
 
           {askBearing && (
             <div role="dialog" aria-label="Er væggen bærende" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -254,7 +253,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             </table>
           )}
           {unpriced.length > 0 && <div className="mt-3"><Missing text={`${unpriced.length} K2/K3-skade${unpriced.length === 1 ? "" : "r"} fra tilstandsrapporten mangler en pris. Indtil I får et tilbud, er de regnet som 0 kr, så budgettet er for lavt.`} /></div>}
-          <Source text="Jeres prisliste (standardpriser er NordInvests skøn inkl. moms og arbejdsløn 2026, til I erstatter dem med håndværkerens)." />
+          <Source text="Jeres prisliste (standardpriserne er NordInvests priser for 2026 inkl. moms og arbejdsløn, til I erstatter dem med håndværkerens)." />
         </Section>
 
         <Section title="Værdi efter renovering" meta={d.value ? range(d.value.after.low, d.value.after.high) : undefined}>
@@ -271,7 +270,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               )}
               {net != null && d.renovation > 0 && (
                 <p className={clsx("mt-3 rounded-lg px-3 py-2 text-[14px] font-medium", net >= 0 ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900")}>
-                  Midt i spændet giver planen {approx(net, true)} efter renovering og uforudset.
+                  Regnet på midten af værdien giver planen {approx(net, true)} efter renovering og uforudset.
                 </p>
               )}
               <p className="mt-3 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af forskellen op til et fuldt renoveret niveau.</p>

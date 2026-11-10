@@ -31,7 +31,7 @@ export async function enrich(p: Project, parts: { bbr?: boolean; valuation?: boo
     ...p,
     bbr,
     valuation,
-    rent: { suggested, ppmMonth, source: "NordInvest-skøn pr. postnummer (2026). Ikke sammenlignelige lejemål: tilføj jeres egne nedenfor.", ruling: p.rent?.ruling ?? null },
+    rent: { suggested, ppmMonth, source: "NordInvests gennemsnit for postnummeret (2026), ikke konkrete lejemål. Tilføj jeres egne lejeannoncer nedenfor.", ruling: p.rent?.ruling ?? null },
     assumptions: { ...p.assumptions, costs },
   };
 }

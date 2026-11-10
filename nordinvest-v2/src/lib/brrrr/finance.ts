@@ -84,7 +84,7 @@ export function brrrr(i: FinanceInput): FinanceResult {
   const buyCosts: Line[] = [
     { label: "Tinglysning af skøde", amount: pc.skoede, note: "1.850 kr + 0,6 % af prisen" },
     { label: "Tinglysning af pantebrev", amount: pc.pant, note: "1.825 kr + 1,25 % af lånet" },
-    { label: "Køberrådgiver/advokat", amount: pc.lawyer, note: "Skøn, ret til jeres pris" },
+    { label: "Køberrådgiver/advokat", amount: pc.lawyer, note: "Anslået. Ret til jeres pris" },
   ];
   const buyCostsTotal = pc.total;
 
@@ -103,7 +103,7 @@ export function brrrr(i: FinanceInput): FinanceResult {
   const payoff = balanceAfter(buyLoan, i.buyRatePct + i.bidragPct, i.loanYears, i.renovationMonths);
   const refiCosts: Line[] = [
     { label: "Tinglysning af nyt pantebrev", amount: pantFee(refiLoan), note: "1.825 kr + 1,25 % af lånet" },
-    { label: "Kurtage, kursskæring og gebyrer", amount: (refiLoan * i.refiFeePct) / 100, note: `${String(i.refiFeePct).replace(".", ",")} % af lånet (skøn)` },
+    { label: "Kurtage, kursskæring og gebyrer", amount: (refiLoan * i.refiFeePct) / 100, note: `${String(i.refiFeePct).replace(".", ",")} % af lånet (anslået)` },
   ];
   const refiCostsTotal = refiCosts.reduce((s, l) => s + l.amount, 0);
   const cashOut = refiLoan - payoff - refiCostsTotal;
@@ -264,7 +264,7 @@ export function verdict(i: FinanceInput, c: Criteria = DEFAULT_CRITERIA): Verdic
   if (now.fail) reasons.push(FAIL_TEXT[now.fail]);
   if (now.fail === "egenkapital") reasons.push(`Ved udbudsprisen skal I selv have ${fmtKr(Math.max(r.peakCash, r.cashLeft))} i boligen${r.cashLeft > r.peakCash ? " efter omlægningen" : " før omlægningen"}. I har ${fmtKr(i.equity)}.`);
   if (mp && mp >= i.price * 0.85) {
-    reasons.push(`Ved ${fmtKr(mp)} holder alle krav. Det er ${Math.round((1 - mp / i.price) * 100)} % under udbudsprisen, hvilket er realistisk at forhandle.`);
+    reasons.push(`Ved ${fmtKr(mp)} holder alle krav. Det er ${Math.round((1 - mp / i.price) * 100)} % under udbudsprisen, og det er realistisk at forhandle sig til.`);
     return { kind: "forhandl", title: `Forhandl prisen ned til ${fmtKr(mp)}`, maxPrice: mp, reasons, binding: now.fail };
   }
   reasons.push(mp ? `Kravene holder først ved ${fmtKr(mp)}, mere end 15 % under udbudsprisen.` : "Kravene holder ikke ved nogen realistisk pris.");

@@ -104,11 +104,20 @@ export type Project = {
   market?: MarketSnapshot | null;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
-  /** The AI architect's reading of the proposal: a headline, one line per step, and steps it calls unrealistic. */
-  proposal?: ProposalReview | null;
+  /** The architect's last written advice on what adds value (asked on demand). */
+  advice?: Advice | null;
 };
 
-export type ProposalReview = { hash: string; at: string; headline: string; notes: Record<string, string>; drop: string[] };
+export type Advice = {
+  /** Fingerprint of the plan it was written for (set by the page). */
+  hash?: string;
+  at: string;
+  take: string;
+  items: { id: string; title: string; how: string; cost: number; value: number; net: number; note: string | null }[];
+  extra: string[];
+  /** The AI model that wrote the words, or null when only the computed text is shown. */
+  source: string | null;
+};
 
 export type ArchReview = {
   realistic: "ja" | "delvist" | "nej";

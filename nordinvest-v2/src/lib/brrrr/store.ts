@@ -55,9 +55,7 @@ export async function pruneDrafts(max = 20): Promise<number> {
     if (!(await deleteDoc(path(x.id)))) await writeDoc(path(x.id), { deleted: true });
     await deleteBlob(planImagePath(x.id));
   }));
-  const gone = new Set(old.map((x) => x.id));
-  const fresh = (await readDoc<ProjectSummary[]>(INDEX)) ?? [];
-  await writeDoc(INDEX, fresh.filter((x) => !gone.has(x.id)));
+  await removeFromIndex(new Set(old.map((x) => x.id)));
   return old.length;
 }
 
@@ -72,6 +70,22 @@ async function upsertIndex(s: ProjectSummary | null, removeId?: string) {
   const next = all.filter((x) => x.id !== (s?.id ?? removeId));
   if (s) next.push(s);
   await writeDoc(INDEX, next);
+}
+
+/**
+ * Take ids out of the index and make sure they stay out. The index is one file
+ * that every save rewrites, so a save or delete running at the same moment can
+ * write back an older copy with the id still in it. Read it back after writing
+ * and repeat until the ids are gone (a few tries at most).
+ */
+async function removeFromIndex(ids: Set<string>) {
+  for (let i = 0; i < 4; i++) {
+    const all = (await readDoc<ProjectSummary[]>(INDEX)) ?? [];
+    if (!all.some((x) => ids.has(x.id))) return;
+    if (i > 0) await new Promise((r) => setTimeout(r, 150 * i));
+    const fresh = i > 0 ? ((await readDoc<ProjectSummary[]>(INDEX)) ?? []) : all;
+    await writeDoc(INDEX, fresh.filter((x) => !ids.has(x.id)));
+  }
 }
 
 /**
@@ -116,6 +130,9 @@ export async function saveProject(v: Viewer, next: Project, baseVersion: number,
     version: cur.version + 1, updatedAt: new Date().toISOString(), updatedBy: v.name,
   };
   if (!(await writeDoc(path(saved.id), saved))) return { ok: false, status: 500 };
+  // Deleted while this save was on its way: undo the write instead of bringing it back.
+  const still = await readDoc<Project>(path(saved.id));
+  if (!still || !(still as Partial<Project>).id) { await deleteDoc(path(saved.id)); return { ok: false, status: 404 }; }
   await upsertIndex(summary(saved, verdict, stats));
   return { ok: true, project: saved };
 }
@@ -123,10 +140,12 @@ export async function saveProject(v: Viewer, next: Project, baseVersion: number,
 export async function deleteProject(v: Viewer, id: string): Promise<boolean> {
   const cur = await readDoc<Project>(path(id));
   if (!cur || cur.owner !== v.id) return false;
-  // Remove the file for good; if storage refuses, an empty doc still hides it.
-  if (!(await deleteDoc(path(id)))) await writeDoc(path(id), { deleted: true });
-  await deleteBlob(planImagePath(id));
-  await upsertIndex(null, id);
+  // Remove the file for good (an empty doc still hides it if storage refuses), the plan image and the index entry, side by side.
+  await Promise.all([
+    deleteDoc(path(id)).then((ok) => ok || writeDoc(path(id), { deleted: true })),
+    deleteBlob(planImagePath(id)),
+    removeFromIndex(new Set([id])),
+  ]);
   return true;
 }
 

@@ -40,7 +40,7 @@ export function NewProject({ initialUrl }: { initialUrl: string }) {
     <div className="mx-auto max-w-[640px] px-4 py-6 sm:px-6 sm:py-10">
       <Link href="/app/projekter" className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-medium text-slate-500 hover:text-slate-900"><ArrowLeft size={16} /> Projekter</Link>
       <h1 className="mt-2 text-[26px] font-semibold tracking-[-0.028em] text-slate-900 sm:text-[30px]">Nyt projekt</h1>
-      <p className="mt-1 text-[15px] text-slate-500">Indsæt linket til boligen. Vi henter prisen, billeder, plantegning, BBR og handler i området, og regner en markedsværdi med et ærligt spænd.</p>
+      <p className="mt-1 text-[15px] text-slate-500">Indsæt linket til boligen. Vi henter prisen, billeder, plantegning, BBR og handler i området, og beregner en markedsværdi med et realistisk interval.</p>
 
       <form onSubmit={(e) => { e.preventDefault(); void go(); }} className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 card-highlight sm:p-5">
         <label htmlFor="url" className="text-[13px] font-medium text-slate-700">Link til boligen</label>

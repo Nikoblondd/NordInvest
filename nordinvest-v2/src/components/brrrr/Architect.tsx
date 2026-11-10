@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ExternalLink, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 import { btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { checkPlan, planHash, type ArchFix } from "@/lib/brrrr/architect";
+import { checkPlan, type ArchFix } from "@/lib/brrrr/architect";
 import type { Derived } from "@/lib/brrrr/model";
 import type { MarketComp, MarketSnapshot } from "@/lib/brrrr/market";
-import type { ArchReview, Project } from "@/lib/brrrr/project";
+import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { Section, Source } from "./parts";
 import { kr, m2 } from "./fmt";
@@ -16,39 +16,17 @@ const grouped = (s: string) => s.replace(/\D/g, "").replace(/^0+(?=\d)/, "").rep
 
 const WEEK = 7 * 24 * 3600 * 1000;
 
-/**
- * Live checks of the plan after (free, in the browser) with a one-click fix each,
- * and on demand one AI review that picks among the computed ideas.
- */
-export function ArchitectCheck({ p, d, update, onFix, aiPicks }: { p: Project; d: Derived; update: Update; onFix: (f: ArchFix) => void; aiPicks: (ids: string[]) => void }) {
+/** Live checks of the plan after (free, in the browser) with a one-click fix each. */
+export function ArchitectCheck({ p, d, onFix }: { p: Project; d: Derived; onFix: (f: ArchFix) => void }) {
   const isFlat = p.listing.type === "lejlighed";
   const issues = useMemo(() => checkPlan(d.before, d.after, { isFlat, movedBath: p.selection.movedBath, movedKitchen: p.selection.movedKitchen, work: d.selection.rooms }), [d.before, d.after, isFlat, p.selection.movedBath, p.selection.movedKitchen, d.selection.rooms]);
-  const hash = useMemo(() => planHash(d.after, d.selection, p.condition), [d.after, d.selection, p.condition]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const review = p.architect?.review ?? null;
-  const fresh = p.architect?.hash === hash;
-  useEffect(() => { aiPicks(review && fresh ? review.recommend.map((r) => r.id) : []); }, [review, fresh, aiPicks]);
-
-  const ask = async () => {
-    setBusy(true); setErr(null);
-    const r = await fetch(`/api/projekter/${p.id}/arkitekt`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ plan: p.plan, selection: p.selection, condition: p.condition, assumptions: { renovatedPpm: p.assumptions.renovatedPpm ?? null }, market: p.market ?? null }),
-    }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { ok?: boolean; hash?: string; review?: ArchReview; error?: string } | null;
-    setBusy(false);
-    if (!j?.ok || !j.review || !j.hash) return setErr(j?.error ?? "Arkitekten svarede ikke. Prøv igen om lidt.");
-    update((x) => ({ ...x, architect: { hash: j.hash!, at: new Date().toISOString(), review: j.review! } }));
-  };
-
   const errors = issues.filter((i) => i.level === "fejl").length;
   return (
     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[14px] font-semibold text-slate-900">Arkitektens tjek</p>
+        <p className="text-[14px] font-semibold text-slate-900">Kan planen bygges?</p>
         <span className={clsx("rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset", errors ? "bg-rose-50 text-rose-800 ring-rose-200" : issues.length ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-emerald-50 text-emerald-800 ring-emerald-200")}>
-          {errors ? `${errors} fejl` : issues.length ? `${issues.length} at se på` : "Planen kan bygges som tegnet"}
+          {errors ? `${errors} fejl` : issues.length ? `${issues.length} at se på` : "Ja, som den er tegnet"}
         </span>
       </div>
       {issues.length > 0 && (
@@ -62,44 +40,6 @@ export function ArchitectCheck({ p, d, update, onFix, aiPicks }: { p: Project; d
           ))}
         </ul>
       )}
-
-      <div className="mt-4 border-t border-slate-200 pt-3">
-        {review && (
-          <div className={clsx(!fresh && "opacity-60")}>
-            <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-slate-900">
-              <Sparkles size={14} className="text-blue-600" /> Arkitektens vurdering
-              <span className={clsx("rounded px-1.5 py-px text-[11px] font-bold", review.realistic === "ja" ? "bg-emerald-100 text-emerald-800" : review.realistic === "nej" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900")}>
-                {review.realistic === "ja" ? "Realistisk" : review.realistic === "nej" ? "Ikke realistisk" : "Delvist realistisk"}
-              </span>
-              {!fresh && <span className="text-[12px] font-normal text-slate-500">Planen er ændret siden</span>}
-            </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700">{review.summary}</p>
-            {review.points.length > 0 && (
-              <ul className="mt-2 space-y-1">
-                {review.points.map((x, k) => (
-                  <li key={k} className="flex gap-1.5 text-[13px] text-slate-700">
-                    {x.level === "ok" ? <Check size={14} className="mt-0.5 shrink-0 text-emerald-600" /> : <AlertTriangle size={14} className={clsx("mt-0.5 shrink-0", x.level === "fejl" ? "text-rose-600" : "text-amber-600")} />}{x.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {review.avoid.length > 0 && (
-              <ul className="mt-2 space-y-1">{review.avoid.map((x, k) => <li key={k} className="flex gap-1.5 text-[13px] text-rose-800"><X size={14} className="mt-0.5 shrink-0" />{x}</li>)}</ul>
-            )}
-            {fresh && review.recommend.length > 0 && <p className="mt-2 text-[12px] text-slate-500">Anbefalingerne er markeret under Forslag.</p>}
-          </div>
-        )}
-        {(!review || !fresh) && (
-          <div className={clsx(review && "mt-3")}>
-            <button type="button" onClick={ask} disabled={busy} className={btn.secondary}>
-              {busy ? <Loader2 size={14} className="animate-spin" /> : review ? <RotateCcw size={14} /> : <Sparkles size={14} />}
-              {review ? "Vurdér den nye plan" : "Få arkitektens vurdering"}
-            </button>
-            <p className="mt-1 text-[12px] text-slate-500">{busy ? "Arkitekten læser planen, 10–20 sekunder." : "Vurderer om ændringerne kan bygges, og vælger blandt de beregnede forslag. Tallene kommer fra beregningen, ikke fra AI."}</p>
-          </div>
-        )}
-        {err && <p className="mt-2 text-[13px] text-rose-700">{err}</p>}
-      </div>
     </div>
   );
 }

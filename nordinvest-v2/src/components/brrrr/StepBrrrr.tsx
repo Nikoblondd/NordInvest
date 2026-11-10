@@ -37,13 +37,13 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
             <Kpi k="Penge tilbage i boligen" v={kr(r.cashLeft)} s={r.cashLeft <= 0 ? "I får alt ud igen" : r.refi.cashOut < 0 ? `Heraf ${kr(-r.refi.cashOut)} ekstra ind ved omlægningen` : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af det, I lagde i`} />
             <Kpi k="Cash flow før afdrag" v={krMd(r.monthly.cashflowExPrincipal)} tone={r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg"} s={`${krMd(r.monthly.cashflow)} efter afdrag`} />
             <Kpi k="Ved +2 procentpoint" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
-            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Cash flow før afdrag ÷ penge tilbage" />
+            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Årligt cash flow før afdrag delt med pengene i boligen" />
           </dl>
           <p className="mt-3 text-[13px] text-slate-600">Krav: egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>
         </section>
       ) : (
         <Panel title="Konklusion">
-          <p className="text-[14px] text-slate-600">Konklusionen kræver:</p>
+          <p className="text-[14px] text-slate-600">Anbefalingen kræver:</p>
           <ul className="mt-2 space-y-2">{d.missing.map((m) => <li key={m}><Missing text={m} /></li>)}</ul>
         </Panel>
       )}
@@ -63,7 +63,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
                 <Total label="Alt i alt (køb + renovering)" amount={r.allIn} />
               </Panel>
               <Panel title="3. Omlægning">
-                <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af spændet)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
+                <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af markedsværdien)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
                 <Total label={r.refi.cashOut >= 0 ? "Penge ud ved omlægning" : "I skal betale ind ved omlægning"} amount={r.refi.cashOut} strong />
                 <Total label="Penge tilbage i boligen" amount={r.cashLeft} note={`Toppen før omlægning: ${kr(r.peakCash)}`} />
               </Panel>

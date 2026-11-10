@@ -199,7 +199,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
       pick = kept;
     }
   }
-  if (excludedOutliers) method.push(`${excludedOutliers} ${excludedOutliers === 1 ? "handel" : "handler"} udeladt som ekstreme (mere end 3 robuste spredninger fra midten).`);
+  if (excludedOutliers) method.push(`${excludedOutliers} ${excludedOutliers === 1 ? "handel" : "handler"} udeladt som ekstreme (langt fra de øvrige priser).`);
 
   if (pick.length < MIN_SALES) {
     return {
@@ -259,8 +259,8 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   const medDist = dists.length ? median(dists) : null;
   const reasons: string[] = [];
   reasons.push(`${pick.length} handler indgår, svarende til ${nEff.toFixed(1).replace(".", ",")} fuldt sammenlignelige efter vægtning.`);
-  reasons.push(`Spændet er ${Math.round(dispersion * 100)} % af midten.`);
-  if (dispersion0 > dispersion + 0.05) reasons.push("Boligens egen tidligere handel snævrer spændet ind.");
+  reasons.push(`Intervallet er ${Math.round(dispersion * 100)} % af midten.`);
+  if (dispersion0 > dispersion + 0.05) reasons.push("Boligens eget tidligere salg gør intervallet smallere.");
   if (medDist != null) reasons.push(`Halvdelen af handlerne ligger inden for ${medDist.toFixed(1).replace(".", ",")} km.`);
   if (!indexOk) reasons.push("Prisindekset fra Danmarks Statistik kunne ikke hentes, så ældre handler er ikke fremskrevet.");
   if (pick.some((c) => c.areaSource === "bolig")) reasons.push("For nogle handler er arealet boligens nuværende areal, ikke arealet på handelstidspunktet.");

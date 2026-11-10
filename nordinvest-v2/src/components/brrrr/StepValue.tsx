@@ -57,7 +57,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
           {v?.status === "insufficient" && (
             <div>
               <p className="text-[16px] font-semibold text-slate-900">Ingen ærlig markedsværdi</p>
-              <p className="mt-1 text-[14px] text-slate-600">Der er for få sammenlignelige handler ({v.nFound} inden for {v.radiusKm} km og {v.yearsBack} år) til at sætte en værdi, vi tør stå inde for.</p>
+              <p className="mt-1 text-[14px] text-slate-600">Der er for få sammenlignelige handler ({v.nFound} inden for {v.radiusKm} km og {v.yearsBack} år) til at sætte en pålidelig værdi.</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] text-slate-600">{v.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
             </div>
           )}
@@ -65,7 +65,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
             <div>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-[13px] font-medium text-slate-500">80 % sikkert spænd</p>
+                  <p className="text-[13px] font-medium text-slate-500">Markedsværdi (80 % sandsynlighed)</p>
                   <p className="text-[26px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{range(ok.value.low, ok.value.high)}</p>
                   <p className="text-[14px] text-slate-600">Midten: <b className="tabular-nums">{kr(ok.value.mid)}</b> · {Math.round(ok.ppm.low).toLocaleString("da-DK")}–{Math.round(ok.ppm.high).toLocaleString("da-DK")} kr/m²</p>
                 </div>
@@ -84,8 +84,8 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
               {vsMid != null && (
                 <p className="mt-3 text-[14px] text-slate-700">
                   <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-slate-900 align-middle" aria-hidden />
-                  Udbudsprisen er <b>{pct(Math.abs(vsMid), 0)} {vsMid >= 0 ? "over" : "under"}</b> midten af spændet.
-                  {pricePos != null && (pricePos >= 100 ? " Den ligger over hele spændet." : pricePos <= 0 ? " Den ligger under hele spændet: tjek hvorfor." : "")}
+                  Udbudsprisen er <b>{pct(Math.abs(vsMid), 0)} {vsMid >= 0 ? "over" : "under"}</b> midten af markedsværdien.
+                  {pricePos != null && (pricePos >= 100 ? " Den ligger over hele intervallet." : pricePos <= 0 ? " Den ligger under hele intervallet. Find ud af hvorfor." : "")}
                 </p>
               )}
 
@@ -136,7 +136,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
         </Panel>
 
         <Panel title="Stand lige nu">
-          <p className="text-[14px] text-slate-600">Hvor god er boligen i dag? Det afgør, hvor i områdets prisspænd den hører hjemme som den står, og hvor meget renovering kan løfte den.</p>
+          <p className="text-[14px] text-slate-600">Hvor god er boligen i dag? Standen afgør, hvor i områdets priser boligen ligger i dag, og hvor meget en renovering kan hæve værdien.</p>
           <div className="mt-3 overflow-x-auto">
             <Segmented label="Stand" value={p.condition} onChange={(c: Condition) => update((x) => ({ ...x, condition: c }))}
               options={(Object.keys(CONDITION_LABEL) as Condition[]).map((c) => ({ id: c, label: CONDITION_LABEL[c] }))} />

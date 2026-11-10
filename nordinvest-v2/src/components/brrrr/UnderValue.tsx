@@ -88,7 +88,7 @@ export function UnderValue() {
                       <div><dt className="text-slate-500">Udbudspris</dt><dd className="font-semibold tabular-nums text-slate-900">{kr(h.price)}</dd></div>
                       <div><dt className="text-slate-500">Markedsværdi</dt><dd className="font-semibold tabular-nums text-slate-900">{range(h.value.low, h.value.high)}</dd></div>
                     </dl>
-                    <p className="mt-2 text-[12px] text-slate-500">{h.belowLow ? "Under hele spændet." : "Under midten, men inden for spændet."} Sikkerhed: {h.confidence} · {h.nUsed} handler.</p>
+                    <p className="mt-2 text-[12px] text-slate-500">{h.belowLow ? "Under hele intervallet." : "Under midten, men inden for intervallet."} Sikkerhed: {h.confidence} · {h.nUsed} handler.</p>
                     <div className="mt-auto flex flex-wrap gap-2 pt-3">
                       <Link href={`/app/projekter/ny?url=${encodeURIComponent(h.url)}`} className={btn.primary}>Regn BRRRR <ArrowRight size={15} /></Link>
                       <a href={h.url} target="_blank" rel="noreferrer" className={btn.secondary}>Annoncen <ExternalLink size={14} /></a>

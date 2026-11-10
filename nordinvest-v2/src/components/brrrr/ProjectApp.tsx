@@ -68,6 +68,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   };
 
   const inflight = useRef<Promise<void> | null>(null);
+  const deleted = useRef(false);
   const update: Update = useCallback((fn) => { setP((cur) => fn(cur)); setStatus("dirty"); }, []);
 
   const save = useCallback(async (proj: Project) => {
@@ -76,6 +77,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     let done!: () => void;
     inflight.current = new Promise<void>((res) => { done = res; });
     if (prev) await prev;
+    if (deleted.current) { done(); return; }
     try { await saveNow(proj); } finally { done(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prices]);
@@ -100,14 +102,14 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   // Save a moment after the last edit.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (status !== "dirty" || conflict) return;
+    if (status !== "dirty" || conflict || deleted.current) return;
     const t = setTimeout(() => void save(p), 900);
     return () => clearTimeout(t);
   }, [p, status, conflict, save]);
 
   // Warn before leaving with unsaved edits.
   useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => { if (status === "dirty" || status === "saving") { e.preventDefault(); e.returnValue = ""; } };
+    const h = (e: BeforeUnloadEvent) => { if (deleted.current) return; if (status === "dirty" || status === "saving") { e.preventDefault(); e.returnValue = ""; } };
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, [status]);
@@ -121,9 +123,16 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     setRefreshing(false);
   };
 
+  const [removing, setRemoving] = useState(false);
   const remove = async () => {
+    // Stop autosave first: a save landing after the delete would bring the project back.
+    deleted.current = true;
+    setRemoving(true);
+    if (inflight.current) await inflight.current;
     const r = await fetch(`/api/projekter/${p.id}`, { method: "DELETE" }).catch(() => null);
-    if (r?.ok) router.push("/app/projekter");
+    if (r?.ok) { router.push("/app/projekter"); router.refresh(); return; }
+    deleted.current = false;
+    setRemoving(false);
   };
 
   const [justSaved, setJustSaved] = useState(false);
@@ -145,12 +154,12 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{kr(Math.abs(gap))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
       progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `tegnet af ${m2(d.area)}. Ca. 8 % går til vægge.` : "tegnet"} />
-    : step === "renovering" ? <Hero label="Værdi skabt" value={created} signed tone="auto"
+    : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created} signed tone="auto"
       sub={d.value ? <>Værdi efter {kr(d.value.after.mid)} · renovering {kr(d.renovation * (1 + p.assumptions.contingencyPct / 100))}</> : "Kræver en markedsværdi i trin 1."} />
     : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"
       sub={d.result ? <>Leje {krMd(d.result.monthly.rent)} · før afdrag</> : "Kræver leje og finansiering."} />
     : <Hero label={vd ? vd.title : "Konklusion"} value={d.result?.equityCreated ?? null} signed tone={vd?.kind === "drop" ? "neg" : vd?.kind === "koeb" ? "pos" : "plain"}
-      sub="friværdi skabt efter refinansiering" />;
+      sub="friværdi, når boligen er omlagt" />;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
@@ -189,7 +198,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
           </label>}
           {isOwner && (confirmDelete ? (
             <span className="flex items-center gap-1">
-              <button type="button" className={btn.danger} onClick={remove}>Slet</button>
+              <button type="button" className={btn.danger} onClick={remove} disabled={removing}>{removing ? "Sletter…" : "Slet"}</button>
               <button type="button" className={btn.ghost} onClick={() => setConfirmDelete(false)}>Fortryd</button>
             </span>
           ) : (

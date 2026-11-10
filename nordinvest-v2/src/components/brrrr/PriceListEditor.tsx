@@ -43,7 +43,7 @@ export function PriceListEditor({ initial, updatedBy, updatedAt }: { initial: Re
                   <li key={it.key} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-medium text-slate-900">{it.label}</p>
-                      <p className="text-[12px] text-slate-500">{own ? `Jeres pris · standard ${it.price.toLocaleString("da-DK")} ${UNIT_LABEL[it.unit]}` : "NordInvest-skøn 2026"}{it.note ? ` · ${it.note}` : ""}</p>
+                      <p className="text-[12px] text-slate-500">{own ? `Jeres pris · standard ${it.price.toLocaleString("da-DK")} ${UNIT_LABEL[it.unit]}` : "NordInvests standardpris 2026"}{it.note ? ` · ${it.note}` : ""}</p>
                     </div>
                     <div className={clsx("flex h-10 items-center rounded-lg border bg-white focus-within:ring-2 focus-within:ring-blue-100", own ? "border-blue-400" : "border-slate-300")}>
                       <NumberInput aria-label={`Pris for ${it.label}`} value={o[it.key] ?? it.price}

@@ -88,19 +88,19 @@ export function rentRules(f: RentFacts): RentRuling {
     const surcharge = (imp * IMPROVEMENT_RATE) / 12;
     basis.push("Lejen fastsættes ud fra ejendommens driftsudgifter, ikke markedet. Forbedringer (ikke vedligehold) kan give et forbedringstillæg.");
     if (f.kind === "ejerlejlighed") confirm.push("For udlejede ejerlejligheder afhænger reglerne af, hvornår lejligheden blev udstykket og første gang udlejet. Få det bekræftet af en lejeadvokat.");
-    confirm.push("Gennemgribende forbedring (§ 19, stk. 2-ordningen, nu lejeloven) kan give det lejedes værdi, men kræver store investeringer pr. m², og ved køb efter 1.7.2020 typisk 5 års ejertid først.");
+    confirm.push("Gennemgribende forbedring (§ 19, stk. 2-ordningen, nu lejeloven) kan give markedsleje (det lejedes værdi), men kræver store investeringer pr. m², og ved køb efter 1.7.2020 typisk 5 års ejertid først.");
     return {
       regime: "omkostningsbestemt", title: "Omkostningsbestemt leje", marketAllowed: false, basis, confirm,
       plannedPpmYear: COST_BASED_PPM, improvementSurcharge: Math.round(surcharge),
     };
   }
 
-  if (units != null) basis.push(`Ejendommen har ${units} ${units === 1 ? "bolig" : "boliger"} (BBR): under 7, så lejen må højst svare til det lejedes værdi.`);
+  if (units != null) basis.push(`Ejendommen har ${units} ${units === 1 ? "bolig" : "boliger"} (BBR): under 7, så lejen må højst svare til, hvad lignende lejemål i området koster.`);
   else confirm.push("Antal boliger i ejendommen mangler i BBR. Er der 7 eller flere, er lejen omkostningsbestemt.");
-  basis.push("Det lejedes værdi betyder: højst hvad lignende lejemål i området koster. Det er tæt på markedslejen for et enkelt hus eller en lille ejendom, men lejeren kan prøve lejen ved huslejenævnet.");
+  basis.push("Lejeloven kalder det \"det lejedes værdi\": lejen må højst være, hvad lignende lejemål i området koster. Det er tæt på markedslejen for et enkelt hus eller en lille ejendom, men lejeren kan prøve lejen ved huslejenævnet.");
   confirm.push("Sammenlignelige lejemål skal kunne dokumenteres, hvis lejen bliver prøvet.");
   return {
-    regime: "lejedes_vaerdi", title: "Det lejedes værdi", marketAllowed: true, basis, confirm,
+    regime: "lejedes_vaerdi", title: "Leje som i området", marketAllowed: true, basis, confirm,
     plannedPpmYear: null,
   };
 }
