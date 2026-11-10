@@ -39,6 +39,11 @@ export async function middleware(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
+  // Members go straight to the app: a session cookie on the front page means /app.
+  // The app checks the session itself, so a stale cookie ends on the login page.
+  if (path === "/" && !request.nextUrl.searchParams.has("forside") && request.cookies.getAll().some((c) => /^sb-[^=;]+-auth-token(\.\d+)?$/.test(c.name) && c.value)) {
+    return NextResponse.redirect(new URL("/app", request.url), 307);
+  }
   if (OLD_PATHS.test(path)) return NextResponse.redirect(new URL(path.startsWith("/dashboard") ? "/app" : "/", request.url), 308);
 
   // Skip Supabase entirely for anonymous public pages — landing, blog, city

@@ -34,5 +34,5 @@ export default async function DevProject({ searchParams }: { searchParams: { zip
     p = await enrich(newProject("dev", { id: "dev", name: "Forhåndsvisning" }, listing));
     await writeFile(file, JSON.stringify(p));
   }
-  return <div className="min-h-screen bg-[#f8fafc]"><ProjectApp initial={p} me="dev" overrides={{}} aiReady={false} initialStep={searchParams.trin} /></div>;
+  return <div className="min-h-screen bg-page"><ProjectApp initial={p} me="dev" overrides={{}} aiReady={false} initialStep={searchParams.trin} /></div>;
 }

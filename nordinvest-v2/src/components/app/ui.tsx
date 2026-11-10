@@ -11,7 +11,7 @@ import { clsx } from "@/lib/clsx";
  */
 
 export const btn = {
-  primary: "inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-blue-500 active:translate-y-px disabled:opacity-50",
+  primary: "inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-blue-700 active:translate-y-px disabled:opacity-50",
   secondary: "inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-[14px] font-semibold text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50 active:translate-y-px disabled:opacity-50",
   ghost: "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50",
   danger: "inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-[14px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50",
@@ -47,7 +47,7 @@ export function Dialog({ open, onClose, title, sub, children, footer, wide, erro
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[800] flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[800] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={title}
         className={clsx("flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_30px_80px_-20px_rgba(2,6,23,0.45)] sm:rounded-2xl", wide ? "sm:max-w-[720px]" : "sm:max-w-[520px]")}>
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -80,10 +80,10 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
 
 export function Card({ title, action, children, className, pad = true, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean; id?: string }) {
   return (
-    <section id={id} className={clsx("rounded-2xl border border-slate-200 bg-white", className)}>
+    <section id={id} className={clsx("rounded-xl border border-slate-200 bg-white", className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>
+          <h2 className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
           {action}
         </div>
       )}

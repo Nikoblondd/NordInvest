@@ -70,7 +70,7 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-[70]">
           <motion.div
-            className="absolute inset-0 bg-slate-950/25"
+            className="absolute inset-0 bg-black/25"
             onClick={onClose}
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}

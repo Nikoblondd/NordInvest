@@ -19,7 +19,7 @@ export function UpgradeDialog({ reason, onClose }: { reason: UpgradeReason | nul
   }, [reason, onClose]);
   if (!reason) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-600"><Lock className="h-5 w-5" /></span>

@@ -2,6 +2,165 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme tokens: the whole app's colours, fonts and corners are set here. ──
+   Tailwind's slate (neutrals), blue (the one accent: matrikel green), emerald/rose/amber
+   (good/bad/caution) and white (surfaces) read these, so the dark theme is a change of
+   variables, not of components. */
+:root {
+  --slate-50: 250 250 250;
+  --slate-100: 245 245 244;
+  --slate-200: 229 229 227;
+  --slate-300: 212 212 210;
+  --slate-400: 163 163 160;
+  --slate-500: 115 115 112;
+  --slate-600: 82 82 80;
+  --slate-700: 64 64 62;
+  --slate-800: 38 38 37;
+  --slate-900: 23 23 22;
+  --slate-950: 10 10 10;
+  --blue-50: 241 247 245;
+  --blue-100: 222 236 231;
+  --blue-200: 189 216 207;
+  --blue-300: 145 188 175;
+  --blue-400: 96 152 136;
+  --blue-500: 65 122 106;
+  --blue-600: 47 93 80;
+  --blue-700: 39 77 66;
+  --blue-800: 33 62 54;
+  --blue-900: 28 51 45;
+  --blue-950: 15 29 25;
+  --emerald-50: 236 253 245;
+  --emerald-100: 209 250 229;
+  --emerald-200: 167 243 208;
+  --emerald-300: 110 231 183;
+  --emerald-400: 52 211 153;
+  --emerald-500: 16 185 129;
+  --emerald-600: 5 150 105;
+  --emerald-700: 4 120 87;
+  --emerald-800: 6 95 70;
+  --emerald-900: 6 78 59;
+  --emerald-950: 2 44 34;
+  --rose-50: 255 241 242;
+  --rose-100: 255 228 230;
+  --rose-200: 254 205 211;
+  --rose-300: 253 164 175;
+  --rose-400: 251 113 133;
+  --rose-500: 244 63 94;
+  --rose-600: 225 29 72;
+  --rose-700: 190 18 60;
+  --rose-800: 159 18 57;
+  --rose-900: 136 19 55;
+  --rose-950: 76 5 25;
+  --amber-50: 255 251 235;
+  --amber-100: 254 243 199;
+  --amber-200: 253 230 138;
+  --amber-300: 252 211 77;
+  --amber-400: 251 191 36;
+  --amber-500: 245 158 11;
+  --amber-600: 217 119 6;
+  --amber-700: 180 83 9;
+  --amber-800: 146 64 14;
+  --amber-900: 120 53 15;
+  --amber-950: 69 26 3;
+  --white: 255 255 255;
+  --ink: 23 23 22;          /* dark brand surface and headings */
+  --page: 247 247 245;      /* page background */
+  --band: 241 241 238;      /* alternating band */
+  --font-heading: var(--font-schibsted);
+  --radius-lg: 0.4375rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+}
+/* Dark theme: the app and the landing page follow the system setting. */
+@media (prefers-color-scheme: dark) {
+  .theme-auto {
+  --slate-50: 30 30 29;
+  --slate-100: 38 38 37;
+  --slate-200: 52 52 50;
+  --slate-300: 70 70 68;
+  --slate-400: 118 118 114;
+  --slate-500: 150 150 146;
+  --slate-600: 178 178 173;
+  --slate-700: 205 205 200;
+  --slate-800: 228 228 224;
+  --slate-900: 240 240 236;
+  --slate-950: 250 250 247;
+  --blue-50: 22 38 33;
+  --blue-100: 26 48 41;
+  --blue-200: 34 66 57;
+  --blue-300: 48 94 81;
+  --blue-400: 72 128 111;
+  --blue-500: 102 162 142;
+  --blue-600: 128 188 168;
+  --blue-700: 154 208 189;
+  --blue-800: 188 227 213;
+  --blue-900: 216 241 232;
+  --blue-950: 236 249 244;
+  --emerald-50: 16 38 30;
+  --emerald-100: 20 50 39;
+  --emerald-200: 26 72 54;
+  --emerald-300: 34 102 74;
+  --emerald-400: 45 142 102;
+  --emerald-500: 52 180 125;
+  --emerald-600: 80 204 150;
+  --emerald-700: 116 218 170;
+  --emerald-800: 162 232 198;
+  --emerald-900: 202 243 222;
+  --emerald-950: 226 250 237;
+  --rose-50: 48 20 24;
+  --rose-100: 62 24 30;
+  --rose-200: 88 32 41;
+  --rose-300: 128 44 58;
+  --rose-400: 182 68 88;
+  --rose-500: 226 98 118;
+  --rose-600: 240 128 143;
+  --rose-700: 248 162 174;
+  --rose-800: 252 196 204;
+  --rose-900: 254 223 227;
+  --rose-950: 255 240 242;
+  --amber-50: 44 33 12;
+  --amber-100: 58 43 14;
+  --amber-200: 84 61 18;
+  --amber-300: 122 88 22;
+  --amber-400: 172 122 28;
+  --amber-500: 215 156 38;
+  --amber-600: 236 182 64;
+  --amber-700: 245 202 104;
+  --amber-800: 250 222 154;
+  --amber-900: 253 237 203;
+  --amber-950: 255 247 230;
+    --white: 24 24 23;
+    --ink: 240 240 236;
+    --page: 16 16 15;
+    --band: 20 20 19;
+    color-scheme: dark;
+    background-color: rgb(var(--page));
+  }
+}
+/* Signature 1: the header rule is a dimension line, with a tick every 24 px. */
+header[class*="border-b"] {
+  border-bottom-color: transparent !important;
+  background-image:
+    linear-gradient(rgb(var(--slate-200)), rgb(var(--slate-200))),
+    repeating-linear-gradient(90deg, rgb(var(--slate-300)) 0 1px, transparent 1px 24px);
+  background-repeat: no-repeat;
+  background-size: 100% 1px, 100% 5px;
+  background-position: left bottom, left bottom;
+}
+/* Signature 2: figures line up like a priced schedule, and key figures are set in the heading face. */
+body { font-variant-numeric: tabular-nums; }
+.maale-top {
+  background-image:
+    linear-gradient(rgb(var(--slate-300)), rgb(var(--slate-300))),
+    repeating-linear-gradient(90deg, rgb(var(--slate-300)) 0 1px, transparent 1px 24px);
+  background-repeat: no-repeat;
+  background-size: 100% 1px, 100% 5px;
+  background-position: left top, left top;
+}
+h1, h2, h3, .figure { font-variant-numeric: lining-nums proportional-nums; }
+.figure { font-family: var(--font-heading), -apple-system, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: lining-nums proportional-nums; }
+
+
 :root {
   /* All font roles resolve to Inter (set on <html> by next/font). */
   --font-inter: "Inter", -apple-system, system-ui, sans-serif;
@@ -43,13 +202,14 @@
   }
   ::selection {
     /* A warmer selection tint reads considered vs. the default blue-200. */
-    background: rgba(37, 99, 235, 0.14);
+    background: rgb(var(--blue-600) / 0.14);
     color: inherit;
   }
   h1,
   h2,
   h3 {
-    @apply font-sans font-bold tracking-tight;
+    @apply font-semibold tracking-tight;
+    font-family: var(--font-heading), -apple-system, system-ui, sans-serif;
     /* Tighten headings past what tracking-tight does — real editorial polish. */
     letter-spacing: -0.022em;
     text-wrap: balance;
@@ -58,7 +218,7 @@
   /* Considered focus ring: a single subtle offset ring, not the default browser
      halo or the ubiquitous blue-500 double-ring you see on every AI site. */
   :focus-visible {
-    outline: 2px solid rgba(37, 99, 235, 0.55);
+    outline: 2px solid rgb(var(--blue-600) / 0.55);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -79,7 +239,7 @@
      physical. Legit typographers/UI designers use this constantly. */
   .card-highlight {
     box-shadow: var(--shadow-card),
-                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+                inset 0 1px 0 rgb(var(--white) / 0.9);
   }
   /* Button shadow: subtle contact drop + a hair of inner highlight.
      Replaces the AI-signature `shadow-lg shadow-blue-600/20` glow. */
@@ -179,32 +339,32 @@
 .drafting-paper {
   background-color: #f4f6f9;
   background-image:
-    linear-gradient(rgba(11, 27, 51, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 27, 51, 0.045) 1px, transparent 1px);
+    linear-gradient(rgb(var(--ink) / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink) / 0.045) 1px, transparent 1px);
   background-size: 24px 24px;
   background-position: -1px -1px;
 }
 .sheet-frame {
   box-shadow:
-    0 0 0 1px rgba(11, 27, 51, 0.09),
+    0 0 0 1px rgb(var(--ink) / 0.09),
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 2px 4px rgba(11, 27, 51, 0.04),
-    0 24px 48px -24px rgba(11, 27, 51, 0.32),
-    0 60px 90px -60px rgba(11, 27, 51, 0.28);
+    0 2px 4px rgb(var(--ink) / 0.04),
+    0 24px 48px -24px rgb(var(--ink) / 0.32),
+    0 60px 90px -60px rgb(var(--ink) / 0.28);
 }
 .ledger-card,
 .product-window {
   box-shadow:
-    0 0 0 1px rgba(11, 27, 51, 0.08),
+    0 0 0 1px rgb(var(--ink) / 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(11, 27, 51, 0.04),
-    0 18px 36px -22px rgba(11, 27, 51, 0.28);
+    0 1px 2px rgb(var(--ink) / 0.04),
+    0 18px 36px -22px rgb(var(--ink) / 0.28);
 }
 .scroll-cue::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #2563eb;
+  background: rgb(var(--blue-600));
   transform: translateY(-100%);
   animation: scroll-cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
 }
@@ -259,7 +419,7 @@
   color: #0f172a;
 }
 .feature-prose h2 + *, .feature-prose h3 + * { margin-top: 0.75rem; }
-.feature-prose a { color: #1d4ed8; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.feature-prose a { color: rgb(var(--blue-700)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .feature-prose a:hover { color: #1e3a8a; }
 .feature-prose strong { font-weight: 600; color: #0f172a; }
 .feature-prose ul, .feature-prose ol { padding-left: 1.4rem; }
@@ -338,8 +498,8 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
   box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.35);
 }
 .ni-range:active::-webkit-slider-thumb { transform: scale(1.12); }
-.ni-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); }
-.ni-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); }
+.ni-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(var(--blue-600) / 0.35); }
+.ni-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgb(var(--blue-600) / 0.35); }
 
 /* Fold (components/ui/Fold.tsx): long sections shortened on phones only. */
 @media (max-width: 639px) {
@@ -396,13 +556,13 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 
 /* ---------- App guide (src/components/app/Tour.tsx) ---------- */
 .tour-spot {
-  box-shadow: 0 0 0 9999px rgba(11, 27, 51, 0.62), 0 0 0 2px rgba(96, 165, 250, 0.9), 0 0 0 7px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 0 0 9999px rgb(var(--ink) / 0.62), 0 0 0 2px rgb(var(--blue-400) / 0.9), 0 0 0 7px rgb(var(--blue-500) / 0.25);
   transition: top 0.45s cubic-bezier(0.16, 1, 0.3, 1), left 0.45s cubic-bezier(0.16, 1, 0.3, 1), width 0.45s cubic-bezier(0.16, 1, 0.3, 1), height 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   animation: tourPulse 2.2s ease-in-out 0.5s infinite;
 }
 @keyframes tourPulse {
-  0%, 100% { box-shadow: 0 0 0 9999px rgba(11, 27, 51, 0.62), 0 0 0 2px rgba(96, 165, 250, 0.9), 0 0 0 7px rgba(59, 130, 246, 0.25); }
-  50% { box-shadow: 0 0 0 9999px rgba(11, 27, 51, 0.62), 0 0 0 2px rgba(96, 165, 250, 1), 0 0 0 12px rgba(59, 130, 246, 0.12); }
+  0%, 100% { box-shadow: 0 0 0 9999px rgb(var(--ink) / 0.62), 0 0 0 2px rgb(var(--blue-400) / 0.9), 0 0 0 7px rgb(var(--blue-500) / 0.25); }
+  50% { box-shadow: 0 0 0 9999px rgb(var(--ink) / 0.62), 0 0 0 2px rgb(var(--blue-400) / 1), 0 0 0 12px rgb(var(--blue-500) / 0.12); }
 }
 @keyframes tourPop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 .tour-pop { animation: tourPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }

@@ -424,7 +424,7 @@ function Illustration({ p, roomId, roomName, kind, work, update }: { p: Project;
           {mine.map((i) => (
             <figure key={i.url} className="relative overflow-hidden rounded-lg">
               <img src={i.url} alt={`Illustration af ${roomName} efter renovering`} className="aspect-[4/3] w-full object-cover" />
-              <figcaption className="absolute left-2 top-2 rounded bg-slate-900/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">Illustration, ikke et foto</figcaption>
+              <figcaption className="absolute left-2 top-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">Illustration, ikke et foto</figcaption>
             </figure>
           ))}
         </div>

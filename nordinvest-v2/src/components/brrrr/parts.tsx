@@ -7,10 +7,10 @@ import { clsx } from "@/lib/clsx";
 
 export function Panel({ title, action, children, className, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={clsx("rounded-2xl border border-slate-200 bg-white card-highlight", className)}>
+    <section id={id} className={clsx("rounded-xl border border-slate-200 bg-white", className)}>
       {title && (
         <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-slate-100 px-4 py-2 sm:px-5">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
+          <h2 className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
           {action}
         </div>
       )}

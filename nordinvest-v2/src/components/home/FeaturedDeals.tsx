@@ -40,7 +40,7 @@ function DealCard({ deal }: { deal: FeaturedDeal }) {
         <div className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-900 shadow-sm ring-1 ring-slate-200">
           Score {deal.score}
         </div>
-        <div className="absolute right-3 top-3 rounded-full bg-slate-900/85 px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+        <div className="absolute right-3 top-3 rounded-full bg-black/85 px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
           {pct1(deal.yieldPct)}
         </div>
       </div>
@@ -132,7 +132,7 @@ export function FeaturedDeals() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-col items-start text-left sm:mb-10 sm:items-center sm:text-center">
           <p className="mb-4 text-sm font-medium text-blue-700">Deal-motoren, {FEATURED_MONTH_LABEL.toLowerCase()}</p>
-          <h2 className="max-w-3xl font-thesis text-[2.5rem] font-normal leading-[1.06] tracking-[0.005em] text-[#0b1b33] [text-wrap:balance] sm:text-[3.4rem] sm:leading-[1.02] sm:tracking-[-0.01em]">
+          <h2 className="max-w-3xl font-thesis text-[2.5rem] font-normal leading-[1.06] tracking-[0.005em] text-ink [text-wrap:balance] sm:text-[3.4rem] sm:leading-[1.02] sm:tracking-[-0.01em]">
             Månedens bedste handler
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">

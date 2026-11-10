@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter, Outfit, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { AuthCodeHandler } from "@/components/auth/AuthCodeHandler";
@@ -33,6 +33,9 @@ const outfit = Outfit({
   preload: false,
   fallback: ["-apple-system", "system-ui", "sans-serif"],
 });
+
+// Heading face: a Scandinavian grotesque for headings and key figures.
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap", weight: ["500", "600", "700"], preload: false, fallback: ["-apple-system", "system-ui", "sans-serif"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://nordinvest.io"),
@@ -158,7 +161,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="da" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html lang="da" className={`${inter.variable} ${outfit.variable} ${schibsted.variable}`} suppressHydrationWarning>
       <head>
         <LangScript />
       </head>

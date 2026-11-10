@@ -169,7 +169,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       </header>
 
       {/* The running total: what it costs, what it is worth, what it pays. */}
-      <section aria-label="Overblik" className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white card-highlight sm:grid-cols-3 lg:grid-cols-6">
+      <section aria-label="Overblik" className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Udbudspris" value={kr(p.listing.price)} />
         <Stat label="Værdi som den står" value={d.value ? range(d.value.asIs.low, d.value.asIs.high) : "Mangler"} />
         <Stat label="Renovering" value={kr(d.renovation)} sub={d.lines.length ? `+ ${p.assumptions.contingencyPct} % uforudset` : "Intet valgt endnu"} />
@@ -178,17 +178,17 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         <button type="button" onClick={() => go("brrrr")} className={clsx("flex flex-col justify-center border-b border-slate-100 px-4 py-3 text-left lg:border-b-0 lg:border-l lg:border-slate-200",
           tone === "emerald" ? "bg-emerald-50" : tone === "amber" ? "bg-amber-50" : tone === "rose" ? "bg-rose-50" : "bg-slate-50")}>
           <span className="text-[12px] font-medium text-slate-500">Konklusion</span>
-          <span className={clsx("text-[15px] font-semibold leading-snug", tone === "emerald" ? "text-emerald-800" : tone === "amber" ? "text-amber-900" : tone === "rose" ? "text-rose-800" : "text-slate-500")}>{vd ? vd.title : "Mangler data"}</span>
+          <span className={clsx("figure mt-0.5 text-[17px] leading-snug", tone === "emerald" ? "text-emerald-800" : tone === "amber" ? "text-amber-900" : tone === "rose" ? "text-rose-800" : "text-slate-500")}>{vd ? vd.title : "Mangler data"}</span>
         </button>
       </section>
 
-      <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto border-b border-slate-200 bg-[#f8fafc]/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
+      <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto border-b border-slate-200 bg-page/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
         <ol className="flex min-w-max gap-1">
           {STEPS.map((s) => (
             <li key={s.id}>
               <button type="button" onClick={() => go(s.id)} aria-current={step === s.id ? "step" : undefined}
                 className={clsx("flex h-12 items-center gap-2 border-b-2 px-3 text-[14px] font-semibold transition-colors", step === s.id ? "border-blue-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
-                <span className={clsx("flex h-6 w-6 items-center justify-center rounded-md text-[12px] tabular-nums", step === s.id ? "bg-blue-600 text-white" : "bg-slate-200/70 text-slate-600")}>{s.n}</span>
+                <span className={clsx("figure text-[12px]", step === s.id ? "text-blue-600" : "text-slate-400")}>{String(s.n).padStart(2, "0")}</span>
                 {s.label}
               </button>
             </li>
@@ -211,7 +211,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
   return (
     <div className="min-w-0 border-b border-r border-slate-100 px-4 py-3 lg:border-b-0">
       <p className="text-[12px] font-medium text-slate-500">{label}</p>
-      <p className={clsx("text-[15px] font-semibold leading-snug tabular-nums", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{value}</p>
+      <p className={clsx("figure mt-0.5 text-[17px] leading-snug", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{value}</p>
       {sub && <p className="truncate text-[12px] text-slate-400">{sub}</p>}
     </div>
   );

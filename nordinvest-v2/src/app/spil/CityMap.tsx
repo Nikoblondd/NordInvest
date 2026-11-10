@@ -224,7 +224,7 @@ export function CityMap({ zip, city }: { zip: string; city: string }) {
                 />
               )}
               <span
-                className={`pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0b1b33] px-2.5 py-1 text-xs font-bold text-white shadow-card ${
+                className={`pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white shadow-card ${
                   pin.below > 80 ? "-translate-y-full" : ""
                 }`}
                 style={{

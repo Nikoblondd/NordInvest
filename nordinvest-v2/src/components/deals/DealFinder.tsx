@@ -290,7 +290,7 @@ function InvestmentCard({ d, dp, ir, saved, onSave }: { d: InvestmentDeal; dp: s
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-100">
           <PropertyImage src={d.image} alt={d.address} className="transition-transform duration-300 group-hover:scale-[1.03]" />
           <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-slate-700 shadow-sm backdrop-blur">{d.source}</span>
-          {d.subcategory && <span className="absolute right-3 top-3 rounded-full bg-slate-900/85 px-2.5 py-1 text-[12px] font-semibold text-white shadow-sm">{d.subcategory}</span>}
+          {d.subcategory && <span className="absolute right-3 top-3 rounded-full bg-black/85 px-2.5 py-1 text-[12px] font-semibold text-white shadow-sm">{d.subcategory}</span>}
         </div>
         <div className="flex flex-1 flex-col px-2.5 pb-1 pt-3.5">
           <div className="flex items-start justify-between gap-3">

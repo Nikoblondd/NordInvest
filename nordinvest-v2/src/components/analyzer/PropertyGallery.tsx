@@ -79,7 +79,7 @@ export function PropertyGallery({
                   loading="lazy"
                 />
                 {isLast && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-sm font-semibold text-white backdrop-blur-[2px]">
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-semibold text-white backdrop-blur-[2px]">
                     +{remaining} flere
                   </div>
                 )}
@@ -161,7 +161,7 @@ function MobilePager({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <div className="absolute bottom-3 left-3 rounded-full bg-slate-900/75 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <div className="absolute bottom-3 left-3 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">
             {i + 1} / {total}
           </div>
         </>
@@ -219,7 +219,7 @@ export function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label={address ? `Billeder af ${address}` : "Billeder"}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-3 sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 sm:p-6"
       onClick={(e) => {
         // Click on the backdrop (not the image or controls) closes.
         if (e.target === e.currentTarget) onClose();

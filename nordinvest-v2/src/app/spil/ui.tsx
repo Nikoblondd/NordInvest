@@ -184,7 +184,7 @@ export function Gallery({ home, nextHome }: { home: PlayHome; nextHome?: PlayHom
             >
               <ChevronRight className="h-5 w-5" />
             </button>
-            <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/75 px-2.5 py-1 text-xs font-medium tabular-nums text-white">
+            <span className="absolute bottom-3 right-3 rounded-full bg-black/75 px-2.5 py-1 text-xs font-medium tabular-nums text-white">
               {idx + 1} / {n}
             </span>
           </>
@@ -492,7 +492,7 @@ export function Toasts({ toasts }: { toasts: Toast[] }) {
         <div
           key={t.id}
           className={`toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3 shadow-card-lift ring-1 ${
-            t.tone === "level" ? "bg-[#0b1b33] text-white ring-white/10" : "bg-white text-slate-900 ring-slate-200"
+            t.tone === "level" ? "bg-ink text-white ring-white/10" : "bg-white text-slate-900 ring-slate-200"
           }`}
         >
           <span

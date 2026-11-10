@@ -78,7 +78,27 @@ const businessLine = [
   b.country,
 ].filter(Boolean).join(" · ");
 
-export function Footer() {
+const COMPACT = [
+  { href: "/om", label: "Om NordInvest" },
+  { href: "/kontakt", label: "Kontakt" },
+  { href: "/blog", label: "Viden" },
+  { href: "/juridisk/vilkaar", label: "Vilkår" },
+  { href: "/juridisk/privatlivspolitik", label: "Privatliv" },
+  { href: "/juridisk/cookies", label: "Cookies" },
+];
+
+export function Footer({ compact }: { compact?: boolean } = {}) {
+  if (compact) return (
+    <footer className="border-t border-slate-200 bg-white px-4 py-8 sm:px-8">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 text-[14px] text-slate-500 md:flex-row md:items-center md:justify-between">
+        <div><Logo size={22} /><p className="mt-3">{businessLine}</p></div>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          {COMPACT.map((l) => <li key={l.href}><Link href={l.href} className="inline-flex min-h-[40px] items-center hover:text-slate-900">{l.label}</Link></li>)}
+          <li><CookieSettingsButton className="inline-flex min-h-[40px] items-center hover:text-slate-900" /></li>
+        </ul>
+      </div>
+    </footer>
+  );
   return (
     <footer className="border-t border-slate-200 bg-white px-6 py-10 sm:py-14">
       <div className="mx-auto max-w-6xl">

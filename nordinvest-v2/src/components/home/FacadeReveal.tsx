@@ -189,7 +189,7 @@ function Label({ children }: { children: ReactNode }) {
 // Instrument Serif is a condensed face: on phones it gets neutral tracking and a
 // little more leading so it reads as calm, not squeezed.
 const H2 =
-  "font-thesis text-[2.2rem] font-normal leading-[1.08] tracking-[0.005em] text-[#0b1b33] [text-wrap:balance] sm:text-[3.1rem] sm:leading-[1.02] sm:tracking-[-0.01em]";
+  "font-thesis text-[2.2rem] font-normal leading-[1.08] tracking-[0.005em] text-ink [text-wrap:balance] sm:text-[3.1rem] sm:leading-[1.02] sm:tracking-[-0.01em]";
 
 // ── Intro ────────────────────────────────────────────────────────────────
 

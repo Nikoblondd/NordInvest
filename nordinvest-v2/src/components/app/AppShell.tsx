@@ -38,14 +38,14 @@ export function AppShell({ user, props, counts, children }: { user: ShellUser; p
   const count = (href: string) => (href === "/app" ? counts.projects : href === "/app/find" ? counts.fresh : 0);
 
   return (
-    <div className="flex min-h-[100dvh]">
+    <div className="theme-auto flex min-h-[100dvh] bg-page text-slate-900">
       {/* Rail (desktop) */}
-      <aside data-tour="nav" className="sticky top-0 hidden h-[100dvh] w-[248px] shrink-0 flex-col bg-[#0b1b33] px-3 pb-4 pt-5 text-white lg:flex">
+      <aside data-tour="nav" className="sticky top-0 hidden h-[100dvh] w-[240px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-4 pt-5 text-slate-900 lg:flex">
         <Link href="/app" className="flex items-center gap-2.5 px-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/60"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
-          <span className="text-[17px] font-semibold tracking-[-0.01em]">NordInvest</span>
+          <span style={{ background: "#fff" }} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
+          <span className="font-heading text-[17px] font-semibold tracking-[-0.02em]">NordInvest</span>
         </Link>
-        <Link href="/app/projekter/ny" data-tour="add" className="mt-6 flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 text-[14px] font-semibold shadow-btn ring-1 ring-inset ring-white/10 transition-colors hover:bg-blue-500">
+        <Link href="/app/projekter/ny" data-tour="add" className="mt-6 flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 text-[14px] font-semibold text-white transition-colors hover:bg-blue-700">
           <Plus size={16} /> Nyt projekt
         </Link>
         <nav aria-label="Hovedmenu" className="mt-5 space-y-0.5">
@@ -54,28 +54,28 @@ export function AppShell({ user, props, counts, children }: { user: ShellUser; p
             const n = count(href);
             return (
               <Link key={href} href={href} data-tour={tour} aria-current={on ? "page" : undefined}
-                className={clsx("flex h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors", on ? "bg-white/[0.12] text-white" : "text-white/65 hover:bg-white/[0.06] hover:text-white")}>
-                <Icon size={17} className={on ? "text-blue-300" : ""} />
+                className={clsx("relative flex h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors", on ? "bg-slate-100 text-slate-900 before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-blue-600" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}>
+                <Icon size={17} strokeWidth={1.75} className={on ? "text-blue-600" : "text-slate-400"} />
                 <span className="flex-1">{label}</span>
-                {n > 0 && <span className={clsx("rounded-full px-1.5 text-[12px] font-semibold tabular-nums", href === "/app/find" ? "bg-blue-500 text-white" : "bg-white/10 text-white/70")}>{n}</span>}
+                {n > 0 && <span className={clsx("rounded-full px-1.5 text-[12px] font-semibold tabular-nums", href === "/app/find" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500")}>{n}</span>}
               </Link>
             );
           })}
         </nav>
         {user.admin && (
           <div className="mt-6">
-            <p className="px-3 text-[12px] font-semibold text-white/40">Administration</p>
+            <p className="px-3 text-[12px] font-medium text-slate-400">Administration</p>
             <div className="mt-1.5 space-y-0.5">
               {ADMIN.map(({ href, label, Icon }) => (
-                <Link key={href} href={href} className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors", active(href) ? "bg-white/[0.12] text-white" : "text-white/55 hover:bg-white/[0.06] hover:text-white")}><Icon size={16} />{label}</Link>
+                <Link key={href} href={href} className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors", active(href) ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} />{label}</Link>
               ))}
             </div>
           </div>
         )}
         <div className="mt-auto space-y-0.5" data-tour="help">
-          <button type="button" onClick={startTour} className="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] text-white/65 hover:bg-white/[0.06] hover:text-white"><CircleHelp size={16} /> Vis guiden igen</button>
-          <Link href="/app/kontakt" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-white/[0.06] hover:text-white", active("/app/kontakt") ? "bg-white/[0.12] text-white" : "text-white/65")}><Mail size={16} /> Kontakt</Link>
-          <Link href="/app/konto" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-white/[0.06] hover:text-white", active("/app/konto") ? "bg-white/[0.12] text-white" : "text-white/65")}><Settings size={16} /> Konto</Link>
+          <button type="button" onClick={startTour} className="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] text-slate-500 hover:bg-slate-50 hover:text-slate-900"><CircleHelp size={16} /> Vis guiden igen</button>
+          <Link href="/app/kontakt" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-slate-50 hover:text-slate-900", active("/app/kontakt") ? "bg-slate-100 text-slate-900" : "text-slate-500")}><Mail size={16} /> Kontakt</Link>
+          <Link href="/app/konto" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-slate-50 hover:text-slate-900", active("/app/konto") ? "bg-slate-100 text-slate-900" : "text-slate-500")}><Settings size={16} /> Konto</Link>
         </div>
       </aside>
 
@@ -104,12 +104,12 @@ export function AppShell({ user, props, counts, children }: { user: ShellUser; p
 
 function TopBar({ user, props }: { user: ShellUser; props: ShellProperty[] }) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-page/90 px-4 backdrop-blur sm:px-6 lg:px-8">
       <Link href="/app" className="flex items-center lg:hidden" aria-label="Projekter">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/60"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
+        <span style={{ background: "#fff" }} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
       </Link>
       <QuickFind props={props} />
-      <Link href="/app/projekter/ny" data-tour="add" className="flex h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[14px] font-semibold text-white hover:bg-blue-500 lg:hidden"><Plus size={16} /><span className="hidden sm:inline">Nyt projekt</span></Link>
+      <Link href="/app/projekter/ny" data-tour="add" className="flex h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[14px] font-semibold text-white hover:bg-blue-700 lg:hidden"><Plus size={16} /><span className="hidden sm:inline">Nyt projekt</span></Link>
       <UserMenu user={user} />
     </header>
   );
@@ -148,7 +148,7 @@ function QuickFind({ props }: { props: ShellProperty[] }) {
   return (
     <div ref={box} data-tour="quickfind" className="relative min-w-0 flex-1 sm:max-w-[520px]">
       <label htmlFor="quickfind" className="sr-only">Indsæt et boliglink eller søg i projekterne</label>
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+      <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
         <Search size={16} className="shrink-0 text-slate-400" />
         <input id="quickfind" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
@@ -199,7 +199,7 @@ function UserMenu({ user }: { user: ShellUser }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" data-tour="help" aria-expanded={open} aria-label="Konto" onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-1.5 rounded-full pl-0.5 pr-1.5 hover:bg-slate-100">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-[13px] font-semibold text-white">{initials(user.name, user.email)}</span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-[13px] font-semibold text-white">{initials(user.name, user.email)}</span>
         <ChevronDown size={15} className="hidden text-slate-500 sm:block" />
       </button>
       {open && (

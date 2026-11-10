@@ -355,7 +355,7 @@ export function JourneyModal({ url, onClose }: { url: string; onClose: () => voi
   // Portalled to <body> so no transformed ancestor can trap the fixed overlay.
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" role="presentation">
-      <motion.button type="button" aria-label="Luk" tabIndex={-1} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="absolute inset-0 bg-slate-950/55 backdrop-blur-[3px]" />
+      <motion.button type="button" aria-label="Luk" tabIndex={-1} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="absolute inset-0 bg-black/55 backdrop-blur-[3px]" />
       <motion.div
         role="dialog"
         aria-modal="true"
