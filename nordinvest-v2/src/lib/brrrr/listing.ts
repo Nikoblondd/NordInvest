@@ -25,6 +25,24 @@ type BsCase = {
     registrations?: { amount?: number; date?: string; type?: string; area?: number; livingArea?: number }[] };
 };
 
+const PLAN_WORD = /plantegn|floor.?plan|grundplan|etageplan|grundrids/i;
+
+/**
+ * Every floor plan we can find: Boligsiden's own list, Boligsiden images whose
+ * description says plan, and the plans on the broker's page (schema.org
+ * layoutImage, "Plantegning" alt texts). The same image at another size counts once.
+ */
+function floorPlansOf(c: BsCase | null, fromPage: string[] | undefined): string[] {
+  const tagged = (c?.images ?? []).filter((img) => (img.imageSources ?? []).some((x) => PLAN_WORD.test(String((x as { alt?: string }).alt ?? ""))));
+  const all = [...(c?.floorPlanImages ?? []), ...tagged].map(largest).concat(fromPage ?? []).filter((x): x is string => !!x && /^https?:\/\//.test(x));
+  const seen = new Set<string>();
+  return all.filter((u) => {
+    // Size, colour and quality parameters do not make another image.
+    const k = u.replace(/([?&])(w|h|width|height|size|quality|q|bgcolor|dpi|jq|tp|fo|fm|format|auto|fit|crop)=[^&#]*/gi, "$1").replace(/[?&]+$/, "").replace(/\/(\d{2,4})x(\d{2,4})\//, "/");
+    return seen.has(k) ? false : (seen.add(k), true);
+  }).slice(0, 8);
+}
+
 const largest = (img?: { imageSources?: { url: string; size?: { width: number } }[] }) =>
   img?.imageSources?.slice().sort((a, b) => (b.size?.width ?? 0) - (a.size?.width ?? 0))[0]?.url ?? null;
 
@@ -122,7 +140,7 @@ export async function importListing(url: string, cookie: string | null): Promise
     // Called from our own routes after the member check, so the extractor's gate is passed with the in-process token.
     const req = new NextRequest(`http://localhost/api/extract?url=${encodeURIComponent(url)}`, { headers: { [INTERNAL_HEADER]: internalToken, ...(cookie ? { cookie } : {}) } });
     const res = await extract(req).catch(() => null);
-    return (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[] } | null;
+    return (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[]; floorPlans?: string[] } | null;
   };
   let j = await run();
   // A portal that hiccups (rate limit, cold start) gets one more try.
@@ -176,7 +194,7 @@ export async function importListing(url: string, cookie: string | null): Promise
       rawType,
       lat, lon,
       images,
-      floorPlanImages: (c?.floorPlanImages ?? []).map(largest).filter((x): x is string => !!x),
+      floorPlanImages: floorPlansOf(c, j?.floorPlans),
       monthlyExpense: c?.monthlyExpense ?? (Number(f.monthlyExpenses) || null),
       energyLabel: c?.energyLabel ?? (typeof f.energyLabel === "string" ? f.energyLabel : null),
       bfe: a?.bfeNumbers?.length === 1 ? a.bfeNumbers[0] : Number(f.bfe) || null,

@@ -113,3 +113,43 @@ export async function writeDoc<T>(path: string, data: T): Promise<boolean> {
   }).catch(() => null);
   return !!r?.ok;
 }
+
+/**
+ * A private binary file (an uploaded image) next to the JSON documents. One
+ * fixed path per thing, overwritten on each upload, so storage never grows by
+ * re-uploading. Server only.
+ */
+const blobPath = (p: string) => /^[a-z0-9-]+\/[A-Za-z0-9_-]+\.img$/.test(p);
+
+export async function writeBlob(path: string, bytes: ArrayBuffer, type: string): Promise<boolean> {
+  if (!blobPath(path)) return false;
+  if (DEV_LOCAL) return devWrite(path.replace(/\.img$/, "-img"), { type, b64: Buffer.from(bytes).toString("base64") });
+  if (!URL_() || !KEY()) return false;
+  await ensureBucket();
+  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}`, {
+    method: "POST", headers: { ...h(), "content-type": type, "x-upsert": "true", "cache-control": "no-cache" }, body: bytes,
+  }).catch(() => null);
+  return !!r?.ok;
+}
+
+export async function readBlob(path: string): Promise<{ bytes: ArrayBuffer; type: string } | null> {
+  if (!blobPath(path)) return null;
+  if (DEV_LOCAL) {
+    const d = await devRead<{ type: string; b64: string } | null>(path.replace(/\.img$/, "-img"));
+    if (!d?.b64) return null;
+    const b = Buffer.from(d.b64, "base64");
+    return { bytes: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, type: d.type };
+  }
+  if (!URL_() || !KEY()) return null;
+  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}`, { headers: h(), cache: "no-store" }).catch(() => null);
+  if (!r?.ok) return null;
+  return { bytes: await r.arrayBuffer(), type: r.headers.get("content-type") ?? "image/jpeg" };
+}
+
+export async function deleteBlob(path: string): Promise<boolean> {
+  if (!blobPath(path)) return false;
+  if (DEV_LOCAL) return devWrite(path.replace(/\.img$/, "-img"), null);
+  if (!URL_() || !KEY()) return false;
+  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: h(true), body: JSON.stringify({ prefixes: [path] }) }).catch(() => null);
+  return !!r?.ok;
+}

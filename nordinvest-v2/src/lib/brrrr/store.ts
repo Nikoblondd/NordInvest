@@ -6,12 +6,14 @@
  * overwrite each other.
  */
 import { randomUUID } from "node:crypto";
-import { deleteDoc, readDoc, writeDoc } from "@/lib/app/store";
+import { deleteBlob, deleteDoc, readDoc, writeDoc } from "@/lib/app/store";
 import type { Project, ProjectStats, ProjectSummary } from "./project";
 
 const INDEX = "projects/index";
 const path = (id: string) => `projects/${id}`;
 const validId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+/** The one floor-plan image a member uploaded to a project (overwritten on each upload). */
+export const planImagePath = (id: string) => `projects/${id}-plan.img`;
 
 export type Viewer = { id: string; name: string; member: boolean };
 
@@ -98,6 +100,7 @@ export async function deleteProject(v: Viewer, id: string): Promise<boolean> {
   if (!cur || cur.owner !== v.id) return false;
   // Remove the file for good; if storage refuses, an empty doc still hides it.
   if (!(await deleteDoc(path(id)))) await writeDoc(path(id), { deleted: true });
+  await deleteBlob(planImagePath(id));
   await upsertIndex(null, id);
   return true;
 }

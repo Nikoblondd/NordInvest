@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Combine, Loader2, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Combine, ImagePlus, Loader2, RefreshCw, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { EMPTY_PLAN, adjacent, areaCheck, fitToBbr, innerWalls, mergeRooms, overlapArea, planArea, resolveOverlaps, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
@@ -15,9 +15,37 @@ import { NumberInput } from "@/components/ui/NumberInput";
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 
+/**
+ * Shrink a picture in the browser before upload: longest side at most 1600 px,
+ * WebP (JPEG where WebP is missing), white behind transparent PNGs. A phone
+ * photo of 4 MB ends at a few hundred KB, which keeps storage small.
+ */
+async function compress(file: Blob): Promise<{ blob: Blob; aspect: number } | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    if (!im.naturalWidth || !im.naturalHeight) return null;
+    for (const [max, q] of [[1600, 0.82], [1200, 0.7]] as const) {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext("2d");
+      if (!g) return null;
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      let blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/webp", q));
+      if (!blob || blob.type !== "image/webp") blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", q));
+      if (blob && blob.size <= 1_400_000) return { blob, aspect: c.height / c.width };
+    }
+    return null;
+  } catch { return null; } finally { URL.revokeObjectURL(url); }
+}
+
 export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Derived; update: Update; aiReady: boolean; next: () => void }) {
   const before = p.plan.before ?? EMPTY_PLAN;
-  const images = p.listing.floorPlanImages;
+  const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
+  const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
+  const images = useMemo(() => [...(own ? [own] : []), ...p.listing.floorPlanImages], [own, p.listing.floorPlanImages]);
   const img = p.plan.imageUrl ?? images[0] ?? null;
   const widthM = p.plan.imageWidthM ?? 12;
   const [aspect, setAspect] = useState<number | null>(null);
@@ -31,6 +59,60 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const [ai, setAi] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [notice, setNotice] = useState<string | null>(null);
   const [mergeFirst, setMergeFirst] = useState<string | null>(null);
+  const [upload, setUpload] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const [dragging, setDragging] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // A sensible first size for a new image: a floor plan fills roughly half the picture, so area ≈ 0,55 · width² · aspect.
+  const defaultWidth = (a: number) => (d.area ? Math.min(60, Math.max(4, Math.round(Math.sqrt(d.area / (0.55 * a)) * 10) / 10)) : 12);
+
+  const takeFile = useCallback(async (file: Blob | null | undefined) => {
+    if (!file || !file.type.startsWith("image/")) { setUpload({ busy: false, error: "Det er ikke et billede. Brug JPG, PNG eller WebP (fx et skærmbillede)." }); return; }
+    setUpload({ busy: true, error: null });
+    const c = await compress(file);
+    if (!c) return setUpload({ busy: false, error: "Billedet kunne ikke læses. Prøv et skærmbillede i stedet." });
+    const r = await fetch(`/api/projekter/${p.id}/plantegning/billede`, { method: "POST", headers: { "content-type": c.blob.type }, body: c.blob }).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+    if (!j?.ok || !j.url) return setUpload({ busy: false, error: j?.error ?? "Billedet kunne ikke gemmes. Prøv igen." });
+    const url = j.url;
+    update((x) => ({ ...x, plan: { ...x.plan, imageUrl: url, imageWidthM: x.plan.before?.rooms.length ? x.plan.imageWidthM ?? defaultWidth(c.aspect) : defaultWidth(c.aspect) } }));
+    setShowImage(true);
+    setUpload({ busy: false, error: null });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, update, d.area]);
+
+  // Paste a screenshot anywhere on this step (not while typing in a field).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const file = Array.from(e.clipboardData?.items ?? []).find((i) => i.kind === "file" && i.type.startsWith("image/"))?.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      void takeFile(file);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [takeFile]);
+
+  // Projects imported before the broker's page was searched: look for the plan once.
+  const findPlans = useCallback(async () => {
+    setFinding(true);
+    const r = await fetch(`/api/projekter/${p.id}/plantegning`).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { floorPlans?: string[] } | null;
+    const found = (j?.floorPlans ?? []).filter((u) => !p.listing.floorPlanImages.includes(u));
+    if (found.length) update((x) => ({ ...x, listing: { ...x.listing, floorPlanImages: [...x.listing.floorPlanImages, ...found] }, plan: { ...x.plan, imageUrl: x.plan.imageUrl ?? found[0] } }));
+    else setNotice("Vi fandt stadig ingen plantegning i annoncen. Indsæt et billede af den, eller tegn på gitteret.");
+    setFinding(false);
+  }, [p.id, p.listing.floorPlanImages, update]);
+  useEffect(() => {
+    if (images.length || !p.listing.url) return;
+    const k = `ni_fp_${p.id}`;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* private mode: just look */ }
+    void findPlans();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id]);
 
   useEffect(() => {
     if (!img) { setAspect(null); return; }
@@ -96,16 +178,27 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             <button type="button" onClick={undo} disabled={!history.length} className={btn.ghost} aria-label="Fortryd"><Undo2 size={15} /></button>
           </div>
         }>
-          {images.length > 1 && (
-            <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
-              {images.map((u, i) => (
-                <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, imageUrl: u } }))}
-                  className={clsx("h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === img ? "border-blue-600" : "border-slate-200")} aria-label={`Plantegning ${i + 1}`}>
-                  <img src={u} alt="" className="h-full w-full object-contain" />
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="-mx-1 mb-3 flex items-stretch gap-2 overflow-x-auto px-1 pb-1">
+            {images.length > 1 && images.map((u, i) => (
+              <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, imageUrl: u } }))}
+                className={clsx("relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === img ? "border-blue-600" : "border-slate-200")} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`}>
+                <img src={u} alt="" className="h-full w-full object-contain" />
+                {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
+              </button>
+            ))}
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy}
+              className={clsx("flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50", images.length > 1 ? "h-16" : "min-h-[40px]")}>
+              {upload.busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} strokeWidth={1.8} />}
+              {own ? "Skift eget billede" : "Indsæt eget billede"}
+            </button>
+            {!images.length && p.listing.url && (
+              <button type="button" onClick={findPlans} disabled={finding} className={clsx(btn.ghost, "shrink-0 text-[13px]")}>
+                {finding ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Søg i annoncen igen
+              </button>
+            )}
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </div>
+          {upload.error && <p className="-mt-1 mb-2 text-[13px] text-rose-700">{upload.error}</p>}
 
           <div className="flex flex-wrap items-center gap-2">
             <Segmented label="Værktøj" size="sm" value={mode} onChange={(m) => { setMode(m); setMergeFirst(null); setNotice(null); }} options={[
@@ -138,7 +231,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             </div>
           )}
 
-          <div className="relative mt-3 overflow-hidden rounded-xl border border-slate-200 bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
+          <div
+            onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setDragging(true); } }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); void takeFile(e.dataTransfer.files?.[0]); }}
+            className="relative mt-3 overflow-hidden rounded-xl border border-slate-200 bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
             {img && aspect == null ? (
               <div className="flex h-64 items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>
             ) : (
@@ -146,20 +243,35 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                 image={img && showImage ? { url: img, widthM, aspect: aspect ?? 0.75, opacity: 0.6 } : img ? { url: "data:,", widthM, aspect: aspect ?? 0.75, opacity: 0 } : null}
                 bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-auto max-h-[70vh] w-full touch-none select-none" />
             )}
+            {(dragging || upload.busy) && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 ring-2 ring-inset ring-blue-500">
+                <p className="flex items-center gap-2 text-[14px] font-medium text-slate-800">{upload.busy ? <><Loader2 size={16} className="animate-spin" /> Lægger billedet ind…</> : <><ImagePlus size={16} /> Slip billedet her</>}</p>
+              </div>
+            )}
           </div>
-          {!img && <p className="mt-2 text-[13px] text-slate-500">Annoncen har ingen plantegning. Tegn rummene på gitteret: ét felt er ca. ½ m, og målestokken rettes bagefter mod BBR-arealet.</p>}
-          {before.rooms.length > 0 && <Source text={`${before.source === "ai" ? "AI-aflæsning af annoncens plantegning, rettet af jer" : "Tegnet af jer"} oven på ${img ? "annoncens plantegning" : "et tomt gitter"}. Areal kontrolleret mod ${d.areaSource}.`} />}
+          {img && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <label htmlFor="imgw" className="text-[13px] font-medium text-slate-700">Tegningens størrelse</label>
+              <input id="imgw" type="range" min={3} max={60} step={0.1} value={widthM}
+                onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: { ...x.plan, imageWidthM: v } })); }}
+                className="min-w-[140px] flex-1 accent-blue-600" />
+              <span className="w-24 text-right text-[13px] tabular-nums text-slate-600">{widthM.toFixed(1).replace(".", ",")} m bred</span>
+              <p className="w-full text-[12px] text-slate-500">Flytter kun billedet, ikke jeres rum. Sæt det, så et rum med kendt mål passer, eller tegn først og brug &quot;Ret målestokken&quot; til sidst.</p>
+            </div>
+          )}
+          {!img && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Vi fandt ingen plantegning i annoncen. Indsæt et billede af den (skærmbillede: ⌘/Ctrl+V, eller træk filen ind på gitteret), eller tegn rummene på gitteret: ét felt er ca. ½ m, og målestokken rettes bagefter mod BBR-arealet."}</p>}
+          {before.rooms.length > 0 && <Source text={`${before.source === "ai" ? "AI-aflæsning af annoncens plantegning, rettet af jer" : "Tegnet af jer"} oven på ${img ? (img === own ? "jeres eget billede" : "annoncens plantegning") : "et tomt gitter"}. Areal kontrolleret mod ${d.areaSource}.`} />}
         </Panel>
       </div>
 
       <aside className="min-w-0 space-y-4">
         <Panel title="AI-aflæsning">
-          <p className="text-[14px] text-slate-600">AI&apos;en læser rum og mål fra annoncens tegning. Resultatet er et udkast: tjek hvert rum, og ret det, der er forkert.</p>
+          <p className="text-[14px] text-slate-600">AI&apos;en læser rum og mål fra den valgte tegning (annoncens eller jeres egen). Resultatet er et udkast: tjek hvert rum, og ret det, der er forkert.</p>
           <button type="button" onClick={readAi} disabled={!aiReady || !img || ai.busy} className={clsx(btn.secondary, "mt-3 w-full")}>
             {ai.busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} strokeWidth={1.8} />} Læs plantegningen
           </button>
           {!aiReady && <p className="mt-2 text-[12px] text-slate-500">AI-nøglen (OPENAI_API_KEY) er ikke sat på serveren endnu. Indtil da tegner I rummene selv; det tager et par minutter.</p>}
-          {!img && aiReady && <p className="mt-2 text-[12px] text-slate-500">Der er ingen tegning i annoncen at læse.</p>}
+          {!img && aiReady && <p className="mt-2 text-[12px] text-slate-500">Indsæt først et billede af plantegningen.</p>}
           {ai.error && <p className="mt-2 text-[13px] text-rose-700">{ai.error}</p>}
         </Panel>
 

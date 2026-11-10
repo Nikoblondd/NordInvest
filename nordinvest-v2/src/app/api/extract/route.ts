@@ -61,6 +61,7 @@ export async function GET(req: NextRequest) {
       if (via.followUrl) {
         try {
           const followed = await extractFromMaeglerUrl(via.followUrl);
+          const plans = Array.from(new Set([...((via as { floorPlans?: string[] }).floorPlans ?? []), ...(followed.floorPlans ?? [])])).slice(0, 8);
           if (followed.ok && followed.images && followed.images.length) {
             const seen = new Set<string>();
             const merged: string[] = [];
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest) {
               if (!seen.has(u)) { seen.add(u); merged.push(u); }
               if (merged.length >= 30) break;
             }
-            return done({ ...via, images: merged });
+            return done({ ...via, images: merged, floorPlans: plans });
           }
         } catch {
           /* mægler enrichment is best-effort */
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
     // Danbolig, Nybolig) all return real HTML for us.
     if (via && via.followUrl) {
       const followed = await extractFromMaeglerUrl(via.followUrl);
-      if (followed.ok) return done(followed);
+      if (followed.ok) return done({ ...followed, floorPlans: Array.from(new Set([...((via as { floorPlans?: string[] }).floorPlans ?? []), ...(followed.floorPlans ?? [])])) });
     }
     // Last fallback: hand the parsed address back so the analyzer can still
     // prefill the address field, trigger BBR enrichment, and let the user
@@ -141,6 +142,7 @@ export async function GET(req: NextRequest) {
     .map(([k]) => k);
 
   const images = collectImages(html, url);
+  const floorPlans = collectFloorPlans(html, url);
 
   // Broker pages often leave gaps (no area, a brand name in the title, a
   // headline instead of an address). Look the same case up on Boligsiden by
@@ -169,7 +171,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "nothing_found", images });
   }
   void found;
-  return done({ ok: true, fields: f, found: foundAll, images });
+  return done({ ok: true, fields: f, found: foundAll, images, floorPlans });
 }
 
 /** Strip a brand suffix ("… | LILIENHOFF", "… - Investering") and empty parts. */
@@ -290,6 +292,7 @@ type BsResult = {
   fields?: Fields;
   found?: string[];
   images?: string[];
+  floorPlans?: string[];
   followUrl?: string; // mægler URL to fall through to if API had no rich data
   fallbackAddress?: string; // parsed address string when nothing else works
 };
@@ -421,6 +424,12 @@ async function fromBoligsiden(url: string): Promise<BsResult | null> {
   };
   pushImg(largestImageUrl(c.defaultImage));
   for (const img of c.images ?? []) pushImg(largestImageUrl(img));
+  // Floor plans: Boligsiden's own list, and photos whose (generated) alt text says it is a floor plan.
+  const floorPlans: string[] = [];
+  for (const img of c.floorPlanImages ?? []) { const u = largestImageUrl(img); if (u && !floorPlans.includes(u)) floorPlans.push(u); }
+  for (const img of c.images ?? []) {
+    if ((img.imageSources ?? []).some((x) => FLOORPLAN_WORD.test(String((x as { alt?: string }).alt ?? "")))) { const u = largestImageUrl(img); if (u && !floorPlans.includes(u)) floorPlans.push(u); }
+  }
 
   const found = Object.entries(f)
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
@@ -432,6 +441,7 @@ async function fromBoligsiden(url: string): Promise<BsResult | null> {
       fields: f,
       found,
       images: images.slice(0, 30),
+      floorPlans,
       // Pass mægler URL along so the caller can merge in more photos.
       followUrl: c.caseUrl,
     };
@@ -451,7 +461,7 @@ async function fromBoligsiden(url: string): Promise<BsResult | null> {
 // Fetch the mægler's own page (Home, EDC, Estate, Nybolig, Danbolig) and run
 // the same JSON-LD path we already use for direct portal URLs. Follows the
 // short redirects those portals emit for case IDs.
-async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; fields?: Fields; found?: string[]; images?: string[] }> {
+async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; fields?: Fields; found?: string[]; images?: string[]; floorPlans?: string[] }> {
   try {
     const res = await fetch(mUrl, {
       headers: {
@@ -476,8 +486,9 @@ async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; field
       .filter(([, v]) => v !== undefined && v !== null && v !== "")
       .map(([k]) => k);
     const images = collectImages(html, mUrl);
-    if (!f.price && !f.monthlyRent && !f.area) return { ok: false };
-    return { ok: true, fields: f, found, images };
+    const floorPlans = collectFloorPlans(html, mUrl);
+    if (!f.price && !f.monthlyRent && !f.area) return { ok: false, floorPlans };
+    return { ok: true, fields: f, found, images, floorPlans };
   } catch {
     return { ok: false };
   }
@@ -512,6 +523,7 @@ type BsCase = {
   caseUrl?: string;
   defaultImage?: BsImageObj;
   images?: BsImageObj[];
+  floorPlanImages?: BsImageObj[];
   address?: {
     roadName?: string;
     houseNumber?: string | number;
@@ -602,6 +614,48 @@ function listingPhotos(urls: string[]): string[] {
   const [top, n] = Array.from(count.entries()).sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
   const photos = n >= 4 ? kept.filter((u) => hostOf(u) === top) : kept;
   return photos.slice(0, 30);
+}
+
+/* ---------------- floor plans ---------------- */
+
+const FLOORPLAN_WORD = /plantegn|floor.?plan|grundplan|etageplan|grundrids|plan ?tegning/i;
+
+/**
+ * The floor plan drawings on a broker page. Three places, most reliable first:
+ * schema.org `accommodationFloorPlan.layoutImage` (Home, EDC and others),
+ * <img> tags whose alt/title/class says "Plantegning" (Mindworking sites such
+ * as Mæglerhuset), and image URLs that carry the word.
+ */
+function collectFloorPlans(html: string, pageUrl: string): string[] {
+  const base = (() => { try { return new URL(pageUrl).origin; } catch { return ""; } })();
+  const out: string[] = [];
+  const add = (raw: string) => {
+    let u = decode(raw.replace(/\\\//g, "/").replace(/\\u002F/gi, "/")).trim();
+    u = u.startsWith("//") ? "https:" + u : u.startsWith("/") ? base + u : u;
+    if (!/^https?:\/\//.test(u) || /\.svg(\?|$)|sprite|icon/i.test(u)) return;
+    const key = u.replace(/[?&](?:w|width|h|height|size|quality|q)=\d+/gi, "");
+    if (!out.some((x) => x.replace(/[?&](?:w|width|h|height|size|quality|q)=\d+/gi, "") === key)) out.push(u);
+  };
+  const urlsIn = (s: string) => s.match(/https?:\\?\/\\?\/[^"'\s<>\\]+(?:\\\/[^"'\s<>\\]+)*/g) ?? [];
+
+  // 1) schema.org layoutImage: a string, an ImageObject or a list of them.
+  for (const m of Array.from(html.matchAll(/"layoutImage"\s*:\s*(\[[\s\S]{0,6000}?\]|\{[\s\S]{0,2000}?\}|"[^"]+")/g))) for (const u of urlsIn(m[1])) add(u);
+
+  // 2) <img> tags labelled as a floor plan: the biggest candidate in the tag.
+  for (const m of Array.from(html.matchAll(/<img\b[^>]*>/gi))) {
+    const tag = m[0];
+    const label = [tag.match(/\balt=["']([^"']*)["']/i)?.[1], tag.match(/\btitle=["']([^"']*)["']/i)?.[1], tag.match(/\bclass=["']([^"']*)["']/i)?.[1]].filter(Boolean).join(" ");
+    if (!FLOORPLAN_WORD.test(label)) continue;
+    const cands = Array.from(tag.matchAll(/(?:src|data-src|data-lazy|size\d+|srcset)=["']([^"']+)["']/gi)).flatMap((x) => x[1].split(",").map((p) => p.trim().split(/\s+/)[0]));
+    const best = cands.sort((a, b) => (Number(b.match(/(?:width=|size)(\d+)/i)?.[1] ?? 0) - Number(a.match(/(?:width=|size)(\d+)/i)?.[1] ?? 0)))[0];
+    if (best) add(best);
+  }
+
+  // 3) Image URLs that name themselves a floor plan.
+  for (const m of Array.from(html.matchAll(/https?:\\?\/\\?\/[^"'\s<>()]+?(?:floor_?plan|floorplan|plantegning|grundplan)[^"'\s<>()]*/gi))) {
+    if (/\.(?:jpe?g|png|webp|gif)(?:\?|$)|mediaData|imageSize/i.test(m[0])) add(m[0]);
+  }
+  return out.slice(0, 8);
 }
 
 /* ---------------- listing photos (for AI condition analysis) ---------------- */

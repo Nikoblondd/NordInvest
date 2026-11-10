@@ -42,8 +42,14 @@ export function PlanCanvas({
   const drag = useRef<{ kind: "draw"; x: number; y: number } | { kind: "wall"; key: string; base: Plan; vertical: boolean } | null>(null);
 
   const box = useMemo(() => {
-    if (image) return { x: 0, y: 0, w: image.widthM, h: image.widthM * image.aspect };
     const b = bounds(plan);
+    if (image) {
+      // The image's frame, grown to take in rooms drawn outside it (e.g. after the image was scaled down).
+      const iw = image.widthM, ih = image.widthM * image.aspect;
+      if (!plan.rooms.length) return { x: 0, y: 0, w: iw, h: ih };
+      const x0 = Math.min(0, b.x), y0 = Math.min(0, b.y), x1 = Math.max(iw, b.x + b.w), y1 = Math.max(ih, b.y + b.h);
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
     const pad = Math.max(b.w, b.h) * 0.06 + 0.3;
     return { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
   }, [plan, image]);

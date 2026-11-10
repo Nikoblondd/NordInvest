@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
-import { getProject } from "@/lib/brrrr/store";
+import { getProject, planImagePath } from "@/lib/brrrr/store";
+import { readBlob } from "@/lib/app/store";
+import { importListing } from "@/lib/brrrr/listing";
 import { newId, resolveOverlaps, snapLines, ROOM_LABEL, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 
 export const runtime = "nodejs";
@@ -8,6 +10,19 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
+
+/**
+ * GET: look for the listing's floor plans again (for projects imported before
+ * the broker page was searched). Returns the URLs; the client saves them.
+ */
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  const v = await viewer();
+  if (!v) return NextResponse.json({ ok: false }, { status: 403 });
+  const p = await getProject(v, params.id);
+  if (!p?.listing.url) return NextResponse.json({ ok: false }, { status: 404 });
+  const r = await importListing(p.listing.url, req.headers.get("cookie")).catch(() => null);
+  return NextResponse.json({ ok: true, floorPlans: r?.ok ? r.listing.floorPlanImages : [] });
+}
 
 /**
  * POST { imageUrl, area }: read the listing's floor plan with a vision model.
@@ -21,8 +36,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const key = process.env.OPENAI_API_KEY;
   if (!key) return NextResponse.json({ ok: false, error: "AI-nøglen (OPENAI_API_KEY) mangler på serveren." }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as { imageUrl?: string; area?: number | null; aspect?: number | null };
-  const imageUrl = body.imageUrl && p.listing.floorPlanImages.concat(p.plan.imageUrl ?? []).includes(body.imageUrl) ? body.imageUrl : null;
-  if (!imageUrl) return NextResponse.json({ ok: false, error: "Vælg en af annoncens plantegninger." }, { status: 400 });
+  // Either the member's own uploaded image (read from storage and sent inline) or a public image on the web.
+  const own = `/api/projekter/${p.id}/plantegning/billede`;
+  let imageUrl: string | null = null;
+  if (body.imageUrl?.startsWith(own)) {
+    const b = await readBlob(planImagePath(p.id));
+    if (b) imageUrl = `data:${b.type};base64,${Buffer.from(b.bytes).toString("base64")}`;
+  } else if (body.imageUrl && /^https:\/\//.test(body.imageUrl)) imageUrl = body.imageUrl;
+  if (!imageUrl) return NextResponse.json({ ok: false, error: "Vælg en plantegning, eller indsæt et billede af den." }, { status: 400 });
 
   // The model gives every rectangle as a share of the image (0–1). We turn that into metres ourselves, from the
   // image's shape and the official area, so the drawing always sits exactly on the image and has the right size.
