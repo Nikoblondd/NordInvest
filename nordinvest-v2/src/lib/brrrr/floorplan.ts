@@ -146,7 +146,7 @@ export function splitRoom(p: Plan, roomId: string, rectIndex: number, axis: "x" 
   const room = p.rooms.find((r) => r.id === roomId);
   const r = room?.rects[rectIndex];
   if (!room || !r) return { plan: p, newRoomId: null };
-  const inside = axis === "x" ? at > r.x + 0.5 && at < r.x + r.w - 0.5 : at > r.y + 0.5 && at < r.y + r.h - 0.5;
+  const inside = axis === "x" ? at > r.x + 0.4 && at < r.x + r.w - 0.4 : at > r.y + 0.4 && at < r.y + r.h - 0.4;
   if (!inside) return { plan: p, newRoomId: null };
   const keep: Rect = axis === "x" ? { ...r, w: at - r.x } : { ...r, h: at - r.y };
   const cut: Rect = axis === "x" ? { x: at, y: r.y, w: r.x + r.w - at, h: r.h } : { x: r.x, y: at, w: r.w, h: r.y + r.h - at };
@@ -181,7 +181,7 @@ export function moveWall(p: Plan, wallKey: string, to: number): Plan {
       }),
     };
   });
-  if (rooms.some((room) => room.rects.some((r) => r.w < 0.6 || r.h < 0.6))) return p; // a room cannot get thinner than 60 cm
+  if (rooms.some((room) => room.rects.some((r) => r.w < 0.4 || r.h < 0.4))) return p; // a room cannot get thinner than 40 cm
   return { ...p, rooms };
 }
 
@@ -258,4 +258,60 @@ export function snapLines(vals: number[], tol = 0.2): (v: number) => number {
   for (const v of s) { const g = groups[groups.length - 1]; if (g && v - g[g.length - 1] <= tol) g.push(v); else groups.push([v]); }
   const means = groups.map((g) => ({ lo: g[0], hi: g[g.length - 1], m: Math.round((g.reduce((a, b) => a + b, 0) / g.length) * 100) / 100 }));
   return (v: number) => means.find((g) => v >= g.lo - 1e-9 && v <= g.hi + 1e-9)?.m ?? v;
+}
+
+/* ---------- Shapes without overlap ---------- */
+
+const MIN_PIECE = 0.3;
+
+/** The parts of r outside o (0–4 rectangles). */
+export function subtractRect(r: Rect, o: Rect): Rect[] {
+  const x1 = Math.max(r.x, o.x), y1 = Math.max(r.y, o.y), x2 = Math.min(r.x + r.w, o.x + o.w), y2 = Math.min(r.y + r.h, o.y + o.h);
+  if (x2 - x1 <= EPS || y2 - y1 <= EPS) return [r];
+  const out: Rect[] = [];
+  if (y1 - r.y > EPS) out.push({ x: r.x, y: r.y, w: r.w, h: y1 - r.y });
+  if (r.y + r.h - y2 > EPS) out.push({ x: r.x, y: y2, w: r.w, h: r.y + r.h - y2 });
+  if (x1 - r.x > EPS) out.push({ x: r.x, y: y1, w: x1 - r.x, h: y2 - y1 });
+  if (r.x + r.w - x2 > EPS) out.push({ x: x2, y: y1, w: r.x + r.w - x2, h: y2 - y1 });
+  return out;
+}
+
+/** r minus every rectangle in `others`; slivers thinner than 30 cm are dropped. */
+export function subtractAll(r: Rect, others: Rect[], min = MIN_PIECE): Rect[] {
+  let parts = [r];
+  for (const o of others) parts = parts.flatMap((q) => subtractRect(q, o));
+  return parts.filter((q) => q.w >= min && q.h >= min).map((q) => ({ x: r2(q.x), y: r2(q.y), w: r2(q.w), h: r2(q.h) }));
+}
+
+const rectOverlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** m² where two different rooms (or two parts of one room) cover the same floor. */
+export function overlapArea(p: Plan): number {
+  const all = p.rooms.flatMap((r) => r.rects);
+  let s = 0;
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) s += rectOverlap(all[i], all[j]);
+  return s;
+}
+
+/**
+ * Remove overlaps: small rooms are usually drawn most precisely, so they keep their floor
+ * and bigger rooms lose the part they share. Parts of one room never overlap each other either.
+ * A room left with nothing is dropped.
+ */
+export function resolveOverlaps(p: Plan): Plan {
+  const order = [...p.rooms].sort((a, b) => roomArea(a) - roomArea(b));
+  const taken: Rect[] = [];
+  const kept = new Map<string, Rect[]>();
+  for (const room of order) {
+    const rects: Rect[] = [];
+    for (const q of [...room.rects].sort((a, b) => rectArea(b) - rectArea(a))) {
+      const parts = subtractAll(q, [...taken, ...rects]);
+      rects.push(...parts);
+    }
+    kept.set(room.id, rects);
+    taken.push(...rects);
+  }
+  const rooms = p.rooms.map((r) => ({ ...r, rects: kept.get(r.id) ?? [] })).filter((r) => r.rects.length);
+  const ids = new Set(rooms.map((r) => r.id));
+  return { ...p, rooms, openings: p.openings.filter((o) => ids.has(o.roomId)) };
 }

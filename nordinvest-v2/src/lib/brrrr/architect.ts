@@ -11,13 +11,14 @@
  *
  * The AI review on top only chooses and explains among these. It never edits the plan.
  */
-import { planArea, roomArea, walls, ROOM_LABEL, type Plan, type Rect, type Room, type RoomKind } from "./floorplan";
+import { overlapArea as planOverlap, planArea, roomArea, walls, ROOM_LABEL, type Plan, type Rect, type Room, type RoomKind } from "./floorplan";
 import { RENT_SHARE, type PriceList, type Suggestion } from "./renovation";
 
 export type ArchFix =
   | { kind: "kind"; roomId: string; to: RoomKind; label: string }
   | { kind: "flag"; key: "movedBath" | "movedKitchen"; label: string }
-  | { kind: "work"; roomId: string; work: string; label: string };
+  | { kind: "work"; roomId: string; work: string; label: string }
+  | { kind: "overlap"; label: string };
 export type ArchIssue = { id: string; level: "fejl" | "advarsel"; roomId?: string; text: string; fix?: ArchFix };
 export type Counts = { bedrooms: number; baths: number; kitchens: number };
 
@@ -60,6 +61,8 @@ const unchanged = (before: Plan, room: Room) => before.rooms.some((b) => b.id ==
 export function checkPlan(before: Plan, after: Plan, ctx: { isFlat: boolean; movedBath: boolean; movedKitchen: boolean; work?: Record<string, string[]> }): ArchIssue[] {
   const out: ArchIssue[] = [];
   if (!after.rooms.length) return out;
+  const ov = planOverlap(after);
+  if (ov > 0.1) out.push({ id: "overlap", level: "fejl", text: `${num(ov)} m² er tegnet to gange (rum oven i hinanden). Det giver forkert areal, pris og værdi.`, fix: { kind: "overlap", label: "Ret overlap" } });
   const outer = outerWall(after);
   for (const r of after.rooms) {
     const a = roomArea(r);

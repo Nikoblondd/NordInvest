@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Loader2, MousePointer2, Ruler, Scissors, Sparkles, Square, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Combine, Loader2, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { EMPTY_PLAN, areaCheck, fitToBbr, innerWalls, planArea, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
+import { EMPTY_PLAN, adjacent, areaCheck, fitToBbr, innerWalls, mergeRooms, overlapArea, planArea, resolveOverlaps, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
@@ -28,6 +28,8 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const [showImage, setShowImage] = useState(true);
   const [history, setHistory] = useState<Plan[]>([]);
   const [ai, setAi] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [mergeFirst, setMergeFirst] = useState<string | null>(null);
 
   useEffect(() => {
     if (!img) { setAspect(null); return; }
@@ -49,6 +51,20 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   };
 
   const check = useMemo(() => areaCheck(before, d.area), [before, d.area]);
+  const overlap = useMemo(() => overlapArea(before), [before]);
+
+  // Merge: tap one room, then the one next to it. Same kind = one bigger room with the first room's name.
+  const onSelectRoom = (id: string | null) => {
+    if (mode === "merge" && id) {
+      if (!mergeFirst) { setMergeFirst(id); setSel(id); setNotice("Tryk nu på rummet ved siden af."); return; }
+      if (id === mergeFirst) return;
+      if (!adjacent(before, mergeFirst, id)) { setNotice("Rummene skal ligge op ad hinanden for at kunne slås sammen."); return; }
+      setBefore(mergeRooms(before, mergeFirst, id));
+      setSel(mergeFirst); setMergeFirst(null); setNotice(null); setMode("select");
+      return;
+    }
+    setSel(id);
+  };
   const room = before.rooms.find((r) => r.id === sel) ?? null;
   const w = wall ? innerWalls(before).find((x) => x.key === wall) ?? null : null;
   const afterStale = !!p.plan.after && p.plan.after !== p.plan.before && before.rooms.length > 0;
@@ -62,7 +78,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const readAi = async () => {
     if (!img) return;
     setAi({ busy: true, error: null });
-    const r = await fetch(`/api/projekter/${p.id}/plantegning`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ imageUrl: img, area: d.area }) }).catch(() => null);
+    const r = await fetch(`/api/projekter/${p.id}/plantegning`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ imageUrl: img, area: d.area, aspect }) }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; plan?: Plan; widthM?: number; error?: string } | null;
     if (!j?.ok || !j.plan) return setAi({ busy: false, error: j?.error ?? "Plantegningen kunne ikke læses. Tegn rummene selv." });
     setHistory((h) => [...h, before]);
@@ -91,9 +107,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Segmented label="Værktøj" size="sm" value={mode} onChange={setMode} options={[
+            <Segmented label="Værktøj" size="sm" value={mode} onChange={(m) => { setMode(m); setMergeFirst(null); setNotice(null); }} options={[
               { id: "draw", label: <><Square size={14} /> Tegn rum</> },
               { id: "select", label: <><MousePointer2 size={14} /> Vælg</> },
+              { id: "extend", label: <><SquarePlus size={14} /> Udvid rum</> },
+              { id: "merge", label: <><Combine size={14} /> Slå sammen</> },
               { id: "split", label: <><Scissors size={14} /> Del</> },
             ]} />
             {mode === "draw" && (
@@ -105,14 +123,25 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             {img && <label className="ml-auto flex items-center gap-1.5 text-[13px] text-slate-600"><input type="checkbox" checked={showImage} onChange={(e) => setShowImage(e.target.checked)} /> Vis tegningen</label>}
           </div>
           <p className="mt-2 text-[13px] text-slate-500">
-            {mode === "draw" ? "Træk en firkant for hvert rum. Kanterne griber fat i naboens væg, så rummene deler væg præcist." : mode === "select" ? "Tryk på et rum for at rette det, eller på en væg for at angive, om den er bærende. Træk i en indervæg for at flytte den." : "Tryk i et rum der, hvor det skal deles."}
+            {mode === "draw" ? "Træk en firkant for hvert rum. Kanterne griber fat i naboens væg, så rummene deler væg præcist. Tegner du hen over et rum, bruges kun det tomme gulv."
+              : mode === "select" ? "Tryk på et rum for at rette det, eller på en væg for at angive, om den er bærende. Træk i en indervæg for at flytte den."
+              : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()}: det bliver en del af rummet (fx en L-formet stue eller en karnap).` : "Tryk først på det rum, der skal udvides.")
+              : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum. Det beholder sit navn og sin type.")
+              : "Tryk i et rum der, hvor det skal deles."}
           </p>
+          {notice && <p className="mt-1 text-[13px] font-medium text-amber-800">{notice}</p>}
+          {overlap > 0.1 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
+              <span className="min-w-0 flex-1">{overlap.toFixed(1).replace(".", ",")} m² er tegnet to gange (rum oven i hinanden). Det giver forkert areal.</span>
+              <button type="button" onClick={() => setBefore(resolveOverlaps(before))} className={clsx(btn.secondary, "min-h-[34px] px-2.5 text-[13px]")}>Ret overlap</button>
+            </div>
+          )}
 
           <div className="relative mt-3 overflow-hidden rounded-xl border border-slate-200 bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
             {img && aspect == null ? (
               <div className="flex h-64 items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>
             ) : (
-              <PlanCanvas label="Plantegning før" plan={before} onChange={setBefore} mode={mode} selected={sel} onSelect={setSel} selectedWall={wall} onSelectWall={setWall}
+              <PlanCanvas label="Plantegning før" plan={before} onChange={setBefore} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setNotice}
                 image={img && showImage ? { url: img, widthM, aspect: aspect ?? 0.75, opacity: 0.6 } : img ? { url: "data:,", widthM, aspect: aspect ?? 0.75, opacity: 0 } : null}
                 bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-auto max-h-[70vh] w-full touch-none select-none" />
             )}
@@ -153,8 +182,8 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                 <div className="grid grid-cols-2 gap-2">
                   {(["w", "h"] as const).map((dim) => (
                     <div key={dim}><label htmlFor={`rd-${dim}`} className="text-[13px] font-medium text-slate-700">{dim === "w" ? "Bredde" : "Dybde"} (m)</label>
-                      <input id={`rd-${dim}`} type="number" step={0.05} min={0.6} value={Math.round(room.rects[0][dim] * 100) / 100}
-                        onChange={(e) => { const n = Math.max(0.6, Number(e.target.value) || 0.6); setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: n }] } : r)) }); }}
+                      <input id={`rd-${dim}`} type="number" step={0.05} min={0.4} value={Math.round(room.rects[0][dim] * 100) / 100}
+                        onChange={(e) => { const n = Math.max(0.4, Number(e.target.value) || 0.4); setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: n }] } : r)) }); }}
                         className={clsx(input, "mt-1 tabular-nums")} />
                     </div>
                   ))}

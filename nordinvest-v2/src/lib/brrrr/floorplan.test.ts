@@ -82,3 +82,26 @@ describe("BBR check", () => {
     expect(planArea(scalePlan(plan, k))).toBeCloseTo(92, 6);
   });
 });
+
+import { overlapArea, resolveOverlaps, subtractAll } from "./floorplan";
+describe("shapes without overlap", () => {
+  it("drawing over a room keeps only the free floor", () => {
+    const parts = subtractAll({ x: 0, y: 0, w: 6, h: 4 }, [{ x: 0, y: 0, w: 3, h: 4 }]);
+    expect(parts).toEqual([{ x: 3, y: 0, w: 3, h: 4 }]);
+  });
+  it("an L-shape around a room gives two parts and the same area", () => {
+    const parts = subtractAll({ x: 0, y: 0, w: 5, h: 5 }, [{ x: 3, y: 3, w: 2, h: 2 }]);
+    expect(parts.reduce((s, q) => s + q.w * q.h, 0)).toBeCloseTo(21);
+  });
+  it("resolveOverlaps lets the small room keep its floor", () => {
+    const p = { source: "ai" as const, openings: [], bearing: {}, rooms: [
+      { id: "s", name: "Stue", kind: "stue" as const, rects: [{ x: 0, y: 0, w: 6, h: 5 }] },
+      { id: "g", name: "Gang", kind: "gang" as const, rects: [{ x: 0, y: 4, w: 6, h: 1.1 }] },
+    ] };
+    expect(overlapArea(p)).toBeCloseTo(6);
+    const q = resolveOverlaps(p);
+    expect(overlapArea(q)).toBe(0);
+    expect(q.rooms.find((r) => r.id === "g")!.rects[0].h).toBeCloseTo(1.1);
+    expect(q.rooms.find((r) => r.id === "s")!.rects[0].h).toBeCloseTo(4);
+  });
+});

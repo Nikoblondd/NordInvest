@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, Sparkles, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, Sparkles, SquarePlus, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, roomArea, splitRoom, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
+import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, splitRoom, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 import { HOME_WORK, ROOM_WORK, UNIT_LABEL, normalizeSelection, suggest, type ConditionItem, type PriceList, type Suggestion } from "@/lib/brrrr/renovation";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
@@ -111,6 +111,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const onFix = (f: ArchFix) => {
     if (f.kind === "flag") update((x) => ({ ...x, selection: { ...x.selection, [f.key]: true } }));
     else if (f.kind === "work") setWork(f.roomId, f.work, true);
+    else if (f.kind === "overlap") setAfter(resolveOverlaps(after));
     else if (convert(f.roomId, f.to)) setSel(f.roomId);
   };
   const applied = (s: Suggestion) => {
@@ -205,6 +206,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           <div className="flex flex-wrap items-center gap-2">
             <Segmented label="Værktøj" size="sm" value={mode} onChange={(m) => { setMode(m); setMergeFirst(null); setMsg(null); }} options={[
               { id: "select", label: <><MousePointer2 size={14} /> Vælg</> },
+              { id: "extend", label: <><SquarePlus size={14} /> Udvid rum</> },
               { id: "merge", label: <><Combine size={14} /> Slå sammen</> },
               { id: "split", label: <><Scissors size={14} /> Del rum</> },
             ]} />
@@ -212,7 +214,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             <div className="ml-auto lg:hidden"><Segmented label="Vis" size="sm" value={view} onChange={setView} options={[{ id: "foer", label: "Før" }, { id: "efter", label: "Efter" }]} /></div>
           </div>
           <p className="mt-2 text-[13px] text-slate-500">
-            {mode === "select" ? "Tryk på et rum for at vælge arbejde, eller på en væg for at fjerne den. Træk i en væg for at flytte den." : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum.") : "Tryk der, hvor det nye skillerum skal stå."}
+            {mode === "select" ? "Tryk på et rum for at vælge arbejde, eller på en væg for at fjerne den. Træk i en væg for at flytte den." : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()} på tomt gulv, fx en tilbygning eller altan der lukkes ind.` : "Tryk først på det rum, der skal udvides.") : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum.") : "Tryk der, hvor det nye skillerum skal stå."}
           </p>
           {msg && <p className="mt-2 text-[13px] font-medium text-rose-700">{msg}</p>}
 
@@ -228,7 +230,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             </figure>
             <figure className={clsx("min-w-0 rounded-xl border border-blue-200 bg-white p-2", view === "foer" && "hidden lg:block")}>
               <figcaption className="px-1 pb-1 text-[12px] font-semibold text-blue-700">Efter</figcaption>
-              <PlanCanvas label="Plan efter" plan={after} onChange={setAfter} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall}
+              <PlanCanvas label="Plan efter" plan={after} onChange={setAfter} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setMsg}
                 highlight={{ changed, newWalls: diff.newWalls, dimUntouched: changed.size > 0 }} bearing={before.bearing} splitAxis={axis} className="block h-auto max-h-[60vh] w-full touch-none select-none" />
             </figure>
           </div>

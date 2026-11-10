@@ -7,9 +7,9 @@
  * (select, merge, split, move walls). All edits go through lib/brrrr/floorplan.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bounds, innerWalls, moveWall, newId, roomArea, splitRoom, walls, ROOM_LABEL, type Plan, type Rect, type RoomKind, type Wall } from "@/lib/brrrr/floorplan";
+import { bounds, innerWalls, moveWall, newId, roomArea, splitRoom, subtractAll, walls, ROOM_LABEL, type Plan, type Rect, type RoomKind, type Wall } from "@/lib/brrrr/floorplan";
 
-export type Mode = "view" | "select" | "draw" | "split" | "merge";
+export type Mode = "view" | "select" | "draw" | "extend" | "split" | "merge";
 export type Highlight = { changed?: Set<string>; removedWalls?: Wall[]; newWalls?: Wall[]; dimUntouched?: boolean };
 
 const KIND_FILL: Partial<Record<RoomKind, string>> = {
@@ -17,7 +17,7 @@ const KIND_FILL: Partial<Record<RoomKind, string>> = {
 };
 
 export function PlanCanvas({
-  plan, onChange, mode = "view", selected, onSelect, selectedWall, onSelectWall, image, highlight, bearing, splitAxis = "x", drawKind = "vaerelse", className, label,
+  plan, onChange, mode = "view", selected, onSelect, selectedWall, onSelectWall, image, highlight, bearing, splitAxis = "x", drawKind = "vaerelse", className, label, onNotice,
 }: {
   plan: Plan;
   onChange?: (p: Plan) => void;
@@ -33,6 +33,8 @@ export function PlanCanvas({
   drawKind?: RoomKind;
   className?: string;
   label: string;
+  /** Short message to the user, e.g. when a drawn shape lands entirely on other rooms. */
+  onNotice?: (msg: string | null) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
@@ -61,7 +63,8 @@ export function PlanCanvas({
   // Snap to existing room edges (so neighbouring rooms share a wall exactly), else to 5 cm.
   const snap = (v: number, axis: "x" | "y") => {
     const lines = plan.rooms.flatMap((r) => r.rects.flatMap((q) => (axis === "x" ? [q.x, q.x + q.w] : [q.y, q.y + q.h])));
-    const tol = fs * 0.7;
+    // At most 15 cm, so a narrow room (a hallway, a toilet) is not swallowed by the neighbour's line.
+    const tol = Math.min(fs * 0.5, 0.15);
     let best: number | null = null;
     for (const l of lines) if (Math.abs(l - v) < tol && (best === null || Math.abs(l - v) < Math.abs(best - v))) best = l;
     return best ?? Math.round(v * 20) / 20;
@@ -81,7 +84,7 @@ export function PlanCanvas({
     const t = e.target as Element;
     const p = toPlan(e);
     const wallKey = t.getAttribute("data-wall");
-    if (mode === "draw" && onChange) {
+    if ((mode === "draw" || (mode === "extend" && selected)) && onChange) {
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
       const x = snap(p.x, "x"), y = snap(p.y, "y");
       drag.current = { kind: "draw", x, y };
@@ -130,11 +133,33 @@ export function PlanCanvas({
       // Computed from the release point, not from state: a fast drag can release before the last move has rendered.
       const p = toPlan(e);
       const x2 = snap(p.x, "x"), y2 = snap(p.y, "y");
-      const r = { x: Math.min(d.x, x2), y: Math.min(d.y, y2), w: Math.abs(x2 - d.x), h: Math.abs(y2 - d.y) };
-      if (onChange && r.w >= 0.6 && r.h >= 0.6) {
-        const id = newId("r");
-        onChange({ ...plan, source: plan.source === "tom" ? "tegnet" : plan.source, rooms: [...plan.rooms, { id, name: ROOM_LABEL[drawKind], kind: drawKind, rects: [r] }] });
-        onSelect?.(id);
+      let r = { x: Math.min(d.x, x2), y: Math.min(d.y, y2), w: Math.abs(x2 - d.x), h: Math.abs(y2 - d.y) };
+      // Snapping can pull a small room shut; then the drawn size is used as it was.
+      if (r.w < 0.4 || r.h < 0.4) {
+        const rx = Math.round(p.x * 20) / 20, ry = Math.round(p.y * 20) / 20;
+        r = { x: Math.min(d.x, rx), y: Math.min(d.y, ry), w: Math.abs(rx - d.x), h: Math.abs(ry - d.y) };
+      }
+      // In "extend", a plain tap (no drag) picks which room to extend.
+      if (mode === "extend" && (r.w < 0.4 || r.h < 0.4)) {
+        const hit = roomAt(p.x, p.y);
+        if (hit) { onSelect?.(hit.id); onNotice?.(null); }
+        setDraft(null);
+        return;
+      }
+      if (onChange && r.w >= 0.4 && r.h >= 0.4) {
+        // Never on top of another room: only the free floor inside the drawn shape is used.
+        const target = mode === "extend" ? plan.rooms.find((x) => x.id === selected) : null;
+        const parts = subtractAll(r, plan.rooms.flatMap((x) => x.rects));
+        if (!parts.length) onNotice?.("Der er allerede rum på hele det sted. Tegn på et tomt område.");
+        else if (target) {
+          onChange({ ...plan, rooms: plan.rooms.map((x) => (x.id === target.id ? { ...x, rects: [...x.rects, ...parts] } : x)) });
+          onNotice?.(null);
+        } else {
+          const id = newId("r");
+          onChange({ ...plan, source: plan.source === "tom" ? "tegnet" : plan.source, rooms: [...plan.rooms, { id, name: ROOM_LABEL[drawKind], kind: drawKind, rects: parts }] });
+          onSelect?.(id);
+          onNotice?.(parts.length > 1 || parts[0].w * parts[0].h < r.w * r.h - 0.05 ? "Den del, der lå oven på andre rum, er skåret fra." : null);
+        }
       }
       setDraft(null);
     }
@@ -151,7 +176,7 @@ export function PlanCanvas({
 
   return (
     <svg ref={svg} role="img" aria-label={label} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-      className={className ?? "h-auto w-full touch-none select-none"} style={{ cursor: mode === "draw" ? "crosshair" : mode === "split" ? "col-resize" : mode === "view" ? "default" : "pointer" }}
+      className={className ?? "h-auto w-full touch-none select-none"} style={{ cursor: mode === "draw" || mode === "extend" ? "crosshair" : mode === "split" ? "col-resize" : mode === "view" ? "default" : "pointer" }}
       onPointerDown={mode === "view" ? undefined : onDown} onPointerMove={mode === "view" ? undefined : onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}>
       {image && <image href={image.url} x={0} y={0} width={image.widthM} height={image.widthM * image.aspect} opacity={image.opacity ?? 0.55} preserveAspectRatio="none" />}
 
@@ -163,8 +188,7 @@ export function PlanCanvas({
           <g key={r.id} data-room={r.id} opacity={dim ? 0.45 : 1}>
             {r.rects.map((q, i) => (
               <rect key={i} data-room={r.id} x={q.x} y={q.y} width={q.w} height={q.h}
-                fill={hot ? "#dbeafe" : image ? "rgba(255,255,255,0.35)" : KIND_FILL[r.kind] ?? "#f8fafc"}
-                stroke={isSel ? "#2563eb" : "none"} strokeWidth={isSel ? fs * 0.18 : 0} />
+                fill={isSel ? "rgba(37,99,235,0.18)" : hot ? "#dbeafe" : image ? "rgba(255,255,255,0.35)" : KIND_FILL[r.kind] ?? "#f8fafc"} />
             ))}
           </g>
         );
