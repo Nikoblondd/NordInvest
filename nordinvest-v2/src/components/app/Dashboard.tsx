@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, Calculator, FolderOpen, Link2, ListChecks, Radar, TrendingDown, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Calculator, FolderOpen, Link2, ListChecks, Map as MapIcon, Radar, TrendingDown, Users } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import type { ProjectSummary } from "@/lib/brrrr/project";
 
@@ -40,6 +40,7 @@ const VERDICT_TONE: Record<string, string> = {
 const TOOLS = [
   { href: "/app/find/under", label: "Under markedsværdi", text: "Boliger til salg, værdisat ud fra handler", Icon: TrendingDown },
   { href: "/app/find", label: "Søgeagenter", text: "Nye boliger, der passer til jeres kriterier", Icon: Radar },
+  { href: "/app/kort", label: "Kort over byggeri", text: "Lokalplanforslag og de matrikler, de dækker", Icon: MapIcon },
   { href: "/app/prisliste", label: "Prisliste", text: "Jeres egne priser på håndværk og materialer", Icon: ListChecks },
   { href: "/app/analyser", label: "Hurtig analyse", text: "Regn en bolig uden at oprette et projekt", Icon: Calculator },
 ];

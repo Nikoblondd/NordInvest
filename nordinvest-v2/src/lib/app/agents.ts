@@ -17,7 +17,7 @@ export type Criteria = {
   market: Market;
   /** Kommune slugs; empty means the whole country. */
   municipalities: string[];
-  /** Boligsiden type id for homes ("condo", "villa", "terraced house", "cooperative"). */
+  /** Boligsiden type id(s) for homes, comma-separated when several ("condo,villa"). */
   type: string;
   priceMin: number | null;
   priceMax: number | null;
@@ -129,12 +129,19 @@ export const EMPTY_CRITERIA: Criteria = {
   minScore: null, minYield: null, minCashflow: null, subcat: null, zips: [],
 };
 
+/** The chosen home types as labels, e.g. "Ejerlejlighed og villa". */
+export function typeLabel(type: string): string {
+  const ls = type.split(",").map((id) => TYPES.find((t) => t.id === id)?.label).filter((x): x is string => !!x);
+  if (!ls.length) return "Bolig";
+  return ls.length === 1 ? ls[0] : `${ls.slice(0, -1).join(", ")} og ${ls[ls.length - 1].toLowerCase()}`;
+}
+
 export const muniName = (slug: string) => MUNICIPALITIES.find((m) => m.slug === slug)?.name ?? slug;
 const mio = (n: number) => `${(n / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 1 })} mio.`;
 
 /** A name that says what the agent looks for, e.g. "Ejerlejlighed i Aarhus under 2,5 mio." */
 export function suggestName(c: Criteria): string {
-  const what = c.market === "investering" ? (c.subcat ?? "Erhverv") : (TYPES.find((t) => t.id === c.type)?.label ?? "Bolig");
+  const what = c.market === "investering" ? (c.subcat ?? "Erhverv") : typeLabel(c.type);
   const where = c.municipalities.length === 0 ? "hele landet" : c.municipalities.length <= 2 ? c.municipalities.map(muniName).join(" og ") : `${muniName(c.municipalities[0])} og ${c.municipalities.length - 1} andre`;
   return `${what} i ${where}${c.priceMax ? ` under ${mio(c.priceMax)}` : ""}`;
 }
@@ -142,7 +149,7 @@ export function suggestName(c: Criteria): string {
 /** The criteria as short chips for cards and mails. */
 export function criteriaChips(c: Criteria): string[] {
   const out: string[] = [];
-  out.push(c.market === "investering" ? (c.subcat ?? "Erhverv") : (TYPES.find((t) => t.id === c.type)?.label ?? "Bolig"));
+  out.push(c.market === "investering" ? (c.subcat ?? "Erhverv") : typeLabel(c.type));
   out.push(c.municipalities.length === 0 ? "Hele landet" : (c.zips ?? []).length ? townLabel(c.zips) : c.municipalities.map(muniName).join(", "));
   if (c.priceMin && c.priceMax) out.push(`${mio(c.priceMin)} til ${mio(c.priceMax)} kr.`);
   else if (c.priceMax) out.push(`Under ${mio(c.priceMax)} kr.`);
@@ -231,7 +238,10 @@ export function cleanCriteria(raw: unknown): Criteria {
   const out: Criteria = {
     market,
     municipalities: Array.isArray(r.municipalities) ? Array.from(new Set(r.municipalities.filter((s): s is string => typeof s === "string" && slugs.has(s)))).slice(0, 30) : [],
-    type: TYPES.some((t) => t.id === r.type) ? String(r.type) : "condo",
+    type: (() => {
+      const ts = Array.from(new Set(String(r.type ?? "").split(",").map((x) => x.trim()).filter((x) => TYPES.some((t) => t.id === x))));
+      return ts.length ? ts.join(",") : "condo";
+    })(),
     priceMin: n(r.priceMin, 0, 1e9),
     priceMax: n(r.priceMax, 0, 1e9),
     areaMin: n(r.areaMin, 0, 100000),

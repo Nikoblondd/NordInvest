@@ -158,8 +158,16 @@ export function AgentEditor({ open, onClose, initial, onSave, title }: {
                 <span className={label}>Boligtype</span>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {TYPES.map((t) => (
-                    <button key={t.id} type="button" onClick={() => set({ type: t.id })} aria-pressed={c.type === t.id}
-                      className={clsx("min-h-[38px] rounded-full px-3.5 text-[13px] font-semibold ring-1 transition-colors", c.type === t.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>{t.label}</button>
+                    (() => {
+                    // Several types at once; the last one cannot be switched off.
+                    const cur = c.type.split(",").filter(Boolean);
+                    const on = cur.includes(t.id);
+                    const toggle = () => { const next = on ? cur.filter((x) => x !== t.id) : [...cur, t.id]; if (next.length) set({ type: next.join(",") }); };
+                    return (
+                      <button key={t.id} type="button" onClick={toggle} aria-pressed={on}
+                        className={clsx("min-h-[38px] rounded-full px-3.5 text-[13px] font-semibold ring-1 transition-colors", on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>{t.label}</button>
+                    );
+                  })()
                   ))}
                 </div>
               </div>

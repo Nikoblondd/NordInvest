@@ -154,9 +154,11 @@ export async function GET(req: Request) {
     // Boligsiden's `municipalities` param takes ONE slug, so fetch each selected
     // kommune and merge (deduped) — this is what makes multi-select work live too.
     const areas = municipalities.length ? municipalities : [undefined];
+    // Several types ("condo,villa") from a search agent: one fetch per type, merged.
+    const kinds = (type ?? "condo").split(",").filter(Boolean);
     const batches = await Promise.all(
-      areas.map((m) => searchBoligsiden({
-        addressTypes: type ?? "condo",
+      areas.flatMap((m) => kinds.map((k) => ({ m, k }))).map(({ m, k }) => searchBoligsiden({
+        addressTypes: k,
         municipalities: m,
         zipCodes: zip,
         priceMin: f.priceMin,

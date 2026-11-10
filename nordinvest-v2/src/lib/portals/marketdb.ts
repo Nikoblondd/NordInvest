@@ -82,7 +82,11 @@ export async function readBoligDeals(opts: {
   since?: string;
 }): Promise<DealListing[] | null> {
   const q = ["market=eq.bolig", "status=neq.gone", `select=${BOLIG_COLS}`, "order=updated_at.desc,id.asc"];
-  if (opts.type) q.push(`type=eq.${encodeURIComponent(opts.type)}`);
+  if (opts.type) {
+    // Several types ("condo,villa") from a search agent: one `in` filter.
+    const ts = opts.type.split(",").map((t) => t.trim()).filter(Boolean);
+    q.push(ts.length > 1 ? `type=in.(${ts.map((t) => encodeURIComponent(`"${t}"`)).join(",")})` : `type=eq.${encodeURIComponent(ts[0] ?? opts.type)}`);
+  }
   const mf = muniFilter(opts.municipalities);
   if (mf) q.push(mf);
   if (opts.zip) q.push(`zip=eq.${encodeURIComponent(opts.zip)}`);

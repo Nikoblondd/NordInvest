@@ -26,6 +26,7 @@ const STEPS: Step[] = [
   { target: "opportunities", title: "Nyt fra søgeagenterne", text: "Agenterne gennemgår markedet hver dag. Nye boliger, der passer til jeres kriterier, lægges her." },
   { target: "nav-projekter", title: "Projekter", text: "Hver bolig er et projekt med værdi, plantegning, renovering, leje og BRRRR. Fælles projekter kan I begge se og rette." },
   { target: "nav-find", title: "Find boliger", text: "Søgeagenter og listen over boliger til salg under markedsværdi, værdisat ud fra handler." },
+  { target: "nav-kort", title: "Kort over byggeri", text: "Lokalplanforslag før vedtagelse. Vælg en plan og se præcis hvilke matrikler, den dækker, med adresse og ejertype." },
   { target: "help", title: "Hjælp og udseende", text: "Her vælger du lys eller mørk app, starter guiden igen eller skriver til os. Vi svarer typisk inden for en arbejdsdag." },
 ];
 

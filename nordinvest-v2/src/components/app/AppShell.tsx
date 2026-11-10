@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, ChevronDown, CircleHelp, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Calculator, ChevronDown, CircleHelp, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import { Tour, startTour } from "./Tour";
 
@@ -21,6 +21,7 @@ export const NAV: { href: string; label: string; short?: string; Icon: typeof Se
   { href: "/app", label: "Overblik", Icon: LayoutGrid, tour: "nav-overblik" },
   { href: "/app/projekter", label: "Projekter", Icon: FolderOpen, tour: "nav-projekter" },
   { href: "/app/find", label: "Find boliger", short: "Find", Icon: Search, tour: "nav-find" },
+  { href: "/app/kort", label: "Kort over byggeri", short: "Kort", Icon: MapIcon, tour: "nav-kort" },
   { href: "/app/prisliste", label: "Prisliste", Icon: ListChecks, tour: "nav-prisliste", phone: false },
   { href: "/app/analyser", label: "Hurtig analyse", short: "Analyse", Icon: Calculator, tour: "nav-analyser" },
 ];
@@ -94,7 +95,7 @@ export function AppShell({ user, props, counts, theme: initialTheme = "auto", ch
       </div>
 
       {/* Tab bar (phones) */}
-      <nav aria-label="Hovedmenu" data-tour="nav" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Hovedmenu" data-tour="nav" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {NAV.filter((n) => n.phone !== false).map(({ href, label, short, Icon, tour }) => {
           const on = active(href);
           return (

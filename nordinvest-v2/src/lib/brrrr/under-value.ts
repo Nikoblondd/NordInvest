@@ -10,6 +10,8 @@ import { valueFromSales, type Confidence, type HomeType } from "./valuation";
 
 export type UnderRow = {
   url: string;
+  /** The searched type this row came from. */
+  type?: HomeType;
   address: string;
   zip: string;
   price: number;
@@ -86,7 +88,7 @@ export async function scanUnderValue(zip: string, type: HomeType, opts: { maxPri
     const v = valueFromSales({ area: c.housingArea!, type: homeTypeOf(c.addressType) === "andet" ? type : homeTypeOf(c.addressType), zip, lat: c.coordinates?.lat, lon: c.coordinates?.lon, yearBuilt: c.yearBuilt, address: [street, [a.floor, a.door].filter(Boolean).join(". ")].filter(Boolean).join(", "), priorSales: prior }, s.sales, index, new Date(), centroid);
     const img = c.images?.[0]?.imageSources?.slice().sort((x, y) => (x.size?.width ?? 9999) - (y.size?.width ?? 9999)).find((x) => (x.size?.width ?? 0) >= 300)?.url ?? null;
     return {
-      url: `https://www.boligsiden.dk/adresse/${c.slugAddress ?? a.slugAddress ?? ""}`, address, zip: String(a.zipCode ?? zip), price: c.priceCash!, area: c.housingArea!,
+      url: `https://www.boligsiden.dk/adresse/${c.slugAddress ?? a.slugAddress ?? ""}`, type, address, zip: String(a.zipCode ?? zip), price: c.priceCash!, area: c.housingArea!,
       rooms: c.numberOfRooms ?? null, yearBuilt: c.yearBuilt ?? null, image: img, daysOnMarket: c.daysOnMarket ?? null,
       value: v.status === "ok" ? v.value : null, confidence: v.status === "ok" ? v.confidence : null, nUsed: v.status === "ok" ? v.nUsed : 0,
     };
