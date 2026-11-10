@@ -20,6 +20,7 @@ import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
 import { StepRent } from "./StepRent";
 import { StepBrrrr } from "./StepBrrrr";
+import { Ticker, ValueMeter } from "./Ticker";
 
 export type Update = (fn: (p: Project) => Project) => void;
 
@@ -81,10 +82,12 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const saveNow = async (proj: Project) => {
     const base = version.current;
     setStatus("saving");
-    const vd = derive(proj, prices).verdict;
+    const dd = derive(proj, prices);
+    const vd = dd.verdict;
+    const stats = { value: dd.value?.after.mid ?? null, renovation: dd.renovation, peakCash: dd.result?.peakCash ?? null, cashLeft: dd.result?.cashLeft ?? null, cashflow: dd.result?.monthly.cashflowExPrincipal ?? null, equityCreated: dd.result?.equityCreated ?? null };
     const r = await fetch(`/api/projekter/${proj.id}`, {
       method: "PUT", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ project: proj, baseVersion: base, verdict: vd ? `${vd.kind}:${vd.title}` : null }),
+      body: JSON.stringify({ project: proj, baseVersion: base, verdict: vd ? `${vd.kind}:${vd.title}` : null, stats }),
     }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; project?: Project; current?: Project | null } | null;
     if (r?.status === 409 && j?.current) { setConflict(j.current); setStatus("error"); return; }
@@ -172,9 +175,9 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       <section aria-label="Overblik" className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Udbudspris" value={kr(p.listing.price)} />
         <Stat label="Værdi som den står" value={d.value ? range(d.value.asIs.low, d.value.asIs.high) : "Mangler"} />
-        <Stat label="Renovering" value={kr(d.renovation)} sub={d.lines.length ? `+ ${p.assumptions.contingencyPct} % uforudset` : "Intet valgt endnu"} />
+        <Stat label="Renovering" value={<Ticker value={d.renovation} />} sub={d.lines.length ? `+ ${p.assumptions.contingencyPct} % uforudset` : "Intet valgt endnu"} />
         <Stat label="Værdi efter" value={d.value ? range(d.value.after.low, d.value.after.high) : "Mangler"} />
-        <Stat label="Cash flow" value={d.result ? krMd(d.result.monthly.cashflowExPrincipal) : "–"} sub="Før afdrag" tone={d.result ? (d.result.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg") : undefined} />
+        <Stat label="Cash flow" value={d.result ? <Ticker value={d.result.monthly.cashflowExPrincipal} format={krMd} /> : "–"} sub="Før afdrag" tone={d.result ? (d.result.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg") : undefined} />
         <button type="button" onClick={() => go("brrrr")} className={clsx("flex flex-col justify-center border-b border-slate-100 px-4 py-3 text-left lg:border-b-0 lg:border-l lg:border-slate-200",
           tone === "emerald" ? "bg-emerald-50" : tone === "amber" ? "bg-amber-50" : tone === "rose" ? "bg-rose-50" : "bg-slate-50")}>
           <span className="text-[12px] font-medium text-slate-500">Konklusion</span>
@@ -197,6 +200,12 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       </nav>
 
       <div className="mt-5">
+        {(step === "plan" || step === "renovering") && d.value && (
+          <div className="mb-4 lg:fixed lg:bottom-6 lg:right-6 lg:z-30 lg:mb-0 lg:w-[300px]">
+            <ValueMeter label={step === "plan" ? "Boligens værdi med denne plantegning" : "Værdi efter jeres plan"} value={d.value.after.mid} base={d.value.asIs.mid} baseLabel="som den står"
+              note={step === "renovering" && d.renovation ? `renovering ${Math.round(d.renovation / 1000).toLocaleString("da-DK")} t.kr.` : undefined} />
+          </div>
+        )}
         {step === "vaerdi" && <StepValue p={p} d={d} update={update} refresh={refresh} refreshing={refreshing} next={() => go("plan")} />}
         {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
@@ -207,7 +216,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   );
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "pos" | "neg" }) {
+function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: "pos" | "neg" }) {
   return (
     <div className="min-w-0 border-b border-r border-slate-100 px-4 py-3 lg:border-b-0">
       <p className="text-[12px] font-medium text-slate-500">{label}</p>

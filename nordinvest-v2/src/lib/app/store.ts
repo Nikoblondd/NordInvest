@@ -93,6 +93,17 @@ export async function readDoc<T>(path: string): Promise<T | null> {
   return r?.ok ? ((await r.json().catch(() => null)) as T | null) : null;
 }
 
+/** Remove a document for good (frees the storage). False when it could not be removed. */
+export async function deleteDoc(path: string): Promise<boolean> {
+  if (!/^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path)) return false;
+  if (DEV_LOCAL) return devWrite(path, null);
+  if (!URL_() || !KEY()) return false;
+  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}`, {
+    method: "DELETE", headers: h(true), body: JSON.stringify({ prefixes: [`${path}.json`] }),
+  }).catch(() => null);
+  return !!r?.ok;
+}
+
 export async function writeDoc<T>(path: string, data: T): Promise<boolean> {
   if (DEV_LOCAL) return /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) ? devWrite(path, data) : false;
   if (!/^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) || !URL_() || !KEY()) return false;

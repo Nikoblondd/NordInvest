@@ -15,6 +15,7 @@ import { ArchitectCheck, MarketPanel } from "./Architect";
 import { ideas, type ArchFix } from "@/lib/brrrr/architect";
 import { Missing, Panel, Source } from "./parts";
 import { approx, kr, m2, range } from "./fmt";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 const HOME_LABEL: Record<(typeof HOME_WORK)[number], string> = { vinduer: "Nye vinduer (antal)", el: "Ny el i hele boligen", vvs: "Nye rør og radiatorer", isolering: "Efterisolering af loft" };
@@ -299,7 +300,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               {HOME_WORK.map((k) => k === "vinduer" ? (
                 <label key={k} className="flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-[14px] text-slate-700">
                   {HOME_LABEL[k]}
-                  <input type="number" min={0} max={60} value={p.selection.home.vinduer ?? 0} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, vinduer: Math.max(0, Number(e.target.value) || 0) } } }))} className="h-8 w-16 rounded-md border border-slate-300 px-2 tabular-nums" />
+                  <NumberInput aria-label="Antal vinduer" value={p.selection.home.vinduer ?? 0} onValueChange={(v) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, vinduer: Math.min(60, Math.max(0, v ?? 0)) } } }))} className="h-8 w-16 rounded-md border border-slate-300 px-2 tabular-nums" />
                 </label>
               ) : (
                 <label key={k} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", p.selection.home[k] ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700")}>
@@ -411,7 +412,7 @@ function ConditionReport({ p, update }: { p: Project; update: Update }) {
                   <span className={clsx("rounded px-1.5 py-px text-[11px] font-bold", i.grade === "K3" ? "bg-rose-100 text-rose-800" : i.grade === "K2" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600")}>{i.grade}</span>
                   <input value={i.text} onChange={(e) => setItem(i.id, { text: e.target.value })} placeholder="Beskrivelse" className="h-9 min-w-0 flex-1 rounded-md border border-transparent px-2 text-[13px] hover:border-slate-200 focus:border-blue-500 focus:outline-none" />
                   <label className="flex items-center gap-1 text-[12px] text-slate-500">
-                    <input type="number" min={0} step={1000} value={i.cost || ""} placeholder="Pris" onChange={(e) => setItem(i.id, { cost: Math.max(0, Number(e.target.value) || 0) })} className={clsx("h-9 w-28 rounded-md border px-2 text-right text-[13px] tabular-nums", serious && i.included && !i.cost ? "border-amber-400 bg-amber-50" : "border-slate-300")} /> kr
+                    <NumberInput aria-label="Pris" value={i.cost || ""} placeholder="Pris" onValueChange={(v) => setItem(i.id, { cost: Math.max(0, v ?? 0) })} className={clsx("h-9 w-28 rounded-md border px-2 text-right text-[13px] tabular-nums", serious && i.included && !i.cost ? "border-amber-400 bg-amber-50" : "border-slate-300")} /> kr
                   </label>
                   {confirm === i.id && (
                     <div className="w-full rounded-lg bg-amber-50 p-3 text-[13px] text-amber-950">

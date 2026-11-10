@@ -11,6 +11,7 @@ import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { Missing, Panel, Source } from "./parts";
 import { m2 } from "./fmt";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 
@@ -182,8 +183,8 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                 <div className="grid grid-cols-2 gap-2">
                   {(["w", "h"] as const).map((dim) => (
                     <div key={dim}><label htmlFor={`rd-${dim}`} className="text-[13px] font-medium text-slate-700">{dim === "w" ? "Bredde" : "Dybde"} (m)</label>
-                      <input id={`rd-${dim}`} type="number" step={0.05} min={0.4} value={Math.round(room.rects[0][dim] * 100) / 100}
-                        onChange={(e) => { const n = Math.max(0.4, Number(e.target.value) || 0.4); setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: n }] } : r)) }); }}
+                      <NumberInput id={`rd-${dim}`} decimals={2} group={false} value={Math.round(room.rects[0][dim] * 100) / 100}
+                        onValueChange={(v) => { if (v == null || v < 0.4) return; const n = v; setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: n }] } : r)) }); }}
                         className={clsx(input, "mt-1 tabular-nums")} />
                     </div>
                   ))}

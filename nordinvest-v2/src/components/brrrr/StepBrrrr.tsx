@@ -9,6 +9,7 @@ import type { Line } from "@/lib/brrrr/finance";
 import type { Update } from "./ProjectApp";
 import { Missing, NumField, Panel, Source } from "./parts";
 import { kr, krMd, pct, signed } from "./fmt";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Update }) {
   const a = p.assumptions;
@@ -143,7 +144,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
                 <li key={idx} className="rounded-lg border border-slate-200 p-2">
                   <div className="flex items-center gap-2">
                     <input aria-label="Udgift" value={c.label} onChange={(e) => set("costs", a.costs.map((x, j) => (j === idx ? { ...x, label: e.target.value } : x)))} className="h-9 min-w-0 flex-1 rounded-md border border-transparent px-1.5 text-[13px] hover:border-slate-200 focus:border-blue-500 focus:outline-none" />
-                    <input aria-label="Beløb pr. måned" type="number" min={0} value={c.amount} onChange={(e) => set("costs", a.costs.map((x, j) => (j === idx ? { ...x, amount: Math.max(0, Number(e.target.value) || 0), source: x.source.startsWith("Jeres") ? x.source : "Jeres tal" } : x)))} className="h-9 w-24 rounded-md border border-slate-300 px-2 text-right text-[13px] tabular-nums" />
+                    <NumberInput aria-label="Beløb pr. måned" value={c.amount} onValueChange={(v) => set("costs", a.costs.map((x, j) => (j === idx ? { ...x, amount: Math.max(0, v ?? 0), source: x.source.startsWith("Jeres") ? x.source : "Jeres tal" } : x)))} className="h-9 w-24 rounded-md border border-slate-300 px-2 text-right text-[13px] tabular-nums" />
                     <button type="button" aria-label="Fjern" onClick={() => set("costs", a.costs.filter((_, j) => j !== idx))} className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={14} /></button>
                   </div>
                   <p className="px-1.5 text-[11px] text-slate-400">{c.source}</p>

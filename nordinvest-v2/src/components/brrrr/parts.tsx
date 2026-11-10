@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Database } from "lucide-react";
 import { clsx } from "@/lib/clsx";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /* Small shared parts for the project steps. */
 
@@ -33,8 +34,8 @@ export function NumField({ label, value, onChange, suffix, step = 1, min = 0, hi
     <div className="min-w-0">
       <label htmlFor={id} className="text-[13px] font-medium text-slate-700">{label}</label>
       <div className="mt-1 flex h-11 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
-        <input id={id} type="number" inputMode="decimal" step={step} min={min} value={Number.isFinite(value) ? value : 0}
-          onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+        <NumberInput id={id} decimals={step < 1 ? Math.max(1, (String(step).split(".")[1] ?? "").length) : Number.isInteger(value) ? 0 : 2} value={Number.isFinite(value) ? value : 0}
+          onValueChange={(n) => onChange(n == null ? 0 : Math.max(min, n))}
           className="h-full min-w-0 flex-1 rounded-lg bg-transparent px-3 text-[15px] tabular-nums text-slate-900 outline-none" />
         {suffix && <span className="shrink-0 pr-3 text-[13px] text-slate-500">{suffix}</span>}
       </div>

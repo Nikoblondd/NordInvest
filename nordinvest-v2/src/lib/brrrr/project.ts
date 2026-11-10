@@ -114,6 +114,20 @@ export type ArchReview = {
 
 export type ProjectSummary = Pick<Project, "id" | "owner" | "ownerName" | "shared" | "title" | "updatedAt" | "updatedBy"> & {
   address: string; price: number | null; image: string | null; verdict: string | null;
+  /** Key figures from the last save, for the list page. Missing on projects not saved since Nov 2026. */
+  stats?: ProjectStats | null;
+};
+
+export type ProjectStats = {
+  /** Value after the plan, middle of the range. */
+  value: number | null;
+  renovation: number;
+  /** Own money needed at the peak (purchase + renovation, before refinance). */
+  peakCash: number | null;
+  /** Own money left in the home after the refinance. */
+  cashLeft: number | null;
+  cashflow: number | null;
+  equityCreated: number | null;
 };
 
 export const DEFAULT_ASSUMPTIONS: Assumptions = {

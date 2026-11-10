@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { clsx } from "@/lib/clsx";
 import { DEFAULT_PRICES, UNIT_LABEL, type PriceItem } from "@/lib/brrrr/renovation";
 import { date } from "./fmt";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 const GROUP: Record<PriceItem["group"], string> = { rum: "Pr. rum", bolig: "Hele boligen", planløsning: "Vægge og planløsning", tillæg: "Tillæg" };
 
@@ -45,8 +46,8 @@ export function PriceListEditor({ initial, updatedBy, updatedAt }: { initial: Re
                       <p className="text-[12px] text-slate-500">{own ? `Jeres pris · standard ${it.price.toLocaleString("da-DK")} ${UNIT_LABEL[it.unit]}` : "NordInvest-skøn 2026"}{it.note ? ` · ${it.note}` : ""}</p>
                     </div>
                     <div className={clsx("flex h-10 items-center rounded-lg border bg-white focus-within:ring-2 focus-within:ring-blue-100", own ? "border-blue-400" : "border-slate-300")}>
-                      <input aria-label={`Pris for ${it.label}`} type="number" min={0} step={it.unit === "fast" || it.unit === "stk" ? 500 : 10} value={o[it.key] ?? it.price}
-                        onChange={(e) => { const n = Number(e.target.value); setO((x) => (Number.isFinite(n) && n !== it.price ? { ...x, [it.key]: n } : Object.fromEntries(Object.entries(x).filter(([k]) => k !== it.key)))); }}
+                      <NumberInput aria-label={`Pris for ${it.label}`} value={o[it.key] ?? it.price}
+                        onValueChange={(v) => { const n = v ?? it.price; setO((x) => (Number.isFinite(n) && n !== it.price ? { ...x, [it.key]: n } : Object.fromEntries(Object.entries(x).filter(([k]) => k !== it.key)))); }}
                         className="h-full w-28 rounded-lg bg-transparent px-3 text-right text-[15px] tabular-nums outline-none" />
                       <span className="pr-3 text-[12px] text-slate-500">{UNIT_LABEL[it.unit]}</span>
                     </div>

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
-import { deleteProject, getProject, saveProject } from "@/lib/brrrr/store";
+import { deleteProject, getProject, saveProject, cleanStats } from "@/lib/brrrr/store";
 import { enrich } from "@/lib/brrrr/compute";
 import type { Project } from "@/lib/brrrr/project";
 
@@ -18,9 +18,9 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
-  const body = (await req.json().catch(() => null)) as { project?: Project; baseVersion?: number; verdict?: string | null } | null;
+  const body = (await req.json().catch(() => null)) as { project?: Project; baseVersion?: number; verdict?: string | null; stats?: unknown } | null;
   if (!body?.project || body.project.id !== params.id || typeof body.baseVersion !== "number") return NextResponse.json({ ok: false }, { status: 400 });
-  const r = await saveProject(v, body.project, body.baseVersion, body.verdict ?? null);
+  const r = await saveProject(v, body.project, body.baseVersion, body.verdict ?? null, cleanStats(body.stats));
   if (!r.ok) return NextResponse.json({ ok: false, current: r.current ?? null }, { status: r.status });
   return NextResponse.json({ ok: true, project: r.project });
 }

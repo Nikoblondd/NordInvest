@@ -12,6 +12,8 @@ import type { Update } from "./ProjectApp";
 import { Panel, Source } from "./parts";
 import { kr, m2 } from "./fmt";
 
+const grouped = (s: string) => s.replace(/\D/g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
 const WEEK = 7 * 24 * 3600 * 1000;
 
 /**
@@ -128,15 +130,15 @@ export function MarketPanel({ p, d, update }: { p: Project; d: Derived; update: 
   const { loading, err } = useMarket(p, update);
   const m = p.market;
   const own = p.assumptions.renovatedPpm ?? null;
-  const [draft, setDraft] = useState<string>(own ? String(own) : "");
-  useEffect(() => { setDraft(own ? String(own) : ""); }, [own]);
+  const [draft, setDraft] = useState<string>(own ? grouped(String(own)) : "");
+  useEffect(() => { setDraft(own ? grouped(String(own)) : ""); }, [own]);
   const fromListings = d.ppmAt && m?.premium ? Math.round(d.ppmAt(0.5) * m.premium) : null;
   const commit = () => {
     const n = Math.round(Number(draft.replace(/\./g, "").replace(",", ".")));
     // Only a plausible Danish kr/m²; anything else is ignored so one typo cannot break the numbers.
     const ok = Number.isFinite(n) && n >= 5_000 && n <= 150_000;
     update((x) => ({ ...x, assumptions: { ...x.assumptions, renovatedPpm: draft.trim() === "" ? null : ok ? n : x.assumptions.renovatedPpm ?? null } }));
-    if (draft.trim() !== "" && !ok) setDraft(own ? String(own) : "");
+    if (draft.trim() !== "" && !ok) setDraft(own ? grouped(String(own)) : "");
   };
 
   return (
@@ -170,7 +172,7 @@ export function MarketPanel({ p, d, update }: { p: Project; d: Derived; update: 
             </div>
             <div className="flex items-center gap-2">
               <div className="flex h-11 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
-                <input id="renppm" inputMode="numeric" value={draft} placeholder={fromListings ? fromListings.toLocaleString("da-DK") : "fx 32000"} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+                <input id="renppm" inputMode="numeric" value={draft} placeholder={fromListings ? fromListings.toLocaleString("da-DK") : "fx 32000"} onChange={(e) => setDraft(grouped(e.target.value))} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
                   className="h-full w-28 rounded-lg bg-transparent px-3 text-right text-[15px] tabular-nums text-slate-900 outline-none" />
                 <span className="pr-3 text-[13px] text-slate-500">kr/m²</span>
               </div>

@@ -57,7 +57,7 @@ export function UnderValue() {
             </div>
           </fieldset>
           <label className="text-[13px] font-medium text-slate-600">Maks. pris (valgfri)
-            <input value={max} onChange={(e) => setMax(e.target.value)} inputMode="numeric" placeholder="3.000.000" className={clsx(input, "mt-1 block w-36")} />
+            <input value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, "."))} inputMode="numeric" placeholder="3.000.000" className={clsx(input, "mt-1 block w-36")} />
           </label>
           <button type="submit" disabled={busy} className={clsx(btn.primary, "whitespace-nowrap")}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />} {busy ? "Regner…" : "Find"}</button>
         </form>

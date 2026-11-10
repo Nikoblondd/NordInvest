@@ -9,6 +9,7 @@ import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { Missing, Panel, Source } from "./parts";
 import { kr, krMd } from "./fmt";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 const REGIME_TONE: Record<string, string> = {
   fri: "bg-emerald-50 text-emerald-900 ring-emerald-200",
@@ -63,8 +64,8 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
           )}
           <div className="mt-3 grid gap-2 sm:grid-cols-[1.4fr_0.6fr_0.8fr_1.2fr_auto]">
             <input aria-label="Beskrivelse" placeholder="Fx 2 vær., Nørrebrogade" value={o.label} onChange={(e) => setO({ ...o, label: e.target.value })} className={input} />
-            <input aria-label="Areal" type="number" placeholder="m²" value={o.area} onChange={(e) => setO({ ...o, area: e.target.value })} className={input} />
-            <input aria-label="Husleje pr. måned" type="number" placeholder="kr/md." value={o.rent} onChange={(e) => setO({ ...o, rent: e.target.value })} className={input} />
+            <NumberInput aria-label="Areal" placeholder="m²" value={o.area} onValueChange={(v) => setO({ ...o, area: v == null ? "" : String(v) })} className={input} />
+            <NumberInput aria-label="Husleje pr. måned" placeholder="kr/md." value={o.rent} onValueChange={(v) => setO({ ...o, rent: v == null ? "" : String(v) })} className={input} />
             <input aria-label="Link" placeholder="Link (valgfrit)" value={o.url} onChange={(e) => setO({ ...o, url: e.target.value })} className={input} />
             <button type="button" onClick={addObs} className={btn.secondary}><Plus size={15} /> Tilføj</button>
           </div>
@@ -87,7 +88,7 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
             <p className="text-[12px] text-slate-500">{r.usedSource}</p>
             <label htmlFor="ro" className="mt-3 block text-[13px] font-medium text-slate-700">Egen leje (valgfrit)</label>
             <div className="mt-1 flex gap-2">
-              <input id="ro" type="number" min={0} step={100} value={p.assumptions.rentOverride ?? ""} placeholder="kr/md." onChange={(e) => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: e.target.value ? Math.max(0, Number(e.target.value)) : null } }))} className={input} />
+              <NumberInput id="ro" value={p.assumptions.rentOverride ?? ""} placeholder="kr/md." onValueChange={(v) => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: v != null ? Math.max(0, v) : null } }))} className={input} />
               {p.assumptions.rentOverride != null && <button type="button" className={btn.ghost} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: null } }))}>Nulstil</button>}
             </div>
             {p.assumptions.rentOverride != null && !r.ruling.marketAllowed && r.after && p.assumptions.rentOverride > r.after.high && (
