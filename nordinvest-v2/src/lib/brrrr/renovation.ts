@@ -296,7 +296,7 @@ export function suggest(args: {
   for (const k of kitchens) {
     const c = prices.koekken.price;
     const v = val(UPLIFT_SHARE.koekken);
-    out.push({ id: `koekken-${k.id}`, title: `Nyt køkken i ${k.name.toLowerCase()}`, why: "Køkkenet er det rum, der flytter prisen mest ved salg og leje.", cost: { low: c * 0.75, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.koekken * 100, flags: [], verdict: judge(c, v), apply: { kind: "work", roomId: k.id, work: "koekken" } });
+    out.push({ id: `koekken-${k.id}`, title: k.name === ROOM_LABEL.koekken ? "Nyt køkken" : `Nyt køkken i ${k.name.toLowerCase()}`, why: "Køkkenet er det rum, der flytter prisen mest ved salg og leje.", cost: { low: c * 0.75, mid: c, high: c * 1.3 }, value: v, rentPct: RENT_SHARE.koekken * 100, flags: [], verdict: judge(c, v), apply: { kind: "work", roomId: k.id, work: "koekken" } });
   }
   for (const b of plan.rooms.filter((r) => r.kind === "bad")) {
     const c = prices.bad.price * roomArea(b);

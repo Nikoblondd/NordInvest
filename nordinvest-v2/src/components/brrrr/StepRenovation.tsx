@@ -2,18 +2,19 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, Sparkles, SquarePlus, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, splitRoom, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
-import { HOME_WORK, ROOM_WORK, UNIT_LABEL, normalizeSelection, suggest, type ConditionItem, type PriceList, type Suggestion } from "@/lib/brrrr/renovation";
+import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
+import { HOME_WORK, ROOM_WORK, UNIT_LABEL, normalizeSelection, type ConditionItem, type PriceList } from "@/lib/brrrr/renovation";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { ArchitectCheck, MarketPanel } from "./Architect";
-import { ideas, type ArchFix } from "@/lib/brrrr/architect";
-import { Missing, Panel, Source } from "./parts";
+import type { ArchFix } from "@/lib/brrrr/architect";
+import { Missing, Section, Source } from "./parts";
+import { ArchitectProposal } from "./Proposal";
 import { approx, kr, m2, range } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -36,21 +37,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
   const diff = useMemo(() => diffPlans(before, after), [before, after]);
   const changed = useMemo(() => new Set([...diff.changedRooms, ...diff.newRooms]), [diff]);
-  const isFlat = p.listing.type === "lejlighed";
-  const [picks, setPicks] = useState<string[]>([]);
-  const aiPicks = useCallback((ids: string[]) => setPicks((cur) => (cur.join() === ids.join() ? cur : ids)), []);
+  const aiPicks = useCallback(() => {}, []);
   const [showImage, setShowImage] = useState(true);
-  const asIsMid = d.value?.asIs.mid ?? null;
-  const suggestions = useMemo(() => {
-    if (!hasPlan || !d.ppmAt) return [];
-    const all = [
-      ...ideas(before, before, { prices, value: asIsMid, isFlat }),
-      ...suggest({ plan: before, prices, ppmAt: d.ppmAt, condition: p.condition, yearBuilt: p.bbr?.yearBuilt ?? p.listing.yearBuilt, floors: p.bbr?.floors, isFlat, energyLabel: p.listing.energyLabel, rooms: p.listing.rooms, anchorPpm: d.anchor.ppm }),
-    ];
-    // The architect's picks first, then the best net effect.
-    return all.sort((a, b) => (picks.includes(b.id) ? 1 : 0) - (picks.includes(a.id) ? 1 : 0) || (b.value.mid - b.cost.mid) - (a.value.mid - a.cost.mid));
-  }, [hasPlan, before, prices, d.ppmAt, d.anchor.ppm, asIsMid, p.condition, p.bbr, p.listing, isFlat, picks]);
-
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
     update((x) => ({ ...x, plan: { ...x.plan, after: next } }));
@@ -115,38 +103,6 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
     else if (f.kind === "overlap") setAfter(resolveOverlaps(after));
     else if (convert(f.roomId, f.to)) setSel(f.roomId);
   };
-  const applied = (s: Suggestion) => {
-    const a = s.apply;
-    if (a.kind === "convert") return after.rooms.find((r) => r.id === a.roomId)?.kind === a.to;
-    if (a.kind === "merge") return !after.rooms.some((r) => r.id === a.b);
-    if (a.kind === "work") { const host = Object.keys(normalizeSelection({ ...p.selection, rooms: { [a.roomId]: [a.work] } }, before, after).rooms)[0]; return !!host && (d.selection.rooms[host] ?? []).includes(a.work); }
-    if (a.kind === "home") return (HOME_WORK as readonly string[]).includes(a.work) ? !!p.selection.home[a.work as (typeof HOME_WORK)[number]] : after.rooms.length > 0 && after.rooms.every((r) => (d.selection.rooms[r.id] ?? []).includes(a.work));
-    return after.rooms.length > before.rooms.length;
-  };
-  const apply = (s: Suggestion) => {
-    const a = s.apply;
-    if (a.kind === "convert") {
-      if (!convert(a.roomId, a.to)) return;
-      a.work.forEach((w) => setWork(a.roomId, w, true));
-      if (a.moved) update((x) => ({ ...x, selection: { ...x.selection, [a.moved!]: true } }));
-      setSel(a.roomId);
-      return;
-    }
-    if (a.kind === "merge") return doMerge(a.a, a.b);
-    if (a.kind === "work") return setWork(a.roomId, a.work, true);
-    if (a.kind === "home") {
-      if ((HOME_WORK as readonly string[]).includes(a.work)) return update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, [a.work]: a.qty } } }));
-      return update((x) => ({ ...x, selection: { ...x.selection, rooms: Object.fromEntries(after.rooms.map((r) => [r.id, Array.from(new Set([...(x.selection.rooms[r.id] ?? []), a.work]))])) } }));
-    }
-    const room = after.rooms.find((r) => r.id === a.roomId);
-    if (!room) return;
-    const ri = room.rects.reduce((bi, q, i, arr) => (q.w * q.h > arr[bi].w * arr[bi].h ? i : bi), 0);
-    const q = room.rects[ri];
-    const ax = q.w >= q.h ? "x" : "y";
-    const res = splitRoom(after, room.id, ri, ax, ax === "x" ? q.x + q.w / 2 : q.y + q.h / 2, "vaerelse");
-    if (res.newRoomId) { setAfter(res.plan); setSel(res.newRoomId); }
-  };
-
   const room = after.rooms.find((r) => r.id === sel) ?? null;
   const w = wall ? innerWalls(after).find((x) => x.key === wall) ?? null : null;
   const contingency = d.renovation * (p.assumptions.contingencyPct / 100);
@@ -158,47 +114,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
       {!hasPlan && <Missing text="Tegn plantegningen i trin 2 først. Uden den kan vægge og rum ikke ændres, og forslagene kan ikke regnes pr. rum." />}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
 
-      {suggestions.length > 0 && (
-        <Panel title="Forslag" action={<span className="text-[12px] text-slate-500">Regnet ud fra jeres plan, BBR og handlerne</span>}>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {suggestions.map((s) => {
-              const done = applied(s);
-              const bad = s.verdict === "dårlig";
-              return (
-                <li key={s.id} className={clsx("flex flex-col rounded-xl border p-4", bad ? "border-rose-200 bg-rose-50/40" : picks.includes(s.id) ? "border-blue-300 bg-white ring-1 ring-blue-200" : "border-slate-200 bg-white")}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      {picks.includes(s.id) && <p className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-blue-700"><Sparkles size={12} /> Arkitekten anbefaler</p>}
-                      <p className="text-[15px] font-semibold leading-snug text-slate-900">{s.title}</p>
-                    </div>
-                    <span className={clsx("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset",
-                      s.verdict === "god" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : s.verdict === "tvivlsom" ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-rose-50 text-rose-800 ring-rose-200")}>
-                      {s.verdict === "god" ? <ThumbsUp size={12} /> : s.verdict === "dårlig" ? <ThumbsDown size={12} /> : null}
-                      {s.verdict === "god" ? "Godt køb" : s.verdict === "tvivlsom" ? "Tvivlsom" : "Dårlig idé"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[13px] text-slate-600">{s.why}</p>
-                  <dl className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
-                    <div><dt className="text-slate-500">Koster</dt><dd className="font-semibold tabular-nums text-slate-900">{range(s.cost.low, s.cost.high)}</dd></div>
-                    <div><dt className="text-slate-500">Løfter værdien</dt><dd className="font-semibold tabular-nums text-slate-900">{range(s.value.low, s.value.high)}</dd></div>
-                    <div><dt className="text-slate-500">Leje</dt><dd className="font-semibold tabular-nums text-slate-900">+{s.rentPct.toLocaleString("da-DK", { maximumFractionDigits: 1 })} %</dd></div>
-                  </dl>
-                  {bad && <p className="mt-2 text-[12px] font-medium text-rose-800">Selv i det høje skøn løfter det værdien mindre, end det koster.</p>}
-                  {s.flags.map((f) => <p key={f} className="mt-2 flex gap-1.5 text-[12px] text-amber-900"><AlertTriangle size={13} className="mt-px shrink-0 text-amber-600" />{f}</p>)}
-                  <div className="mt-auto pt-3">
-                    {done ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700"><Check size={14} /> Med i planen</span>
-                      : <button type="button" onClick={() => apply(s)} className={clsx(bad ? btn.ghost : btn.secondary, "min-h-[38px]")}><Plus size={14} /> Tilføj til planen</button>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <Source text={`Værdiløft = andel af forskellen mellem boligens nuværende kr/m² og ${d.anchor.ppm ? `fuldt renoveret (${Math.round(d.anchor.ppm).toLocaleString("da-DK")} kr/m², ${d.anchor.source})` : "renoverede handler i området (85 %-punktet)"}. Et værelse mere: 1,5–6 % af værdien, et bad mere: 0,5–3 % (NordInvests skøn, størst i små boliger). Omkostning = jeres prisliste. Lejeeffekten er et skøn.`} />
-        </Panel>
-      )}
+      {hasPlan && d.value && <ArchitectProposal p={p} update={update} prices={prices} />}
 
       {hasPlan && (
-        <Panel title="Arkitekt" action={
+        <Section title="Tilpas planen selv" defaultOpen={!!p.plan.after && !d.value} meta={d.planChanged || d.lines.length ? "Ændret" : undefined} action={
           <div className="flex items-center gap-1">
             <button type="button" onClick={undo} disabled={!history.length} className={btn.ghost} aria-label="Fortryd"><Undo2 size={15} /></button>
             {p.plan.after && <button type="button" onClick={() => { setAfter(before); update((x) => ({ ...x, selection: { ...x.selection, bearingRemoved: [] } })); }} className={btn.ghost}>Nulstil</button>}
@@ -309,13 +228,13 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               ))}
             </div>
           </div>
-        </Panel>
+        </Section>
       )}
 
       <ConditionReport p={p} update={update} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Budget" action={<Link href="/app/prisliste" className="text-[13px] font-medium text-blue-700 hover:underline">Ret priserne</Link>}>
+      <div className="space-y-3">
+        <Section title="Budget" meta={kr(d.renovation + contingency)} action={<Link href="/app/prisliste" className="text-[13px] font-medium text-blue-700 hover:underline">Ret priserne</Link>}>
           {d.lines.length === 0 ? <p className="text-[14px] text-slate-500">Intet valgt endnu. Tilføj forslag, vælg arbejde i rummene, eller ændr planen.</p> : (
             <table className="w-full text-[13px]">
               <tbody className="tabular-nums">
@@ -336,9 +255,9 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           )}
           {unpriced.length > 0 && <div className="mt-3"><Missing text={`${unpriced.length} K2/K3-skade${unpriced.length === 1 ? "" : "r"} fra tilstandsrapporten mangler en pris. Indtil I får et tilbud, er de regnet som 0 kr, så budgettet er for lavt.`} /></div>}
           <Source text="Jeres prisliste (standardpriser er NordInvests skøn inkl. moms og arbejdsløn 2026, til I erstatter dem med håndværkerens)." />
-        </Panel>
+        </Section>
 
-        <Panel title="Værdi efter renovering">
+        <Section title="Værdi efter renovering" meta={d.value ? range(d.value.after.low, d.value.after.high) : undefined}>
           {!d.value ? <p className="text-[14px] text-slate-500">Kræver en markedsværdi fra handler i området (trin 1).</p> : (
             <div>
               <div className="grid grid-cols-2 gap-3">
@@ -358,7 +277,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               <p className="mt-3 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af forskellen op til et fuldt renoveret niveau.</p>
             </div>
           )}
-        </Panel>
+        </Section>
       </div>
 
       <MarketPanel p={p} d={d} update={update} />
@@ -393,7 +312,7 @@ function ConditionReport({ p, update }: { p: Project; update: Update }) {
   const add = () => update((x) => ({ ...x, conditionReport: { fileName: x.conditionReport?.fileName ?? "Tilføjet manuelt", uploadedAt: x.conditionReport?.uploadedAt ?? new Date().toISOString(), warnings: [], items: [...(x.conditionReport?.items ?? []), { id: `m${Date.now().toString(36)}`, grade: "K2", text: "", cost: 0, included: true }] } }));
 
   return (
-    <Panel title="Tilstandsrapport" action={
+    <Section title="Tilstandsrapport" meta={rep ? `${rep.items.filter((i) => i.grade === "K3" || i.grade === "K2").length} K2/K3` : "Ikke uploadet"} action={
       <button type="button" onClick={() => file.current?.click()} disabled={busy} className={btn.ghost}>{busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} {rep ? "Ny PDF" : "Upload PDF"}</button>
     }>
       <input ref={file} type="file" accept="application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} />
@@ -427,7 +346,7 @@ function ConditionReport({ p, update }: { p: Project; update: Update }) {
         </div>
       )}
       <button type="button" onClick={add} className={clsx(btn.ghost, "mt-2")}><Plus size={14} /> Tilføj skade</button>
-    </Panel>
+    </Section>
   );
 }
 

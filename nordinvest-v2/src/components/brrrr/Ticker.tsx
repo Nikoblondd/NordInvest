@@ -13,9 +13,9 @@ import { clsx } from "@/lib/clsx";
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** The value, tweened over `ms` with an ease-out. */
-export function useTween(value: number | null, ms = 650): number | null {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
+export function useTween(value: number | null, ms = 650, fromZero = false): number | null {
+  const [shown, setShown] = useState(fromZero && value != null && !reduced() ? 0 : value);
+  const from = useRef<number | null>(fromZero && value != null ? 0 : value);
   useEffect(() => {
     if (value == null || from.current == null || reduced()) { from.current = value; setShown(value); return; }
     const a = from.current, b = value;
@@ -95,5 +95,34 @@ export function ValueMeter({ label, value, base, baseLabel, note }: { label: str
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The one big number of a step: counts up when the step opens, and every change
+ * pops a +/− chip next to it. `progress` (0–1) draws a bar under it.
+ */
+export function Hero({ label, value, format = fmtKr, signed = false, sub, tone = "plain", progress, fallback = "Mangler" }: {
+  label: string; value: number | null; format?: (n: number) => string; signed?: boolean; sub?: React.ReactNode;
+  tone?: "plain" | "pos" | "neg" | "auto"; progress?: number | null; fallback?: string;
+}) {
+  const v = useTween(value, 900, true);
+  const d = useDelta(value, 500);
+  const t = tone === "auto" ? (value == null ? "plain" : value >= 0 ? "pos" : "neg") : tone;
+  const text = v == null ? fallback : `${signed && v > 0.5 ? "+" : signed && v < -0.5 ? "−" : ""}${format(signed ? Math.abs(v) : v)}`;
+  return (
+    <section aria-live="polite" className="ni-rise">
+      <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className={clsx("figure text-[44px] leading-[1] tracking-[-0.035em] sm:text-[64px]", t === "pos" ? "text-emerald-600" : t === "neg" ? "text-rose-600" : "text-slate-900", v == null && "text-slate-400")}>{text}</p>
+        {d && <DeltaChip key={d.key} delta={d.delta} className="text-[13px]" />}
+      </div>
+      {progress != null && (
+        <div className="mt-3 h-2 max-w-[520px] overflow-hidden rounded-full bg-slate-200/70">
+          <span className="block h-full rounded-full bg-blue-600 transition-[width] duration-700 ease-out" style={{ width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} />
+        </div>
+      )}
+      {sub && <div className="mt-2 text-[15px] text-slate-500">{sub}</div>}
+    </section>
   );
 }

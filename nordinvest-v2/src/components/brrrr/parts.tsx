@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Database } from "lucide-react";
+import { AlertTriangle, ChevronDown, Database } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -41,5 +41,22 @@ export function NumField({ label, value, onChange, suffix, step = 1, min = 0, hi
       </div>
       {hint && <p className="mt-1 text-[12px] text-slate-500">{hint}</p>}
     </div>
+  );
+}
+
+/** A folded section: the title and one key figure, the details when opened. Keeps a step to one focus. */
+export function Section({ title, meta, action, defaultOpen, children, id }: { title: string; meta?: React.ReactNode; action?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode; id?: string }) {
+  return (
+    <details id={id} open={defaultOpen} className="group rounded-xl border border-slate-200 bg-white">
+      <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
+        {meta && <span className="shrink-0 text-[14px] tabular-nums text-slate-500">{meta}</span>}
+        <ChevronDown size={17} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-slate-100 p-4 sm:p-5">
+        {action && <div className="mb-3 flex flex-wrap justify-end gap-2">{action}</div>}
+        {children}
+      </div>
+    </details>
   );
 }

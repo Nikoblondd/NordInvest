@@ -9,7 +9,7 @@ import type { Derived } from "@/lib/brrrr/model";
 import type { MarketComp, MarketSnapshot } from "@/lib/brrrr/market";
 import type { ArchReview, Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
-import { Panel, Source } from "./parts";
+import { Section, Source } from "./parts";
 import { kr, m2 } from "./fmt";
 
 const grouped = (s: string) => s.replace(/\D/g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -142,7 +142,7 @@ export function MarketPanel({ p, d, update }: { p: Project; d: Derived; update: 
   };
 
   return (
-    <Panel title="Boliger til salg i området" action={m && <span className="text-[12px] text-slate-500">{m.sample} boliger i {m.zip}</span>}>
+    <Section title="Boliger til salg i området" meta={m ? `${m.sample} i ${m.zip}` : undefined}>
       {loading && !m && <p className="flex items-center gap-2 text-[14px] text-slate-500"><Loader2 size={14} className="animate-spin" /> Henter renoverede og urenoverede boliger…</p>}
       {err && !m && <p className="text-[14px] text-slate-500">{err}</p>}
       {m && (
@@ -182,7 +182,7 @@ export function MarketPanel({ p, d, update }: { p: Project; d: Derived; update: 
           <Source text={`Aktive annoncer på Boligsiden i ${m.zip} af samme type og ca. samme størrelse, hentet ${new Date(m.fetchedAt).toLocaleDateString("da-DK")}. Hver bolig er sorteret efter, hvad dens egen annonce skriver (fx "nyrenoveret" eller "trænger til en kærlig hånd").`} />
         </>
       )}
-    </Panel>
+    </Section>
   );
 }
 

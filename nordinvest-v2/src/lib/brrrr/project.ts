@@ -102,7 +102,11 @@ export type Project = {
   market?: MarketSnapshot | null;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
+  /** The AI architect's reading of the proposal: a headline, one line per step, and steps it calls unrealistic. */
+  proposal?: ProposalReview | null;
 };
+
+export type ProposalReview = { hash: string; at: string; headline: string; notes: Record<string, string>; drop: string[] };
 
 export type ArchReview = {
   realistic: "ja" | "delvist" | "nej";

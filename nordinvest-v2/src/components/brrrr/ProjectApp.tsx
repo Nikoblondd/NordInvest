@@ -14,13 +14,14 @@ import { clsx } from "@/lib/clsx";
 import { derive } from "@/lib/brrrr/model";
 import { priceList } from "@/lib/brrrr/renovation";
 import type { Project } from "@/lib/brrrr/project";
-import { kr, krMd, range } from "./fmt";
+import { kr, krMd, m2 } from "./fmt";
 import { StepValue } from "./StepValue";
 import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
 import { StepRent } from "./StepRent";
 import { StepBrrrr } from "./StepBrrrr";
-import { Ticker, ValueMeter } from "./Ticker";
+import { Hero } from "./Ticker";
+import { planArea } from "@/lib/brrrr/floorplan";
 
 export type Update = (fn: (p: Project) => Project) => void;
 
@@ -29,7 +30,7 @@ const STEPS = [
   { id: "plan", n: 2, label: "Plantegning" },
   { id: "renovering", n: 3, label: "Renovering" },
   { id: "leje", n: 4, label: "Leje" },
-  { id: "brrrr", n: 5, label: "BRRRR & konklusion" },
+  { id: "brrrr", n: 5, label: "Konklusion" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
@@ -126,7 +127,23 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   };
 
   const vd = d.verdict;
-  const tone = vd?.kind === "koeb" ? "emerald" : vd?.kind === "forhandl" ? "amber" : vd?.kind === "drop" ? "rose" : "slate";
+  const drawn = planArea(p.plan.before ?? { rooms: [] } as never);
+  const done: Record<StepId, boolean> = {
+    vaerdi: !!d.value, plan: drawn > 0, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, brrrr: !!vd,
+  };
+  const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
+  const gap = d.value && p.listing.price ? d.value.asIs.mid - p.listing.price : null;
+  const hero =
+    step === "vaerdi" ? <Hero label="Værdi som den står" value={d.value?.asIs.mid ?? null}
+      sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{kr(Math.abs(gap))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />
+    : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
+      progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `tegnet af ${m2(d.area)}. Ca. 8 % går til vægge.` : "tegnet"} />
+    : step === "renovering" ? <Hero label="Værdi skabt" value={created} signed tone="auto"
+      sub={d.value ? <>Værdi efter {kr(d.value.after.mid)} · renovering {kr(d.renovation * (1 + p.assumptions.contingencyPct / 100))}</> : "Kræver en markedsværdi i trin 1."} />
+    : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"
+      sub={d.result ? <>Leje {krMd(d.result.monthly.rent)} · før afdrag</> : "Kræver leje og finansiering."} />
+    : <Hero label={vd ? vd.title : "Konklusion"} value={d.result?.equityCreated ?? null} signed tone={vd?.kind === "drop" ? "neg" : vd?.kind === "koeb" ? "pos" : "plain"}
+      sub="friværdi skabt efter refinansiering" />;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
@@ -146,23 +163,22 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         </div>
       )}
 
-      <header className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="mt-1 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-[-0.028em] text-slate-900 sm:text-[30px]">{p.title}</h1>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-500">
-            <span className="min-w-0 truncate">{p.listing.address}</span>
-            {p.listing.url && <a href={p.listing.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline">Annoncen <ExternalLink size={13} /></a>}
-            <span>Oprettet af {p.ownerName.split(" ")[0]}</span>
+          <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{p.title}</h1>
+          <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[13px] text-slate-500">
+            <span className="truncate">{p.listing.address}</span>
+            {p.listing.url && <a href={p.listing.url} target="_blank" rel="noreferrer" aria-label="Åbn annoncen" className="shrink-0 text-slate-400 hover:text-slate-700"><ExternalLink size={13} /></a>}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-[14px] text-slate-700">
-            <Users size={15} strokeWidth={1.8} className="text-slate-400" /> Fælles
+        <div className="flex shrink-0 items-center gap-2">
+          <label className="flex items-center gap-2 text-[13px] text-slate-600" title="Del projektet med din partner">
+            <Users size={15} strokeWidth={1.8} className="text-slate-400" />
             <Toggle on={p.shared} onChange={(v) => update((x) => ({ ...x, shared: v }))} label="Fælles projekt" disabled={!isOwner} />
           </label>
           {isOwner && (confirmDelete ? (
-            <span className="flex items-center gap-1.5 text-[14px]">
-              <button type="button" className={btn.danger} onClick={remove}>Slet projektet</button>
+            <span className="flex items-center gap-1">
+              <button type="button" className={btn.danger} onClick={remove}>Slet</button>
               <button type="button" className={btn.ghost} onClick={() => setConfirmDelete(false)}>Fortryd</button>
             </span>
           ) : (
@@ -171,57 +187,36 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         </div>
       </header>
 
-      {/* The running total: what it costs, what it is worth, what it pays. */}
-      <section aria-label="Overblik" className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Udbudspris" value={kr(p.listing.price)} />
-        <Stat label="Værdi som den står" value={d.value ? range(d.value.asIs.low, d.value.asIs.high) : "Mangler"} />
-        <Stat label="Renovering" value={<Ticker value={d.renovation} />} sub={d.lines.length ? `+ ${p.assumptions.contingencyPct} % uforudset` : "Intet valgt endnu"} />
-        <Stat label="Værdi efter" value={d.value ? range(d.value.after.low, d.value.after.high) : "Mangler"} />
-        <Stat label="Cash flow" value={d.result ? <Ticker value={d.result.monthly.cashflowExPrincipal} format={krMd} /> : "–"} sub="Før afdrag" tone={d.result ? (d.result.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg") : undefined} />
-        <button type="button" onClick={() => go("brrrr")} className={clsx("flex flex-col justify-center border-b border-slate-100 px-4 py-3 text-left lg:border-b-0 lg:border-l lg:border-slate-200",
-          tone === "emerald" ? "bg-emerald-50" : tone === "amber" ? "bg-amber-50" : tone === "rose" ? "bg-rose-50" : "bg-slate-50")}>
-          <span className="text-[12px] font-medium text-slate-500">Konklusion</span>
-          <span className={clsx("figure mt-0.5 text-[17px] leading-snug", tone === "emerald" ? "text-emerald-800" : tone === "amber" ? "text-amber-900" : tone === "rose" ? "text-rose-800" : "text-slate-500")}>{vd ? vd.title : "Mangler data"}</span>
-        </button>
-      </section>
-
-      <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto border-b border-slate-200 bg-page/95 px-4 backdrop-blur sm:mx-0 sm:px-0">
-        <ol className="flex min-w-max gap-1">
-          {STEPS.map((s) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => go(s.id)} aria-current={step === s.id ? "step" : undefined}
-                className={clsx("flex h-12 items-center gap-2 border-b-2 px-3 text-[14px] font-semibold transition-colors", step === s.id ? "border-blue-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
-                <span className={clsx("figure text-[12px]", step === s.id ? "text-blue-600" : "text-slate-400")}>{String(s.n).padStart(2, "0")}</span>
-                {s.label}
-              </button>
-            </li>
-          ))}
+      {/* The journey: five steps, one at a time. A step is ticked off when it has what the next one needs. */}
+      <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-page/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
+        <ol className="flex min-w-max items-center">
+          {STEPS.map((s, i) => {
+            const on = step === s.id, ok = done[s.id];
+            return (
+              <li key={s.id} className="flex items-center">
+                {i > 0 && <span className={clsx("mx-2 h-px w-6 sm:w-10", ok || on ? "bg-slate-400" : "bg-slate-200")} />}
+                <button type="button" onClick={() => go(s.id)} aria-current={on ? "step" : undefined}
+                  className={clsx("flex h-10 items-center gap-2 rounded-full pl-1 pr-3 text-[14px] font-semibold transition-colors", on ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900")}>
+                  <span className={clsx("flex h-8 w-8 items-center justify-center rounded-full text-[13px] tabular-nums transition-colors",
+                    on ? "bg-white/15 text-white" : ok ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500")}>
+                    {ok && !on ? <Check size={15} strokeWidth={2.5} /> : s.n}
+                  </span>
+                  <span className={clsx(!on && "hidden sm:inline")}>{s.label}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </nav>
 
-      <div className="mt-5">
-        {(step === "plan" || step === "renovering") && d.value && (
-          <div className="mb-4 lg:fixed lg:bottom-6 lg:right-6 lg:z-30 lg:mb-0 lg:w-[300px]">
-            <ValueMeter label={step === "plan" ? "Boligens værdi med denne plantegning" : "Værdi efter jeres plan"} value={d.value.after.mid} base={d.value.asIs.mid} baseLabel="som den står"
-              note={step === "renovering" && d.renovation ? `renovering ${Math.round(d.renovation / 1000).toLocaleString("da-DK")} t.kr.` : undefined} />
-          </div>
-        )}
+      <div className="mt-6">
+        <div key={step} className="mb-8">{hero}</div>
         {step === "vaerdi" && <StepValue p={p} d={d} update={update} refresh={refresh} refreshing={refreshing} next={() => go("plan")} />}
         {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
         {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("brrrr")} />}
         {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} />}
       </div>
-    </div>
-  );
-}
-
-function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: "pos" | "neg" }) {
-  return (
-    <div className="min-w-0 border-b border-r border-slate-100 px-4 py-3 lg:border-b-0">
-      <p className="text-[12px] font-medium text-slate-500">{label}</p>
-      <p className={clsx("figure mt-0.5 text-[17px] leading-snug", tone === "pos" ? "text-emerald-700" : tone === "neg" ? "text-rose-700" : "text-slate-900")}>{value}</p>
-      {sub && <p className="truncate text-[12px] text-slate-400">{sub}</p>}
     </div>
   );
 }

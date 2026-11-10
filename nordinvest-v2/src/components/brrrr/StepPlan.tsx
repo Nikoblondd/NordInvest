@@ -217,11 +217,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             {img && <label className="ml-auto flex items-center gap-1.5 text-[13px] text-slate-600"><input type="checkbox" checked={showImage} onChange={(e) => setShowImage(e.target.checked)} /> Vis tegningen</label>}
           </div>
           <p className="mt-2 text-[13px] text-slate-500">
-            {mode === "draw" ? "Træk en firkant for hvert rum. Kanterne griber fat i naboens væg, så rummene deler væg præcist. Tegner du hen over et rum, bruges kun det tomme gulv."
-              : mode === "select" ? "Tryk på et rum for at rette det, eller på en væg for at angive, om den er bærende. Træk i en indervæg for at flytte den."
-              : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()}: det bliver en del af rummet (fx en L-formet stue eller en karnap).` : "Tryk først på det rum, der skal udvides.")
-              : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum. Det beholder sit navn og sin type.")
-              : "Tryk i et rum der, hvor det skal deles."}
+            {mode === "draw" ? "Træk en firkant for hvert rum."
+              : mode === "select" ? "Tryk på et rum eller en væg for at rette den."
+              : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()}.` : "Tryk først på det rum, der skal udvides.")
+              : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum.")
+              : "Tryk, hvor rummet skal deles."}
           </p>
           {notice && <p className="mt-1 text-[13px] font-medium text-amber-800">{notice}</p>}
           {overlap > 0.1 && (
@@ -256,17 +256,16 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                 onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: { ...x.plan, imageWidthM: v } })); }}
                 className="min-w-[140px] flex-1 accent-blue-600" />
               <span className="w-24 text-right text-[13px] tabular-nums text-slate-600">{widthM.toFixed(1).replace(".", ",")} m bred</span>
-              <p className="w-full text-[12px] text-slate-500">Flytter kun billedet, ikke jeres rum. Sæt det, så et rum med kendt mål passer, eller tegn først og brug &quot;Ret målestokken&quot; til sidst.</p>
             </div>
           )}
-          {!img && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Vi fandt ingen plantegning i annoncen. Indsæt et billede af den (skærmbillede: ⌘/Ctrl+V, eller træk filen ind på gitteret), eller tegn rummene på gitteret: ét felt er ca. ½ m, og målestokken rettes bagefter mod BBR-arealet."}</p>}
+          {!img && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Ingen plantegning i annoncen. Indsæt et billede (⌘/Ctrl+V eller træk det ind), eller tegn på gitteret."}</p>}
           {before.rooms.length > 0 && <Source text={`${before.source === "ai" ? "AI-aflæsning af annoncens plantegning, rettet af jer" : "Tegnet af jer"} oven på ${img ? (img === own ? "jeres eget billede" : "annoncens plantegning") : "et tomt gitter"}. Areal kontrolleret mod ${d.areaSource}.`} />}
         </Panel>
       </div>
 
       <aside className="min-w-0 space-y-4">
         <Panel title="AI-aflæsning">
-          <p className="text-[14px] text-slate-600">AI&apos;en læser rum og mål fra den valgte tegning (annoncens eller jeres egen). Resultatet er et udkast: tjek hvert rum, og ret det, der er forkert.</p>
+          <p className="text-[14px] text-slate-600">Læser rum og mål fra tegningen. Tjek resultatet bagefter.</p>
           <button type="button" onClick={readAi} disabled={!aiReady || !img || ai.busy} className={clsx(btn.secondary, "mt-3 w-full")}>
             {ai.busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} strokeWidth={1.8} />} Læs plantegningen
           </button>
@@ -279,7 +278,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           <p className="text-[14px] text-slate-700">Tegnet: <b className="tabular-nums">{m2(Math.round(planArea(before) * 10) / 10)}</b> · {d.areaSource}: <b className="tabular-nums">{m2(d.area)}</b></p>
           {before.rooms.length > 0 && (check.ok ? <p className="mt-2 text-[13px] text-emerald-800">{check.message}</p> : <div className="mt-2"><Missing text={check.message} /></div>)}
           <button type="button" onClick={fit} disabled={!d.area || !before.rooms.length} className={clsx(btn.secondary, "mt-3 w-full")}><Ruler size={15} strokeWidth={1.8} /> Ret målestokken til arealet</button>
-          <p className="mt-1.5 text-[12px] text-slate-500">Skalerer tegningen, så rummene giver arealet minus ca. 8 % til vægge.</p>
+          
         </Panel>
 
         {room && (
