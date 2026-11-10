@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, Sparkles, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, roomArea, splitRoom, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
@@ -11,6 +11,8 @@ import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
+import { ArchitectCheck, MarketPanel } from "./Architect";
+import { ideas, type ArchFix } from "@/lib/brrrr/architect";
 import { Missing, Panel, Source } from "./parts";
 import { approx, kr, m2, range } from "./fmt";
 
@@ -34,7 +36,19 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const diff = useMemo(() => diffPlans(before, after), [before, after]);
   const changed = useMemo(() => new Set([...diff.changedRooms, ...diff.newRooms]), [diff]);
   const isFlat = p.listing.type === "lejlighed";
-  const suggestions = useMemo(() => (hasPlan && d.ppmAt ? suggest({ plan: before, prices, ppmAt: d.ppmAt, condition: p.condition, yearBuilt: p.bbr?.yearBuilt ?? p.listing.yearBuilt, floors: p.bbr?.floors, isFlat, energyLabel: p.listing.energyLabel, rooms: p.listing.rooms }) : []), [hasPlan, before, prices, d.ppmAt, p.condition, p.bbr, p.listing, isFlat]);
+  const [picks, setPicks] = useState<string[]>([]);
+  const aiPicks = useCallback((ids: string[]) => setPicks((cur) => (cur.join() === ids.join() ? cur : ids)), []);
+  const [showImage, setShowImage] = useState(true);
+  const asIsMid = d.value?.asIs.mid ?? null;
+  const suggestions = useMemo(() => {
+    if (!hasPlan || !d.ppmAt) return [];
+    const all = [
+      ...ideas(before, before, { prices, value: asIsMid, isFlat }),
+      ...suggest({ plan: before, prices, ppmAt: d.ppmAt, condition: p.condition, yearBuilt: p.bbr?.yearBuilt ?? p.listing.yearBuilt, floors: p.bbr?.floors, isFlat, energyLabel: p.listing.energyLabel, rooms: p.listing.rooms, anchorPpm: d.anchor.ppm }),
+    ];
+    // The architect's picks first, then the best net effect.
+    return all.sort((a, b) => (picks.includes(b.id) ? 1 : 0) - (picks.includes(a.id) ? 1 : 0) || (b.value.mid - b.cost.mid) - (a.value.mid - a.cost.mid));
+  }, [hasPlan, before, prices, d.ppmAt, d.anchor.ppm, asIsMid, p.condition, p.bbr, p.listing, isFlat, picks]);
 
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
@@ -49,7 +63,9 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const setWork = (roomId: string, key: string, on: boolean) => update((x) => {
     const sel = normalizeSelection(x.selection, x.plan.before ?? EMPTY_PLAN, x.plan.after ?? x.plan.before ?? EMPTY_PLAN);
     const cur = sel.rooms[roomId] ?? [];
-    return { ...x, selection: { ...sel, rooms: { ...sel.rooms, [roomId]: on ? Array.from(new Set([...cur, key])) : cur.filter((k) => k !== key) } } };
+    // A new bath includes tiles on the floor: a floor price in the same room would count twice.
+    const base = on && key === "bad" ? cur.filter((k) => k !== "gulv" && k !== "gulvslib") : cur;
+    return { ...x, selection: { ...sel, rooms: { ...sel.rooms, [roomId]: on ? Array.from(new Set([...base, key])) : cur.filter((k) => k !== key) } } };
   });
 
   const doMerge = (a: string, b: string) => {
@@ -87,8 +103,19 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
     doMerge(w.rooms[0], w.rooms[1]);
   };
 
+  const convert = (roomId: string, to: RoomKind) => {
+    if (!after.rooms.some((r) => r.id === roomId)) { setMsg("Rummet findes ikke længere i planen efter. Nulstil planen eller vælg rummet selv."); return false; }
+    setAfter({ ...after, rooms: after.rooms.map((r) => (r.id === roomId ? { ...r, kind: to, name: ROOM_LABEL[to] } : r)) });
+    return true;
+  };
+  const onFix = (f: ArchFix) => {
+    if (f.kind === "flag") update((x) => ({ ...x, selection: { ...x.selection, [f.key]: true } }));
+    else if (f.kind === "work") setWork(f.roomId, f.work, true);
+    else if (convert(f.roomId, f.to)) setSel(f.roomId);
+  };
   const applied = (s: Suggestion) => {
     const a = s.apply;
+    if (a.kind === "convert") return after.rooms.find((r) => r.id === a.roomId)?.kind === a.to;
     if (a.kind === "merge") return !after.rooms.some((r) => r.id === a.b);
     if (a.kind === "work") { const host = Object.keys(normalizeSelection({ ...p.selection, rooms: { [a.roomId]: [a.work] } }, before, after).rooms)[0]; return !!host && (d.selection.rooms[host] ?? []).includes(a.work); }
     if (a.kind === "home") return (HOME_WORK as readonly string[]).includes(a.work) ? !!p.selection.home[a.work as (typeof HOME_WORK)[number]] : after.rooms.length > 0 && after.rooms.every((r) => (d.selection.rooms[r.id] ?? []).includes(a.work));
@@ -96,6 +123,13 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   };
   const apply = (s: Suggestion) => {
     const a = s.apply;
+    if (a.kind === "convert") {
+      if (!convert(a.roomId, a.to)) return;
+      a.work.forEach((w) => setWork(a.roomId, w, true));
+      if (a.moved) update((x) => ({ ...x, selection: { ...x.selection, [a.moved!]: true } }));
+      setSel(a.roomId);
+      return;
+    }
     if (a.kind === "merge") return doMerge(a.a, a.b);
     if (a.kind === "work") return setWork(a.roomId, a.work, true);
     if (a.kind === "home") {
@@ -129,9 +163,12 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               const done = applied(s);
               const bad = s.verdict === "dårlig";
               return (
-                <li key={s.id} className={clsx("flex flex-col rounded-xl border p-4", bad ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-white")}>
+                <li key={s.id} className={clsx("flex flex-col rounded-xl border p-4", bad ? "border-rose-200 bg-rose-50/40" : picks.includes(s.id) ? "border-blue-300 bg-white ring-1 ring-blue-200" : "border-slate-200 bg-white")}>
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[15px] font-semibold leading-snug text-slate-900">{s.title}</p>
+                    <div className="min-w-0">
+                      {picks.includes(s.id) && <p className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-blue-700"><Sparkles size={12} /> Arkitekten anbefaler</p>}
+                      <p className="text-[15px] font-semibold leading-snug text-slate-900">{s.title}</p>
+                    </div>
                     <span className={clsx("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset",
                       s.verdict === "god" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : s.verdict === "tvivlsom" ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-rose-50 text-rose-800 ring-rose-200")}>
                       {s.verdict === "god" ? <ThumbsUp size={12} /> : s.verdict === "dårlig" ? <ThumbsDown size={12} /> : null}
@@ -154,7 +191,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               );
             })}
           </ul>
-          <Source text="Værdiløft = andel af forskellen mellem boligens nuværende kr/m² og renoverede handler i området (75–90 %-punktet). Omkostning = jeres prisliste. Lejeeffekten er et skøn." />
+          <Source text={`Værdiløft = andel af forskellen mellem boligens nuværende kr/m² og ${d.anchor.ppm ? `fuldt renoveret (${Math.round(d.anchor.ppm).toLocaleString("da-DK")} kr/m², ${d.anchor.source})` : "renoverede handler i området (85 %-punktet)"}. Et værelse mere: 1,5–6 % af værdien, et bad mere: 0,5–3 % (NordInvests skøn, størst i små boliger). Omkostning = jeres prisliste. Lejeeffekten er et skøn.`} />
         </Panel>
       )}
 
@@ -181,8 +218,13 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <figure className={clsx("min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-2", view === "efter" && "hidden lg:block")}>
-              <figcaption className="px-1 pb-1 text-[12px] font-semibold text-slate-500">Før</figcaption>
-              <PlanCanvas label="Plan før" plan={before} mode="view" highlight={{ removedWalls: diff.removedWalls, changed, dimUntouched: changed.size > 0 || diff.removedWalls.length > 0 }} bearing={before.bearing} className="block h-auto max-h-[60vh] w-full" />
+              <figcaption className="flex items-center justify-between gap-2 px-1 pb-1 text-[12px] font-semibold text-slate-500">
+                <span>Før{p.plan.imageUrl && showImage ? " · annoncens plantegning" : " · optegnet"}</span>
+                {p.plan.imageUrl && <button type="button" onClick={() => setShowImage((v) => !v)} className="rounded px-1.5 py-0.5 font-medium text-blue-700 hover:bg-blue-50">{showImage ? "Vis optegnet" : "Vis annoncens"}</button>}
+              </figcaption>
+              {p.plan.imageUrl && showImage
+                ? <img src={p.plan.imageUrl} alt={`Annoncens plantegning af ${p.title}`} className="block h-auto max-h-[60vh] w-full rounded-lg bg-white object-contain" />
+                : <PlanCanvas label="Plan før" plan={before} mode="view" highlight={{ removedWalls: diff.removedWalls, changed, dimUntouched: changed.size > 0 || diff.removedWalls.length > 0 }} bearing={before.bearing} className="block h-auto max-h-[60vh] w-full" />}
             </figure>
             <figure className={clsx("min-w-0 rounded-xl border border-blue-200 bg-white p-2", view === "foer" && "hidden lg:block")}>
               <figcaption className="px-1 pb-1 text-[12px] font-semibold text-blue-700">Efter</figcaption>
@@ -197,6 +239,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-700" /> Bærende</span>
             <span>Areal efter: {m2(d.areaAfter)}</span>
           </div>
+          <ArchitectCheck p={p} d={d} update={update} onFix={onFix} aiPicks={aiPicks} />
 
           {askBearing && (
             <div role="dialog" aria-label="Er væggen bærende" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -301,7 +344,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               </div>
               {d.value.lines.length > 0 && (
                 <ul className="mt-3 divide-y divide-slate-100 text-[13px]">
-                  {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label} <span className="text-slate-400">({Math.round(l.share * 100)} % af forskellen)</span></span><span className="whitespace-nowrap tabular-nums text-slate-900">{approx(l.amount, true)}</span></li>)}
+                  {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label} {l.share > 0 && <span className="text-slate-400">({Math.round(l.share * 100)} % af forskellen)</span>}</span><span className="whitespace-nowrap tabular-nums text-slate-900">{approx(l.amount, true)}</span></li>)}
                 </ul>
               )}
               {net != null && d.renovation > 0 && (
@@ -314,6 +357,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           )}
         </Panel>
       </div>
+
+      <MarketPanel p={p} d={d} update={update} />
 
       <div className="flex justify-end"><button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til leje <ArrowRight size={16} /></button></div>
     </div>

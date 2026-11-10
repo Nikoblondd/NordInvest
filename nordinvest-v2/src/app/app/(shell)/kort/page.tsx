@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { PlanMap } from "@/components/brrrr/PlanMap";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Kort" };
-
-export default function MapPage({ searchParams }: { searchParams: { lat?: string; lon?: string } }) {
-  const lat = Number(searchParams.lat), lon = Number(searchParams.lon);
-  return <PlanMap center={Number.isFinite(lat) && Number.isFinite(lon) && lat ? [lat, lon] : null} />;
+/* The map was taken out of the app (Nov 2026): old links land on the overview. */
+export default function MapPage() {
+  redirect("/app");
 }

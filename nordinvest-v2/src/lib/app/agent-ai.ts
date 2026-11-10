@@ -20,7 +20,7 @@ const client = () => (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
 const kr = (n: number) => `${Math.round(n).toLocaleString("da-DK")} kr.`;
 
 /** Calls Claude with one tool and returns the tool input (structured output). */
-async function structured(system: string, user: string, tool: { name: string; description: string; input_schema: any }, maxTokens = 1200): Promise<any | null> {
+export async function structured(system: string, user: string, tool: { name: string; description: string; input_schema: any }, maxTokens = 1200): Promise<any | null> {
   const c = client();
   if (!c) return null;
   try {

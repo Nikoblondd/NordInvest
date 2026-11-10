@@ -161,7 +161,6 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
           {b?.unitsInProperty != null && b.unitsInProperty > 1 && !b.area && <p className="mt-2 text-[12px] text-slate-500">BBR&apos;s bygningsareal gælder hele ejendommen, så lejlighedens eget areal er taget fra salgsopstillingen.</p>}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             {L.url && <a href={L.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-700 hover:underline">Se annoncen <ExternalLink size={12} /></a>}
-            {L.lat != null && L.lon != null && <a href={`/app/kort?lat=${L.lat}&lon=${L.lon}`} className="text-[13px] font-medium text-blue-700 hover:underline">Kommende byggeri i området</a>}
           </div>
         </Panel>
         {d.missing.length > 0 && (

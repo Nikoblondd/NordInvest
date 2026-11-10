@@ -3,6 +3,7 @@
  * produces, from the listing to the conclusion, as one JSON document. The
  * document lives in the private Storage bucket; only the server reads it.
  */
+import type { MarketSnapshot } from "./market";
 import type { Plan } from "./floorplan";
 import type { Condition, ConditionItem, Selection } from "./renovation";
 import type { HomeType, Valuation } from "./valuation";
@@ -70,6 +71,8 @@ export type Assumptions = {
   rentOverride: number | null;
   /** Which part of the ARV range the refinance uses. */
   arvCase: "low" | "mid";
+  /** Your own kr/m² for a fully renovated home here (sales level); null = from renovated listings. */
+  renovatedPpm?: number | null;
 };
 
 export type Project = {
@@ -95,6 +98,18 @@ export type Project = {
   assumptions: Assumptions;
   illustrations: { roomId: string; url: string; prompt: string; createdAt: string }[];
   notes: string;
+  /** Renovated / ordinary / run-down homes for sale in the postnummer (refreshed weekly). */
+  market?: MarketSnapshot | null;
+  /** The latest AI architect review, tied to the plan it was made for. */
+  architect?: { hash: string; at: string; review: ArchReview } | null;
+};
+
+export type ArchReview = {
+  realistic: "ja" | "delvist" | "nej";
+  summary: string;
+  points: { level: "ok" | "advarsel" | "fejl"; text: string }[];
+  recommend: { id: string; why: string }[];
+  avoid: string[];
 };
 
 export type ProjectSummary = Pick<Project, "id" | "owner" | "ownerName" | "shared" | "title" | "updatedAt" | "updatedBy"> & {

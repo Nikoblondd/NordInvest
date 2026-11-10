@@ -81,6 +81,17 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
                 <Source text="Leje fra trin 4, faste udgifter fra listen til højre, lån fra jeres antagelser. Afdrag er vist for sig, fordi det er opsparing, ikke en udgift." />
               </Panel>
               <Panel title="5. Om 5, 10 og 20 år">
+                <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[180px_1fr] sm:items-center">
+                  <NumField id="inf" label="Inflation om året" value={a.inflationPct} onChange={(n) => set("inflationPct", Math.min(15, Math.max(0, n)))} suffix="%" step={0.1} />
+                  <div>
+                    <p className="text-[13px] font-medium text-slate-700">Hvad 1 mio. kr er værd i dagens kroner</p>
+                    <dl className="mt-1 grid grid-cols-3 gap-2 text-[13px] tabular-nums">
+                      {[5, 10, 20].map((y) => (
+                        <div key={y}><dt className="text-[12px] text-slate-500">Om {y} år</dt><dd className="font-semibold text-slate-900">{kr(1_000_000 / Math.pow(1 + a.inflationPct / 100, y))}</dd></div>
+                      ))}
+                    </dl>
+                  </div>
+                </div>
                 <div className="-mx-4 overflow-x-auto sm:mx-0">
                   <table className="w-full min-w-[560px] text-[13px] tabular-nums">
                     <thead><tr className="border-b border-slate-200 text-left text-[12px] text-slate-500"><th className="py-2 pl-4 font-medium sm:pl-0">Efter</th><th className="px-2 text-right font-medium">Værdi</th><th className="px-2 text-right font-medium">Gæld</th><th className="px-2 text-right font-medium">Friværdi</th><th className="px-2 text-right font-medium">Cash flow i alt</th><th className="px-2 text-right font-medium">Gevinst</th><th className="pr-4 text-right font-medium sm:pr-0">I dagens kroner</th></tr></thead>
@@ -143,12 +154,11 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
           </Panel>
 
           <Panel title="Fremskrivning">
-            <div className="grid grid-cols-3 gap-2">
-              <NumField id="inf" label="Inflation" value={a.inflationPct} onChange={(n) => set("inflationPct", n)} suffix="%" step={0.1} />
+            <div className="grid grid-cols-2 gap-2">
               <NumField id="app" label="Prisstigning" value={a.appreciationPct} onChange={(n) => set("appreciationPct", n)} suffix="%" step={0.1} />
               <NumField id="rg" label="Lejestigning" value={a.rentGrowthPct} onChange={(n) => set("rentGrowthPct", n)} suffix="%" step={0.1} />
             </div>
-            <p className="mt-2 text-[12px] text-slate-500">Om året. Reguleret leje stiger typisk kun med nettoprisindekset.</p>
+            <p className="mt-2 text-[12px] text-slate-500">Om året. Reguleret leje stiger typisk kun med nettoprisindekset. Inflationen sættes under &quot;Om 5, 10 og 20 år&quot;.</p>
           </Panel>
         </aside>
       </div>

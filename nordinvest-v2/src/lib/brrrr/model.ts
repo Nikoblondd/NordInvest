@@ -4,12 +4,14 @@
  * on the server (the verdict on the project list), so the two never disagree.
  */
 import { effectiveRentArea } from "@/lib/rent-estimate";
-import { EMPTY_PLAN, diffPlans, planArea, type Plan } from "./floorplan";
+import { EMPTY_PLAN, diffPlans, planArea, roomArea, type Plan } from "./floorplan";
 import { brrrr, project as projectYears, verdict, type FinanceInput, type FinanceResult, type ProjectionRow, type Verdict } from "./finance";
 import { costLines, normalizeSelection, total, valueAfter, RENT_SHARE, type CostLine, type PriceList, type Selection, type ValueAfter } from "./renovation";
 import { rentRules, type RentRuling } from "./rent-rules";
 import { median } from "./stats";
 import { ppmAtQuantile } from "./valuation";
+import { counts, layoutLabel, layoutPremium } from "./architect";
+import { anchorPpm } from "./market";
 import type { Project } from "./project";
 
 export type RentPlan = {
@@ -37,6 +39,8 @@ export type Derived = {
   lines: CostLine[];
   renovation: number;
   value: ValueAfter | null;
+  /** kr/m² for a fully renovated home here, and its source. */
+  anchor: { ppm: number | null; source: string; kind: "egen" | "annoncer" | null };
   ppmAt: ((q: number) => number) | null;
   arv: number | null;
   rent: RentPlan;
@@ -86,7 +90,11 @@ export function derive(p: Project, prices: PriceList): Derived {
   const mergedKitchenLiving =
     d.removedWalls.some((w) => { const k = w.rooms.map((id) => kindOf.get(id)); return k.includes("koekken") && (k.includes("stue") || k.includes("alrum")); }) ||
     (after.rooms.some((r) => r.kind === "alrum") && !before.rooms.some((r) => r.kind === "alrum"));
-  const value = ppmAt && area && areaAfter ? valueAfter(ppmAt, p.condition, area, areaAfter, selection, planChanged, mergedKitchenLiving, v ? ({ høj: 0.1, middel: 0.15, lav: 0.2 } as const)[v.confidence] : 0.2) : null;
+  const anchor = anchorPpm(p.assumptions.renovatedPpm, p.market, ppmAt ? ppmAt(0.5) : null);
+  const cb = counts(before), ca = counts(after);
+  const layoutPct = before.rooms.length ? layoutPremium(cb, ca, areaAfter ?? area ?? 0) : 0;
+  const value = ppmAt && area && areaAfter ? valueAfter(ppmAt, p.condition, area, areaAfter, selection, planChanged, mergedKitchenLiving, v ? ({ høj: 0.06, middel: 0.09, lav: 0.12 } as const)[v.confidence] : 0.12,
+    { anchorPpm: anchor.ppm, anchorSource: anchor.source, layoutPct, layoutLabel: layoutLabel(cb, ca), roomShare: drawnAfter > 0 ? Object.fromEntries(after.rooms.map((r) => [r.id, roomArea(r) / drawnAfter])) : undefined }) : null;
   const arv = value ? (p.assumptions.arvCase === "mid" ? value.after.mid : value.after.low) : null;
 
   // Rent: the rules first, then the level.
@@ -103,7 +111,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   for (const ks of Object.values(selection.rooms)) for (const k of ks) done.add(k);
   for (const [k, n] of Object.entries(selection.home)) if (n) done.add(k);
   if (planChanged && mergedKitchenLiving) done.add("planloesning");
-  if (d.newRooms.some((id) => after.rooms.find((r) => r.id === id)?.kind === "vaerelse")) done.add("ekstra_vaerelse");
+  if (ca.bedrooms > cb.bedrooms) done.add("ekstra_vaerelse");
   const workPct = Array.from(done).reduce((s, k) => s + (RENT_SHARE[k] ?? 0), 0);
   let rentAfter: RentPlan["after"] = null;
   if (ruling.marketAllowed && base) {
@@ -141,7 +149,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   }) : [];
 
   return {
-    area, areaSource, areaAfter, before, after, selection, planChanged, lines, renovation, value, ppmAt, arv,
+    area, areaSource, areaAfter, before, after, selection, planChanged, lines, renovation, value, anchor, ppmAt, arv,
     rent: { ruling, base, baseSource, after: rentAfter, used, usedSource, workPct, observationsPpm: obsPpm },
     monthlyCosts, input, result, verdict: vd, projection, missing,
   };
