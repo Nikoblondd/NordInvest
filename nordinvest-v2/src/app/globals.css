@@ -688,3 +688,6 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 /* Schibsted's tabular figures widen the punctuation ("2 . 539 . 122"), so figures stay proportional in the app. */
 [data-app-root] .tabular-nums, [data-app-root] { font-variant-numeric: proportional-nums lining-nums; }
 [data-app-root] input, [data-app-root] textarea, [data-app-root] select, [data-app-root] button { font-family: inherit; letter-spacing: inherit; }
+/* Letter-spacing is inherited as a fixed pixel value. Inside a drawing whose units are metres
+   that fraction of a pixel is wider than a letter, so the letters pile up: drawings get none. */
+[data-app-root] svg { letter-spacing: normal; }
