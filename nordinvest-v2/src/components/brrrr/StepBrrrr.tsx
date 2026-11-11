@@ -10,6 +10,7 @@ import type { Update } from "./ProjectApp";
 import { Missing, NumField, Panel, Source } from "./parts";
 import { kr, krMd, pct, signed } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
+import { Negotiation } from "./Negotiation";
 
 export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Update }) {
   const a = p.assumptions;
@@ -47,6 +48,8 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
           <ul className="mt-2 space-y-2">{d.missing.map((m) => <li key={m}><Missing text={m} /></li>)}</ul>
         </Panel>
       )}
+
+      {p.listing.price && d.value && <Negotiation p={p} d={d} />}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
