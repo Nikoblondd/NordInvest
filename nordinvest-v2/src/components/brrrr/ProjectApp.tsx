@@ -217,7 +217,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       {/* The journey: five steps, one at a time. A step is ticked off when it has what the next one needs. */}
       <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-page/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
         <ol className="flex min-w-max items-center border-b border-slate-200">
-          {STEPS.map((s, i) => {
+          {STEPS.map((s) => {
             const on = step === s.id, ok = done[s.id];
             return (
               <li key={s.id} className="flex items-center">
