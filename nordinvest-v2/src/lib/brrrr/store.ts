@@ -138,8 +138,17 @@ export async function saveProject(v: Viewer, next: Project, baseVersion: number,
 }
 
 export async function deleteProject(v: Viewer, id: string): Promise<boolean> {
+  if (!validId(id)) return false;
   const cur = await readDoc<Project>(path(id));
-  if (!cur || cur.owner !== v.id) return false;
+  if (!cur || !cur.id) {
+    // The file is already gone but the list still shows it (an earlier delete that lost its index write).
+    // The owner may clear it from the list; without this it could never be deleted.
+    const entry = ((await readDoc<ProjectSummary[]>(INDEX)) ?? []).find((x) => x.id === id);
+    if (!entry || entry.owner !== v.id) return false;
+    await Promise.all([deleteDoc(path(id)), deleteBlob(planImagePath(id)), removeFromIndex(new Set([id]))]);
+    return true;
+  }
+  if (cur.owner !== v.id) return false;
   // Remove the file for good (an empty doc still hides it if storage refuses), the plan image and the index entry, side by side.
   await Promise.all([
     deleteDoc(path(id)).then((ok) => ok || writeDoc(path(id), { deleted: true })),
