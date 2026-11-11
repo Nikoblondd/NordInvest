@@ -14,7 +14,7 @@ import { clsx } from "@/lib/clsx";
 import { derive } from "@/lib/brrrr/model";
 import { priceList } from "@/lib/brrrr/renovation";
 import type { Project } from "@/lib/brrrr/project";
-import { kr, krMd, m2 } from "./fmt";
+import { range, kr, krMd, m2 } from "./fmt";
 import { StepValue } from "./StepValue";
 import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
@@ -152,9 +152,16 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
   const gap = d.value && p.listing.price ? d.value.asIs.mid - p.listing.price : null;
   const ps = p.papers?.summary ?? null;
+  const asIs = d.value?.asIs ?? null;
+  const wide = p.listing.type === "hus" || (p.valuation?.status === "ok" && p.valuation.confidence === "lav");
+  const r5 = (n: number) => Math.round(n / 5000) * 5000;
   const hero =
-    step === "vaerdi" ? <Hero label="Værdi som den står" value={d.value?.asIs.mid ?? null}
-      sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{kr(Math.abs(gap))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />
+    step === "vaerdi" ? (wide && asIs
+      // Where the measured error is large (houses, thin data), one number would promise too much: show where 8 of 10 sold.
+      ? <Hero label="Værdi i nuværende stand" value={asIs.mid} format={() => range(asIs.low, asIs.high)}
+          sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)} · <b className={clsx("font-semibold", p.listing.price > asIs.high ? "text-rose-700" : p.listing.price < asIs.low ? "text-emerald-700" : "text-slate-700")}>{p.listing.price > asIs.high ? "over intervallet" : p.listing.price < asIs.low ? "under intervallet" : "inden for intervallet"}</b></> : "8 ud af 10 lignende boliger er solgt i intervallet."} />
+      : <Hero label="Værdi som den står" value={asIs ? r5(asIs.mid) : null}
+          sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>ca. {kr(r5(Math.abs(gap)))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />)
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
       progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `tegnet af ${m2(d.area)}. Ca. 8 % går til vægge.` : "tegnet"} />
     : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created} signed tone="auto"
@@ -165,8 +172,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       ? <Hero label="Jeres andel af foreningens regninger" value={Math.round(ps.shareTotals.total / 100) * 100} fallback="0 kr" tone={ps.shareTotals.total > 0 ? "neg" : "plain"} sub={`${ps.flags.length} forhold fundet i ${p.papers?.docs.length ?? 0} dokumenter`} />
       : <Hero label="Forhold at kende før I byder" value={ps ? ps.flags.length : null} format={(n) => String(Math.round(n))} fallback="Ingen papirer endnu" tone={ps && ps.flags.some((f) => f.level === "hoej") ? "neg" : "plain"}
           sub={ps ? `${ps.flags.filter((f) => f.level === "hoej").length} alvorlige · ${p.papers?.docs.length ?? 0} dokumenter læst` : "Træk referater, regnskab og rapporter ind herunder."} />)
-    : <Hero label={vd ? vd.title : "Konklusion"} value={d.result?.equityCreated ?? null} signed tone={vd?.kind === "drop" ? "neg" : vd?.kind === "koeb" ? "pos" : "plain"}
-      sub="friværdi, når boligen er omlagt" />;
+    // The verdict itself is the card below; the number here is what the purchase leaves behind.
+    : <Hero label="Friværdi, når boligen er omlagt" value={d.result?.equityCreated ?? null} signed tone="auto" sub="Ny værdi minus alt, I har lagt i boligen." />;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">

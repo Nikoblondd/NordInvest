@@ -67,10 +67,10 @@ export function Dialog({ open, onClose, title, sub, children, footer, wide, erro
 
 export function Segmented<T extends string>({ value, onChange, options, size = "md", label: aria }: { value: T; onChange: (v: T) => void; options: { id: T; label: React.ReactNode }[]; size?: "sm" | "md"; label: string }) {
   return (
-    <div role="radiogroup" aria-label={aria} className="inline-flex rounded-lg bg-slate-100 p-0.5">
+    <div role="radiogroup" aria-label={aria} className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
-          className={clsx("flex items-center gap-1.5 rounded-md px-3 font-semibold transition-colors", size === "sm" ? "h-8 text-[13px]" : "h-9 text-[14px]", value === o.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+          className={clsx("flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 font-semibold transition-colors", size === "sm" ? "h-8 text-[13px]" : "h-9 text-[14px]", value === o.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
           {o.label}
         </button>
       ))}
