@@ -9,7 +9,7 @@
 const CLAUDE = Array.from(new Set([process.env.NORDINVEST_AGENT_MODEL, process.env.NORDINVEST_ANALYST_MODEL, "claude-sonnet-5-5", "claude-sonnet-5", "claude-opus-5-5", "claude-haiku-5-5"].filter((x): x is string => !!x)));
 const OPENAI = process.env.OPENAI_TEXT_MODEL || "gpt-4.1";
 
-export type AiResult<T> = { data: T; source: string } | { data: null; source: null; errors: string[] };
+export type AiResult<T> = { data: T; source: string; errors: string[] } | { data: null; source: null; errors: string[] };
 
 function parse<T>(text: string): T | null {
   const m = text.match(/\{[\s\S]*\}/);
@@ -33,7 +33,7 @@ export async function aiJson<T>(system: string, user: string, opts: { maxTokens?
       const j = (await r.json().catch(() => null)) as { content?: { type: string; text?: string }[]; error?: { message?: string } } | null;
       if (r.ok) {
         const data = parse<T>((j?.content ?? []).map((b) => b.text ?? "").join(""));
-        if (data) return { data, source: model };
+        if (data) return { data, source: model, errors };
         errors.push(`${model}: svar uden JSON`);
         break;
       }
@@ -52,7 +52,7 @@ export async function aiJson<T>(system: string, user: string, opts: { maxTokens?
     }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { choices?: { message?: { content?: string } }[]; error?: { message?: string } } | null;
     const data = r?.ok ? parse<T>(j?.choices?.[0]?.message?.content ?? "") : null;
-    if (data) return { data, source: OPENAI };
+    if (data) return { data, source: OPENAI, errors };
     errors.push(`${OPENAI}: ${r?.status ?? 0} ${j?.error?.message?.slice(0, 80) ?? ""}`);
   }
   if (!key && !okey) errors.push("Ingen AI-nøgle på serveren.");
