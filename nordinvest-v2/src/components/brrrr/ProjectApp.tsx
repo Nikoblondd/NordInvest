@@ -216,19 +216,16 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
 
       {/* The journey: five steps, one at a time. A step is ticked off when it has what the next one needs. */}
       <nav ref={navRef} aria-label="Trin" className="sticky top-16 z-20 -mx-4 mt-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-page/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
-        <ol className="flex min-w-max items-center">
+        <ol className="flex min-w-max items-center border-b border-slate-200">
           {STEPS.map((s, i) => {
             const on = step === s.id, ok = done[s.id];
             return (
               <li key={s.id} className="flex items-center">
-                {i > 0 && <span className={clsx("mx-2 h-px w-6 sm:w-10", ok || on ? "bg-slate-400" : "bg-slate-200")} />}
                 <button type="button" onClick={() => go(s.id)} aria-current={on ? "step" : undefined}
-                  className={clsx("flex h-10 items-center gap-2 rounded-full pl-1 pr-3 text-[14px] font-semibold transition-colors", on ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900")}>
-                  <span className={clsx("flex h-8 w-8 items-center justify-center rounded-full text-[13px] tabular-nums transition-colors",
-                    on ? "bg-white/15 text-white" : ok ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500")}>
-                    {ok && !on ? <Check size={15} strokeWidth={2.5} /> : s.n}
-                  </span>
+                  className={clsx("group relative flex h-11 items-center gap-2 pr-5 text-[14px] transition-colors sm:pr-7", on ? "font-semibold text-slate-900" : "font-medium text-slate-500 hover:text-slate-900")}>
+                  <span className={clsx("tabular-nums", on ? "text-slate-900" : "text-slate-400")}>{ok && !on ? <><span className="text-emerald-600 sm:hidden">{s.n}</span><Check size={14} strokeWidth={2.2} className="hidden text-emerald-600 sm:block" /></> : s.n}</span>
                   <span className={clsx(!on && "hidden sm:inline")}>{s.label}</span>
+                  {on && <span aria-hidden className="absolute inset-x-0 -bottom-px right-5 h-0.5 rounded-full bg-slate-900 sm:right-7" />}
                 </button>
               </li>
             );

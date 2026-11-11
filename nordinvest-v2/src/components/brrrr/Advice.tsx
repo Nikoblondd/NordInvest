@@ -37,7 +37,7 @@ export function AdviceCard({ p, update, onDraw }: { p: Project; update: Update; 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-xl">
           <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-slate-900">Hvad giver værdi i boligen?</h2>
-          <p className="mt-1 text-[14px] text-slate-500">Arkitekten ser på jeres plantegning og peger på de ændringer, der betaler sig. I tegner dem selv i planen herunder.</p>
+          <p className="mt-1 text-[14px] text-slate-500">De ændringer inden for væggene, der betaler sig. I tegner dem selv herunder.</p>
         </div>
         {(!a || stale) && (
           <button type="button" onClick={ask} disabled={busy} className={clsx(btn.primary, "shrink-0 shadow-btn ring-1 ring-inset ring-white/10")}>
@@ -78,7 +78,7 @@ export function AdviceCard({ p, update, onDraw }: { p: Project; update: Update; 
           )}
           {a.extra.length > 0 && <ul className="mt-4 space-y-1.5">{a.extra.map((x) => <li key={x} className="text-[14px] text-slate-600">{x}</li>)}</ul>}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[12px] text-slate-400">Pris og værdi er regnet med jeres prisliste og handler i området. Beløbet til højre er det, der er tilbage, når ændringen er betalt.{a.source ? "" : " Teksten er lavet uden AI."}</p>
+            <p className="text-[12px] text-slate-400">Regnet med jeres prisliste og handler i området. Beløbet til højre er gevinsten efter udgiften.{a.source ? "" : " Teksten er lavet uden AI."}</p>
             {a.items.length > 0 && <button type="button" onClick={onDraw} className={btn.secondary}><ArrowDown size={15} /> Tegn det i planen</button>}
           </div>
         </div>

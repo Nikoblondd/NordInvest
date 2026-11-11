@@ -32,10 +32,10 @@ export function Negotiation({ p, d }: { p: Project; d: Derived }) {
     <Panel title="Forhandling" action={n.args.length > 0 ? <button type="button" onClick={copy} className={btn.ghost}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopieret" : "Kopiér til mægleren"}</button> : undefined}>
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-slate-900/5">
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Første bud</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.bid)}</dd><dd className="text-[12px] text-slate-500">{Math.round(n.bidPct).toLocaleString("da-DK")} % under udbudsprisen</dd></div>
-        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Markedsværdi og jeres krav</dd></div>
+        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Det, boligen er værd for jer</dd></div>
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Gå fra handlen over</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{n.walkAway != null ? kr(n.walkAway) : "Ingen pris"}</dd><dd className="text-[12px] text-slate-500">{n.walkAway != null ? "Her holder jeres krav ikke længere" : "Jeres krav holder ikke ved en realistisk pris"}</dd></div>
       </dl>
-      {n.bidPct > 15 && <p className="mt-3 text-[13px] text-amber-800">Boligen er sat langt over, hvad lignende boliger er solgt for. Et bud så langt under udbudsprisen bliver ofte afvist i første omgang, så send argumenterne med.</p>}
+      {n.bidPct > 15 && <p className="mt-3 text-[13px] text-amber-800">Et bud så langt under udbudsprisen bliver ofte afvist først. Send argumenterne med.</p>}
       {n.args.length > 0 ? (
         <ol className="mt-4 space-y-3">
           {n.args.map((a, i) => (
@@ -46,7 +46,7 @@ export function Negotiation({ p, d }: { p: Project; d: Derived }) {
           ))}
         </ol>
       ) : <p className="mt-4 text-[14px] text-slate-600">Vi fandt ingen konkrete argumenter for en lavere pris. Uploader I tilstandsrapporten, kommer skaderne med her.</p>}
-      <Source text="Markedsværdi fra handler i området, skader fra tilstandsrapporten, foreningens vedtagne arbejder fra papirerne, liggetid og tidligere salg fra Boligsiden. Jeres grænse er den højeste pris, hvor konklusionens krav holder." />
+      <Source text="Handler i området, tilstandsrapporten, foreningens papirer og Boligsiden." />
     </Panel>
   );
 }

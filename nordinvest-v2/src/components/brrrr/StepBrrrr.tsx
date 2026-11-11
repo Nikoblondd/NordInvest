@@ -23,7 +23,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
     <div className="space-y-4">
       {/* Conclusion first: it is what the page is for. */}
       {v && r && i ? (
-        <section className={clsx("rounded-2xl border p-5 sm:p-6", v.kind === "koeb" ? "border-emerald-200 bg-emerald-50" : v.kind === "forhandl" ? "border-amber-200 bg-amber-50" : "border-rose-200 bg-rose-50")}>
+        <section className={clsx("rounded-2xl border border-slate-200 border-l-[3px] bg-white p-5 sm:p-6", v.kind === "koeb" ? "border-l-emerald-600" : v.kind === "forhandl" ? "border-l-amber-600" : "border-l-rose-600")}>
           <div className="flex items-start gap-3">
             <span className={clsx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", v.kind === "koeb" ? "bg-emerald-100 text-emerald-700 ring-emerald-200" : v.kind === "forhandl" ? "bg-amber-100 text-amber-700 ring-amber-200" : "bg-rose-100 text-rose-700 ring-rose-200")}>
               {v.kind === "koeb" ? <CircleCheck size={22} strokeWidth={1.8} /> : v.kind === "forhandl" ? <Handshake size={22} strokeWidth={1.8} /> : <CircleSlash size={22} strokeWidth={1.8} />}
@@ -40,7 +40,7 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
             <Kpi k="Ved +2 procentpoint" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
             <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Årligt cash flow før afdrag delt med pengene i boligen" />
           </dl>
-          <p className="mt-3 text-[13px] text-slate-600">Krav: egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>
+          <details className="group mt-3"><summary className="cursor-pointer list-none text-[13px] font-medium text-slate-500 hover:text-slate-900 [&::-webkit-details-marker]:hidden">Kravene bag anbefalingen</summary><p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">Egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p></details>
         </section>
       ) : (
         <Panel title="Konklusion">

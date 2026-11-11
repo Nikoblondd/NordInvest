@@ -112,9 +112,12 @@ export function Hero({ label, value, format = fmtKr, signed = false, sub, tone =
   const text = v == null ? fallback : `${signed && v > 0.5 ? "+" : signed && v < -0.5 ? "−" : ""}${format(signed ? Math.abs(v) : v)}`;
   return (
     <section aria-live="polite" className="ni-rise">
-      <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className={clsx("figure text-[44px] leading-[1] tracking-[-0.035em] sm:text-[64px]", t === "pos" ? "text-emerald-600" : t === "neg" ? "text-rose-600" : "text-slate-900", v == null && "text-slate-400")}>{text}</p>
+      <p className="flex items-center gap-2 text-[15px] text-slate-500">
+        {t !== "plain" && v != null && <span aria-hidden className={clsx("h-2 w-2 rounded-full", t === "pos" ? "bg-emerald-600" : "bg-rose-600")} />}
+        {label}
+      </p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className={clsx("figure text-[40px] leading-[1.02] tracking-[-0.03em] sm:text-[56px]", v == null ? "text-slate-400" : "text-slate-900")}>{text}</p>
         {d && <DeltaChip key={d.key} delta={d.delta} className="text-[13px]" />}
       </div>
       {progress != null && (

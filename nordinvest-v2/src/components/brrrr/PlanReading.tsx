@@ -62,11 +62,11 @@ export function PlanReading({ planId, doklink }: { planId: string; doklink?: str
         <div>
           <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-900"><Loader2 size={14} className="animate-spin text-blue-600" /> {STEPS[Math.min(tick, STEPS.length - 1)]}…</p>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-[width] duration-[9000ms] ease-linear" style={{ width: `${Math.min(95, 12 + tick * 14)}%` }} /></div>
-          <p className="mt-1.5 text-[12px] text-slate-500">En plan er ofte 30–80 sider. Det tager 1–3 minutter, og kun første gang.</p>
+          <p className="mt-1.5 text-[12px] text-slate-500">1–3 minutter. Kun første gang.</p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-[13px] text-slate-600">Hvad må der bygges, hvor højt, og hvad koster kravene?</p>
+          <p className="min-w-0 text-[13px] text-slate-600">Hvad må der bygges, og hvor højt?</p>
           <button type="button" onClick={read} className={clsx(btn.primary, "min-h-[36px] shrink-0 px-3 text-[13px]")}><BookOpenText size={14} /> Læs planen</button>
         </div>
       )}
@@ -86,7 +86,7 @@ export function PlanReading({ planId, doklink }: { planId: string; doklink?: str
 
   return (
     <div className="ni-rise border-b border-slate-100 px-4 py-3">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Planen tillader</p>
+      <p className="text-[13px] font-semibold text-slate-900">Planen tillader</p>
       {u.anvendelse.beskrivelse && <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] leading-snug text-slate-800">{u.anvendelse.beskrivelse} <Ref k={u.anvendelse} href={href} /></p>}
       {tiles.length > 0 && (
         <dl className="mt-2.5 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-slate-900/5">
@@ -124,7 +124,7 @@ export function PlanReading({ planId, doklink }: { planId: string; doklink?: str
         </details>
       )}
       <p className="mt-2.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-400">
-        Læst fra planens PDF{res.kilde ? ` (${res.kilde.sider} sider)` : ""}. Tjek altid paragraffen, før I handler på det.
+        Læst fra planens PDF{res.kilde ? ` (${res.kilde.sider} sider)` : ""}. Tjek paragraffen, før I handler.
         {href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-blue-700 hover:underline">Åbn planen <ExternalLink size={10} /></a>}
       </p>
     </div>

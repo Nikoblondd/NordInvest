@@ -35,7 +35,7 @@ const outfit = Outfit({
 });
 
 // Heading face: a Scandinavian grotesque for headings and key figures.
-const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap", weight: ["500", "600", "700"], preload: false, fallback: ["-apple-system", "system-ui", "sans-serif"] });
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap", weight: ["400", "500", "600", "700"], preload: false, fallback: ["-apple-system", "system-ui", "sans-serif"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://nordinvest.io"),
