@@ -42,3 +42,7 @@ agent/.env
 
 # Master key registry — never commit
 SECRETS.local.md
+
+# Valuation backtest: cached pages and dataset (rebuilt by scripts/backtest-valuation.ts --fetch)
+scripts/.cache/
+scripts/data/

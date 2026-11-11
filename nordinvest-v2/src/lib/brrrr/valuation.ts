@@ -14,6 +14,9 @@
  *      10–90 % band (5–95 % when the sample is thin), i.e. where 8 of 10 similar homes sold.
  *   6. Confidence from how many sales carry the result, how much they disagree,
  *      and how far away they are. Under 3 usable sales: no value at all.
+ *
+ * Calibrated against 2.000 real sales (scripts/backtest-valuation.ts, docs/valuation-backtest.md).
+ * Every constant marked "backtest" below was chosen on the tune half and confirmed on the test half.
  */
 
 import { clamp, effectiveN, haversineKm, mad, median, roundKr, wQuantile } from "./stats";
@@ -104,6 +107,18 @@ const STEPS: { radiusKm: number; yearsBack: number }[] = [
 ];
 const MIN_SALES = 3;
 const TARGET_SALES = 12;
+/** Backtest: sales in buildings of the same age predict best, so the weight halves for every ~10 years' difference (was ~28). */
+const YEAR_SCALE = 15;
+/** Backtest: the home's own earlier sale beats the neighbours' (flats: 8 % median error alone against 13 %), so it counts as more sales than before (was 8) and up to 15 years back (was 10). */
+const ANCHOR_SALES: Record<"flat" | "other", number> = { flat: 30, other: 16 };
+const ANCHOR_MAX_YEARS = 15;
+/** Backtest: the raw 10–90 % band held only 7 of 10 actual prices, so it is stretched (in log terms) until it holds 8 of 10. */
+const BAND_STRETCH: Record<"flat" | "other", number> = { flat: 1.15, other: 1.45 };
+/** Backtest: bands under ±12 % held only half of the actual prices; no home is known more precisely than that from neighbours' sales. */
+const BAND_MIN_HALF = 0.12;
+
+/** A sale dated in or before the year the house was built is a sale of the plot or of a project, not of the home. */
+const beforeBuilt = (date: string, yearBuilt?: number | null) => !!yearBuilt && Number(date.slice(0, 4)) <= yearBuilt;
 
 export const quarterKey = (iso: string) => {
   const [y, m] = iso.split("-").map(Number);
@@ -149,9 +164,11 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   // for renovation or a forced sale: not a market price for a home as it stands.
   const QUICK = 18;
   const quick = sales.filter((s) => s.type === subject.type && s.resoldWithinMonths != null && s.resoldWithinMonths < QUICK).length;
+  const plots = sales.filter((s) => s.type === subject.type && beforeBuilt(s.date, s.yearBuilt)).length;
   const base = sales.filter((s) =>
     s.type === subject.type &&
     !(s.resoldWithinMonths != null && s.resoldWithinMonths < QUICK) &&
+    !beforeBuilt(s.date, s.yearBuilt) &&
     s.price >= 100_000 &&
     s.area > 10 &&
     s.price / s.area >= 2_000 && s.price / s.area <= 200_000 &&
@@ -178,13 +195,14 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
       const dW = Math.exp(-(distanceKm ?? 1) / 0.8);
       const tW = Math.exp(-months / 24);
       const aW = Math.exp(-Math.abs(Math.log(ratio)) / 0.3);
-      const yW = subject.yearBuilt && s.yearBuilt ? Math.exp(-Math.abs(subject.yearBuilt - s.yearBuilt) / 40) : 0.85;
+      const yW = subject.yearBuilt && s.yearBuilt ? Math.exp(-Math.abs(subject.yearBuilt - s.yearBuilt) / YEAR_SCALE) : 0.85;
       pick.push({ ...s, distanceKm, monthsAgo: months, timeFactor: tf ?? 1, sizeFactor, rawPpm, adjPpm, weight: dW * tW * aW * yW });
     }
     if (pick.length >= TARGET_SALES) break;
   }
 
   if (quick) method.push(`${quick} ${quick === 1 ? "handel" : "handler"} udeladt, fordi boligen kom til salg igen under ${QUICK} måneder efter (typisk projektkøb eller tvangssalg).`);
+  if (plots) method.push(`${plots} ${plots === 1 ? "handel" : "handler"} udeladt, fordi ${plots === 1 ? "den" : "de"} ligger før eller i husets byggeår (salg af grund eller projekt, ikke af boligen).`);
   method.push(`Handler af samme boligtype inden for ${step.radiusKm.toString().replace(".", ",")} km og ${step.yearsBack} år, 60–160 % af boligens areal.`);
 
   // Robust outlier cut on log kr/m².
@@ -224,16 +242,21 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   const se = (mad(pick.map((c) => c.adjPpm)) || mid * 0.1) / Math.sqrt(Math.max(1, nEff));
   lo = Math.min(lo, mid - se);
   hi = Math.max(hi, mid + se);
+  // Stretched and floored so that 8 of 10 actual sale prices fall inside (see the backtest).
+  const stretch = BAND_STRETCH[subject.type === "lejlighed" ? "flat" : "other"];
+  lo = Math.min(mid * Math.pow(lo / mid, stretch), mid * (1 - BAND_MIN_HALF));
+  hi = Math.max(mid * Math.pow(hi / mid, stretch), mid * (1 + BAND_MIN_HALF));
   const dispersion0 = (hi - lo) / mid;
 
   // The home's own earlier sale, brought forward with the index, is the single
   // best predictor of its price. It is blended in like a number of extra sales
-  // that shrinks with its age; a sale more than 10 years old is not used.
+  // that shrinks with its age; a sale more than 15 years old, or from before the
+  // house was built (the plot), is not used.
   let anchor: { date: string; price: number; factor: number; estimate: number; weightAsSales: number } | null = null;
   const priors = (subject.priorSales ?? [])
-    .filter((p) => p.price > 100_000 && p.date < today.toISOString().slice(0, 10))
+    .filter((p) => p.price > 100_000 && p.date < today.toISOString().slice(0, 10) && !beforeBuilt(p.date, subject.yearBuilt))
     .map((p) => ({ ...p, years: monthsBetween(p.date, today) / 12 }))
-    .filter((p) => p.years >= 1.5 && p.years <= 10)
+    .filter((p) => p.years >= 1.5 && p.years <= ANCHOR_MAX_YEARS)
     .sort((a, b) => a.years - b.years);
   let midAdj = mid, loAdj = lo, hiAdj = hi;
   if (priors.length) {
@@ -242,7 +265,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
     if (tf != null) {
       const sizeRatio = p.area && p.area > 10 ? subject.area / p.area : 1;
       const est = p.price * tf * sizeRatio;
-      const k = 8 * Math.exp(-p.years / 6);
+      const k = ANCHOR_SALES[subject.type === "lejlighed" ? "flat" : "other"] * Math.exp(-p.years / 6);
       const blended = Math.exp((nEff * Math.log(mid * subject.area) + k * Math.log(est)) / (nEff + k)) / subject.area;
       const shift = blended / mid;
       midAdj = blended; loAdj = lo * shift; hiAdj = hi * shift;
@@ -265,13 +288,19 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   if (!indexOk) reasons.push("Prisindekset fra Danmarks Statistik kunne ikke hentes, så ældre handler er ikke fremskrevet.");
   if (pick.some((c) => c.areaSource === "bolig")) reasons.push("For nogle handler er arealet boligens nuværende areal, ikke arealet på handelstidspunktet.");
 
+  // Backtest: what separates good values from poor ones is the home's own earlier sale and the width of the
+  // interval, not the number of sales. Measured median error: "høj" about 8 %, "middel" about 13 %, "lav" about 23 %.
+  // Houses never reach "høj": plot, condition and extensions are not in the sales data.
   let confidence: Confidence = "lav";
-  if (nEff >= 10 && dispersion <= 0.45 && indexOk && (medDist ?? 99) <= 2) confidence = "høj";
-  else if (nEff >= 5 && dispersion <= 0.7) confidence = "middel";
+  if (subject.type !== "hus" && anchor && dispersion <= 0.6 && indexOk) confidence = "høj";
+  else if (nEff >= 3 && dispersion <= 0.8) confidence = "middel";
+  if (confidence !== "høj" && !anchor) reasons.push("Boligen har ingen egen tidligere handel inden for 15 år at støtte sig til; værdien bygger alene på andre boligers handler.");
+  if (subject.type === "hus") reasons.push("Huse varierer mere end lejligheder (grund, stand, tilbygninger), så sikkerheden kan højst blive middel.");
 
   method.push(`Hver pris er fremskrevet til vurderingsdagens kvartal med ${index?.label ?? "et prisindeks"} og omregnet til kr/m².`);
   method.push(`Størrelseskorrektion: kr/m² antages at falde med arealet i potens ${SIZE_BETA.toString().replace(".", ",")} (mindre boliger koster mere pr. m²). Det er en antagelse.`);
   method.push("Vægtning efter afstand, alder på handlen, størrelse og byggeår. Værdien er den vægtede median.");
+  method.push("Intervallet er kalibreret mod faktiske salgspriser, så omkring 8 af 10 solgte boliger ligger inden for det.");
   method.push("Handelspriserne dækker boliger i alle stande, så værdien gælder en bolig i almindelig stand for området.");
 
   return {

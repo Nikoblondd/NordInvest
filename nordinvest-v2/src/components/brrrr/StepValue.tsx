@@ -13,6 +13,14 @@ import { Panel, Source, Missing } from "./parts";
 
 const TYPE_LABEL: Record<string, string> = { lejlighed: "Ejerlejlighed", hus: "Villa/hus", raekkehus: "Rækkehus", fritidshus: "Fritidshus", andet: "Anden type" };
 
+/** Measured, not promised: the model valued 984 sold homes it had never seen (docs/valuation-backtest.md, Nov 2026). */
+const ACCURACY: Record<string, string> = {
+  lejlighed: "Testet mod faktiske salg: for ejerlejligheder ligger værdien typisk 10 % fra den pris, boligen blev solgt for (377 testede salg).",
+  raekkehus: "Testet mod faktiske salg: for rækkehuse ligger værdien typisk 8 % fra salgsprisen (52 testede salg, så tallet er usikkert).",
+  hus: "Testet mod faktiske salg: for huse ligger værdien typisk 24 % fra salgsprisen (510 testede salg). Grund, stand og tilbygninger kendes ikke, så brug intervallet og ikke midten.",
+  andet: "Modellen er testet mod 984 faktiske salg. I 8 ud af 10 tilfælde lå salgsprisen inden for intervallet.",
+};
+
 export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Project; d: Derived; update: Update; refresh: () => void; refreshing: boolean; next: () => void }) {
   const L = p.listing;
   const b = p.bbr;
@@ -90,6 +98,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
               )}
 
               <ul className="mt-4 space-y-1.5 text-[14px] text-slate-600">
+                <li className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />{ACCURACY[p.listing.type] ?? ACCURACY.andet}</li>
                 {ok.reasons.map((r) => <li key={r} className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />{r}</li>)}
                 {ok.anchor && <li className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />Boligens eget salg {date(ok.anchor.date)} for {kr(ok.anchor.price)} er fremskrevet med prisindekset til {kr(ok.anchor.estimate)} og vejer som {ok.anchor.weightAsSales.toFixed(1).replace(".", ",")} handler.</li>}
               </ul>

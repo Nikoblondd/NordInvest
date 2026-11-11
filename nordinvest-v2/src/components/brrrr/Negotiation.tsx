@@ -20,6 +20,7 @@ export function Negotiation({ p, d }: { p: Project; d: Derived }) {
     daysOnMarket: p.listing.daysOnMarket,
     priorSales: p.listing.priorSales ?? [],
     energyLabel: p.listing.energyLabel,
+    associationShare: p.papers?.summary?.shareTotals?.vedtaget ?? null,
   }), [p, d]);
   const [copied, setCopied] = useState(false);
   if (!n) return null;
@@ -45,7 +46,7 @@ export function Negotiation({ p, d }: { p: Project; d: Derived }) {
           ))}
         </ol>
       ) : <p className="mt-4 text-[14px] text-slate-600">Vi fandt ingen konkrete argumenter for en lavere pris. Uploader I tilstandsrapporten, kommer skaderne med her.</p>}
-      <Source text="Markedsværdi fra handler i området, skader fra tilstandsrapporten, liggetid og tidligere salg fra Boligsiden. Jeres grænse er den højeste pris, hvor konklusionens krav holder." />
+      <Source text="Markedsværdi fra handler i området, skader fra tilstandsrapporten, foreningens vedtagne arbejder fra papirerne, liggetid og tidligere salg fra Boligsiden. Jeres grænse er den højeste pris, hvor konklusionens krav holder." />
     </Panel>
   );
 }

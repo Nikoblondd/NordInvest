@@ -97,12 +97,65 @@ describe("valueFromSales", () => {
     expect(v.status === "ok" && v.radiusKm).toBeGreaterThanOrEqual(3);
   });
 
-  it("high confidence needs many close, consistent, indexed sales", () => {
-    const idx = { label: "DST", series: { "2026K2": 100, "2026K3": 100 } };
-    const v = valueFromSales(subject, Array.from({ length: 14 }, (_, i) => sale(i, { price: 80 * (39_500 + (i % 3) * 500) })), idx, today);
+  // Changed after the backtest (docs/valuation-backtest.md): many consistent sales alone gave "høj" before,
+  // but measured error was no lower than "middel". The home's own earlier sale is what earns "høj".
+  it("high confidence needs close, consistent, indexed sales and the home's own earlier sale", () => {
+    const idx = { label: "DST", series: { "2022K2": 100, "2026K2": 100, "2026K3": 100 } };
+    const many = Array.from({ length: 14 }, (_, i) => sale(i, { price: 80 * (39_500 + (i % 3) * 500) }));
+    const v = valueFromSales({ ...subject, priorSales: [{ date: "2022-05-01", price: 3_200_000, area: 80 }] }, many, idx, today);
     expect(v.status === "ok" && v.confidence).toBe("høj");
+    const noOwn = valueFromSales(subject, many, idx, today);
+    expect(noOwn.status === "ok" && noOwn.confidence).toBe("middel");
     const w = valueFromSales(subject, Array.from({ length: 4 }, (_, i) => sale(i, { price: 80 * (25_000 + i * 12_000) })), null, today);
     expect(w.status === "ok" && w.confidence).toBe("lav");
+  });
+
+  it("a house never gets high confidence, even with its own earlier sale", () => {
+    const idx = { label: "DST", series: { "2022K2": 100, "2026K2": 100, "2026K3": 100 } };
+    const hus = Array.from({ length: 14 }, (_, i) => sale(i, { type: "hus", area: 140, price: 140 * (20_000 + (i % 3) * 200), yearBuilt: 1970 }));
+    const v = valueFromSales({ ...subject, type: "hus", area: 140, yearBuilt: 1970, priorSales: [{ date: "2022-05-01", price: 2_800_000, area: 140 }] }, hus, idx, today);
+    expect(v.status === "ok" && v.confidence).toBe("middel");
+  });
+
+  it("leaves out sales from before the house was built (the plot), as comparables and as the home's own sale", () => {
+    const built = Array.from({ length: 6 }, (_, i) => sale(i, { type: "hus", area: 150, price: 150 * 20_000, yearBuilt: 2010 }));
+    const plots = Array.from({ length: 6 }, (_, i) => sale(40 + i, { type: "hus", area: 150, price: 600_000, date: "2024-03-01", yearBuilt: 2025 }));
+    const s: Subject = { ...subject, type: "hus", area: 150, yearBuilt: 2023, priorSales: [{ date: "2022-06-01", price: 700_000 }] };
+    const v = valueFromSales(s, [...built, ...plots], null, today);
+    if (v.status !== "ok") throw new Error("expected ok");
+    expect(v.nUsed).toBe(6);
+    expect(v.value.mid).toBe(3_000_000);
+    expect(v.anchor).toBeNull();
+    expect(v.method.some((m) => m.includes("byggeår"))).toBe(true);
+  });
+
+  it("the interval is never narrower than ±12 % and is wider for houses than for flats", () => {
+    const same = valueFromSales(subject, Array.from({ length: 10 }, (_, i) => sale(i)), null, today);
+    if (same.status !== "ok") throw new Error("expected ok");
+    expect(same.ppm.low).toBe(35_200);
+    expect(same.ppm.high).toBe(44_800);
+    const spread = (type: "lejlighed" | "hus") => {
+      const v = valueFromSales({ ...subject, type }, Array.from({ length: 30 }, (_, i) => sale(i, { type, price: 80 * (30_000 + i * 700) })), null, today);
+      if (v.status !== "ok") throw new Error("expected ok");
+      return v.dispersion;
+    };
+    expect(spread("hus")).toBeGreaterThan(spread("lejlighed"));
+  });
+
+  it("the home's own earlier sale weighs more for a flat than for a house, and counts up to 15 years back", () => {
+    const idx = { label: "DST", series: { "2013K2": 100, "2022K2": 100, "2026K2": 100, "2026K3": 100 } };
+    const comps = (type: "lejlighed" | "hus") => Array.from({ length: 8 }, (_, i) => sale(i, { type }));
+    const own = [{ date: "2022-05-01", price: 4_000_000, area: 80 }];
+    const flat = valueFromSales({ ...subject, priorSales: own }, comps("lejlighed"), idx, today);
+    const house = valueFromSales({ ...subject, type: "hus", priorSales: own }, comps("hus"), idx, today);
+    if (flat.status !== "ok" || house.status !== "ok" || !flat.anchor || !house.anchor) throw new Error("expected anchors");
+    expect(flat.anchor.weightAsSales).toBeGreaterThan(house.anchor.weightAsSales);
+    expect(flat.value.mid).toBeGreaterThan(house.value.mid);
+    expect(house.value.mid).toBeGreaterThan(3_200_000);
+    const old = valueFromSales({ ...subject, priorSales: [{ date: "2013-05-01", price: 4_000_000, area: 80 }] }, comps("lejlighed"), idx, today);
+    expect(old.status === "ok" && old.anchor?.date).toBe("2013-05-01");
+    const tooOld = valueFromSales({ ...subject, priorSales: [{ date: "2009-05-01", price: 4_000_000, area: 80 }] }, comps("lejlighed"), idx, today);
+    expect(tooOld.status === "ok" && tooOld.anchor).toBeNull();
   });
 
   it("range always contains the middle", () => {

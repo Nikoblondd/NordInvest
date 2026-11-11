@@ -19,6 +19,7 @@ import { StepValue } from "./StepValue";
 import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
 import { StepRent } from "./StepRent";
+import { StepPapers } from "./StepPapers";
 import { StepBrrrr } from "./StepBrrrr";
 import { Hero } from "./Ticker";
 import { planArea } from "@/lib/brrrr/floorplan";
@@ -30,7 +31,8 @@ const STEPS = [
   { id: "plan", n: 2, label: "Plantegning" },
   { id: "renovering", n: 3, label: "Renovering" },
   { id: "leje", n: 4, label: "Leje" },
-  { id: "brrrr", n: 5, label: "Konklusion" },
+  { id: "papirer", n: 5, label: "Papirer" },
+  { id: "brrrr", n: 6, label: "Konklusion" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
@@ -145,10 +147,11 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const vd = d.verdict;
   const drawn = planArea(p.plan.before ?? { rooms: [] } as never);
   const done: Record<StepId, boolean> = {
-    vaerdi: !!d.value, plan: drawn > 0, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, brrrr: !!vd,
+    vaerdi: !!d.value, plan: drawn > 0, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, papirer: (p.papers?.docs.length ?? 0) > 0, brrrr: !!vd,
   };
   const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
   const gap = d.value && p.listing.price ? d.value.asIs.mid - p.listing.price : null;
+  const ps = p.papers?.summary ?? null;
   const hero =
     step === "vaerdi" ? <Hero label="Værdi som den står" value={d.value?.asIs.mid ?? null}
       sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>{kr(Math.abs(gap))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />
@@ -158,6 +161,10 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       sub={d.value ? <>Værdi efter {kr(d.value.after.mid)} · renovering {kr(d.renovation * (1 + p.assumptions.contingencyPct / 100))}</> : "Kræver en markedsværdi i trin 1."} />
     : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"
       sub={d.result ? <>Leje {krMd(d.result.monthly.rent)} · før afdrag</> : "Kræver leje og finansiering."} />
+    : step === "papirer" ? (ps?.shareTotals
+      ? <Hero label="Jeres andel af foreningens regninger" value={Math.round(ps.shareTotals.total / 100) * 100} fallback="0 kr" tone={ps.shareTotals.total > 0 ? "neg" : "plain"} sub={`${ps.flags.length} forhold fundet i ${p.papers?.docs.length ?? 0} dokumenter`} />
+      : <Hero label="Forhold at kende før I byder" value={ps ? ps.flags.length : null} format={(n) => String(Math.round(n))} fallback="Ingen papirer endnu" tone={ps && ps.flags.some((f) => f.level === "hoej") ? "neg" : "plain"}
+          sub={ps ? `${ps.flags.filter((f) => f.level === "hoej").length} alvorlige · ${p.papers?.docs.length ?? 0} dokumenter læst` : "Træk referater, regnskab og rapporter ind herunder."} />)
     : <Hero label={vd ? vd.title : "Konklusion"} value={d.result?.equityCreated ?? null} signed tone={vd?.kind === "drop" ? "neg" : vd?.kind === "koeb" ? "pos" : "plain"}
       sub="friværdi, når boligen er omlagt" />;
 
@@ -234,7 +241,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         {step === "vaerdi" && <StepValue p={p} d={d} update={update} refresh={refresh} refreshing={refreshing} next={() => go("plan")} />}
         {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
-        {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("brrrr")} />}
+        {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("papirer")} />}
+        {step === "papirer" && <StepPapers p={p} update={update} next={() => go("brrrr")} />}
         {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} />}
         {p.draft && isOwner && step === "brrrr" && (
           <section className="mt-8 flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">

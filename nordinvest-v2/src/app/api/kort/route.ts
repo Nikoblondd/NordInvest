@@ -16,7 +16,7 @@ type Feature = { type: "Feature"; geometry: unknown; properties: Record<string, 
 async function plans(layer: "forslag" | "vedtaget", bbox: number[]): Promise<Feature[]> {
   const since = new Date(); since.setMonth(since.getMonth() - 24);
   const filter = `BBOX(geometri,${bbox.join(",")},'EPSG:4326')${layer === "vedtaget" ? ` AND datovedt >= ${ymd(since)}` : ""}`;
-  const props = "plannavn,plannr,kommunenavn,anvendelsegenerel,datoforsl,datovedt,datostart,datoslut,doklink,maxetager,bygm2,boligenhed,geometri";
+  const props = "planid,plannavn,plannr,kommunenavn,anvendelsegenerel,datoforsl,datovedt,datostart,datoslut,doklink,maxetager,bygm2,boligenhed,geometri";
   const url = `${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=pdk:theme_pdk_lokalplan_${layer}&outputFormat=application/json&count=150&srsName=EPSG:4326&propertyName=${props}&CQL_FILTER=${encodeURIComponent(filter)}`;
   const r = await fetch(url, { next: { revalidate: 6 * 3600 }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
   const j = (await r?.json().catch(() => null)) as { features?: Feature[] } | null;

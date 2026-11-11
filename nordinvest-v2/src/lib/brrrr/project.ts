@@ -106,6 +106,8 @@ export type Project = {
   architect?: { hash: string; at: string; review: ArchReview } | null;
   /** The architect's last written advice on what adds value (asked on demand). */
   advice?: Advice | null;
+  /** The papers of the purchase (referater, regnskab, vedtægter…) read one by one, and the case seen as a whole. */
+  papers?: Papers | null;
 };
 
 export type Advice = {
@@ -177,3 +179,11 @@ export function newProject(id: string, owner: { id: string; name: string }, list
     assumptions: { ...DEFAULT_ASSUMPTIONS, costs: [] }, illustrations: [], notes: "",
   };
 }
+
+export type Papers = {
+  docs: import("@/lib/mappe/checklist").DocReview[];
+  /** The flat's fordelingstal when the member typed it (otherwise it is looked for in the papers). */
+  fordelingstal?: { taeller: number | null; naevner: number | null } | null;
+  summary?: import("@/lib/mappe/summary").CaseSummary | null;
+  summaryAt?: string | null;
+};

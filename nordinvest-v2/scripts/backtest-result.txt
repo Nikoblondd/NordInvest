@@ -1,18 +1,143 @@
-PR. OMRÅDE
-Aarhus C, ejerlejlighed: 12 testboliger, median afvigelse 17,4 %
-København NV, ejerlejlighed: 12 testboliger, median afvigelse 9,0 %
-Odense SV, villa: 9 testboliger, median afvigelse 30,9 %
-Aalborg, ejerlejlighed: 12 testboliger, median afvigelse 20,5 %
-Viborg, villa: 10 testboliger, median afvigelse 33,4 %
+Datasæt: 19.727 tinglyste handler læst 2026-11-11 (178 postnummer/type-par). Testhandler: 2013 (fra 2019-01-01, højst 60 pr. område og type).
 
-EKSEMPLER (én pr. område)
-Aarhus C, ejerlejlighed: Anholtsgade 11, 2. th, 8000 — solgt 2024-12-10 for 2.600.000 kr (66 m²). Værdi før salget: 2.390.000 kr (spænd 1.615.000–3.220.000), sikkerhed middel, 23 handler. Afvigelse -8,1 %.
-København NV, ejerlejlighed: Houmanns Allé 10, 2. tv, 2400 — solgt 2024-12-08 for 2.925.000 kr (58 m²). Værdi før salget: 2.770.000 kr (spænd 2.200.000–3.410.000), sikkerhed høj, 45 handler. Afvigelse -5,3 %.
-Odense SV, villa: Bronzevej 25A, 5250 — solgt 2024-09-10 for 1.000.000 kr (160 m²). Værdi før salget: 1.465.000 kr (spænd 845.000–5.100.000), sikkerhed lav, 29 handler. Afvigelse 46,5 %.
-Aalborg, ejerlejlighed: Strubjerg 25, 3. mf, 9400 — solgt 2024-10-09 for 955.000 kr (60 m²). Værdi før salget: 715.000 kr (spænd 410.000–1.590.000), sikkerhed lav, 13 handler. Afvigelse -25,1 %.
-Viborg, villa: Tapdrupvænget 2, 8800 — solgt 2024-10-24 for 3.700.000 kr (212 m²). Værdi før salget: 2.590.000 kr (spænd 1.205.000–5.470.000), sikkerhed lav, 21 handler. Afvigelse -30,0 %.
+===== TUNE-SÆT (brugt til at finde rettelserne) =====
+SAMLET                             n= 988  median fejl  15,0 %  ±10 %: 34 %  ±20 %: 60 %  bias  -1,9 %  i interval 81 %  afvist 41
 
-SAMLET: 57 testboliger, 55 fik en værdi, 2 afvist pga. for få handler.
-Median absolut afvigelse: 19,0 %
-Inden for ±10 %: 29 %   Inden for ±20 %: 53 %
-Faktisk pris inden for det viste spænd: 75 %
+BOLIGTYPE
+  Ejerlejlighed                    n= 387  median fejl  10,9 %  ±10 %: 47 %  ±20 %: 78 %  bias  -0,5 %  i interval 82 %  afvist 6
+  Hus                              n= 572  median fejl  21,7 %  ±10 %: 25 %  ±20 %: 47 %  bias  -3,3 %  i interval 80 %  afvist 30
+  Rækkehus                         n=  29  median fejl  12,0 %  ±10 %: 34 %  ±20 %: 72 %  bias  -7,4 %  i interval 79 %  afvist 5
+
+LANDSDEL
+  Bornholm                         n=  17  median fejl  16,5 %  ±10 %: 29 %  ±20 %: 53 %  bias  -9,2 %  i interval 76 %  afvist 1
+  Byen København                   n= 128  median fejl  10,1 %  ±10 %: 50 %  ±20 %: 81 %  bias   0,1 %  i interval 88 %  afvist 0
+  Fyn                              n=  77  median fejl  15,6 %  ±10 %: 29 %  ±20 %: 57 %  bias   3,9 %  i interval 86 %  afvist 4
+  Københavns omegn                 n=  85  median fejl  10,7 %  ±10 %: 44 %  ±20 %: 72 %  bias   0,0 %  i interval 84 %  afvist 2
+  Nordjylland                      n=  94  median fejl  20,5 %  ±10 %: 22 %  ±20 %: 48 %  bias  -7,0 %  i interval 79 %  afvist 3
+  Nordsjælland                     n=  64  median fejl  18,2 %  ±10 %: 23 %  ±20 %: 58 %  bias   2,1 %  i interval 75 %  afvist 2
+  Sydjylland                       n= 153  median fejl  14,6 %  ±10 %: 38 %  ±20 %: 59 %  bias   0,4 %  i interval 78 %  afvist 1
+  Vest- og Sydsjælland             n=  81  median fejl  22,4 %  ±10 %: 26 %  ±20 %: 46 %  bias  -3,9 %  i interval 68 %  afvist 12
+  Vestjylland                      n= 109  median fejl  19,7 %  ±10 %: 23 %  ±20 %: 52 %  bias  -2,8 %  i interval 84 %  afvist 8
+  Østjylland                       n= 126  median fejl  15,3 %  ±10 %: 34 %  ±20 %: 59 %  bias  -4,4 %  i interval 81 %  afvist 3
+  Østsjælland                      n=  54  median fejl  12,0 %  ±10 %: 41 %  ±20 %: 65 %  bias  -4,1 %  i interval 81 %  afvist 5
+
+BYGGEÅR
+  før 1930                         n= 260  median fejl  13,2 %  ±10 %: 36 %  ±20 %: 64 %  bias  -1,7 %  i interval 77 %  afvist 13
+  1930–59                          n= 288  median fejl  14,7 %  ±10 %: 36 %  ±20 %: 61 %  bias  -1,8 %  i interval 84 %  afvist 10
+  1960–79                          n= 291  median fejl  16,8 %  ±10 %: 29 %  ±20 %: 57 %  bias   0,4 %  i interval 84 %  afvist 11
+  1980–99                          n=  51  median fejl  16,7 %  ±10 %: 33 %  ±20 %: 57 %  bias  -9,9 %  i interval 82 %  afvist 6
+  2000 og senere                   n=  98  median fejl  16,0 %  ±10 %: 36 %  ±20 %: 57 %  bias  -4,7 %  i interval 73 %  afvist 1
+
+STØRRELSE
+  under 50 m²                      n=  25  median fejl   7,8 %  ±10 %: 56 %  ±20 %: 88 %  bias  -3,2 %  i interval 88 %  afvist 3
+  50–74 m²                         n= 144  median fejl   8,8 %  ±10 %: 52 %  ±20 %: 75 %  bias   1,4 %  i interval 83 %  afvist 5
+  75–99 m²                         n= 171  median fejl  11,8 %  ±10 %: 39 %  ±20 %: 77 %  bias  -1,8 %  i interval 84 %  afvist 11
+  100–139 m²                       n= 288  median fejl  16,5 %  ±10 %: 31 %  ±20 %: 60 %  bias  -1,3 %  i interval 82 %  afvist 5
+  140–179 m²                       n= 219  median fejl  19,7 %  ±10 %: 27 %  ±20 %: 50 %  bias  -6,0 %  i interval 79 %  afvist 4
+  180 m² og over                   n= 141  median fejl  28,2 %  ±10 %: 21 %  ±20 %: 34 %  bias  -2,8 %  i interval 74 %  afvist 13
+
+SALGSÅR
+  2019                             n= 152  median fejl  13,8 %  ±10 %: 34 %  ±20 %: 66 %  bias  -2,6 %  i interval 85 %  afvist 14
+  2020                             n= 185  median fejl  15,7 %  ±10 %: 30 %  ±20 %: 61 %  bias  -2,3 %  i interval 81 %  afvist 7
+  2021                             n= 251  median fejl  13,9 %  ±10 %: 34 %  ±20 %: 61 %  bias  -2,5 %  i interval 86 %  afvist 10
+  2022                             n= 153  median fejl  16,5 %  ±10 %: 35 %  ±20 %: 56 %  bias  -5,4 %  i interval 75 %  afvist 3
+  2023                             n= 127  median fejl  16,5 %  ±10 %: 37 %  ±20 %: 57 %  bias   2,1 %  i interval 79 %  afvist 5
+  2024                             n=  97  median fejl  14,9 %  ±10 %: 36 %  ±20 %: 56 %  bias   0,3 %  i interval 74 %  afvist 2
+  2025                             n=  23  median fejl  13,2 %  ±10 %: 22 %  ±20 %: 70 %  bias  -7,8 %  i interval 74 %  afvist 0
+
+ANTAL BRUGTE HANDLER
+  3–5                              n=  48  median fejl  26,4 %  ±10 %: 17 %  ±20 %: 40 %  bias   3,3 %  i interval 67 %  afvist 0
+  6–11                             n= 110  median fejl  16,4 %  ±10 %: 29 %  ±20 %: 53 %  bias  -1,1 %  i interval 75 %  afvist 0
+  12–24                            n= 578  median fejl  16,1 %  ±10 %: 34 %  ±20 %: 59 %  bias  -2,8 %  i interval 82 %  afvist 0
+  25 og flere                      n= 252  median fejl  12,5 %  ±10 %: 39 %  ±20 %: 69 %  bias  -0,5 %  i interval 83 %  afvist 0
+
+SØGERADIUS
+  1,5 km / 3 år                    n= 262  median fejl  10,7 %  ±10 %: 47 %  ±20 %: 76 %  bias  -1,6 %  i interval 83 %  afvist 0
+  3 km / 4 år                      n= 356  median fejl  16,5 %  ±10 %: 29 %  ±20 %: 57 %  bias  -2,9 %  i interval 85 %  afvist 0
+  6 km / 5 år                      n= 370  median fejl  19,1 %  ±10 %: 28 %  ±20 %: 52 %  bias  -1,4 %  i interval 75 %  afvist 0
+
+AFSTAND TIL HANDLERNE (median)
+  under 0,5 km                     n=  45  median fejl  13,2 %  ±10 %: 36 %  ±20 %: 64 %  bias  -2,5 %  i interval 76 %  afvist 0
+  0,5–1 km                         n= 211  median fejl  11,2 %  ±10 %: 45 %  ±20 %: 76 %  bias  -0,9 %  i interval 84 %  afvist 0
+  1–2 km                           n= 331  median fejl  15,0 %  ±10 %: 31 %  ±20 %: 60 %  bias  -2,2 %  i interval 84 %  afvist 0
+  over 2 km                        n= 401  median fejl  19,4 %  ±10 %: 29 %  ±20 %: 51 %  bias  -2,1 %  i interval 77 %  afvist 0
+
+BOLIGENS EGET TIDLIGERE SALG BRUGT
+  ja                               n= 567  median fejl  12,6 %  ±10 %: 40 %  ±20 %: 69 %  bias  -5,1 %  i interval 85 %  afvist 0
+  nej                              n= 421  median fejl  21,4 %  ±10 %: 25 %  ±20 %: 48 %  bias   5,5 %  i interval 75 %  afvist 0
+
+SIKKERHED
+  høj                              n= 231  median fejl   8,4 %  ±10 %: 55 %  ±20 %: 87 %  bias  -2,3 %  i interval 87 %  afvist 0
+  middel                           n= 191  median fejl  14,8 %  ±10 %: 35 %  ±20 %: 61 %  bias   3,9 %  i interval 72 %  afvist 0
+  lav                              n= 566  median fejl  21,0 %  ±10 %: 25 %  ±20 %: 49 %  bias  -3,4 %  i interval 81 %  afvist 0
+
+===== TEST-SÆT (kun brugt til at måle) =====
+SAMLET                             n= 939  median fejl  15,8 %  ±10 %: 36 %  ±20 %: 60 %  bias  -1,1 %  i interval 79 %  afvist 45
+
+BOLIGTYPE
+  Ejerlejlighed                    n= 377  median fejl  10,2 %  ±10 %: 49 %  ±20 %: 76 %  bias  -1,1 %  i interval 77 %  afvist 6
+  Hus                              n= 510  median fejl  23,6 %  ±10 %: 24 %  ±20 %: 45 %  bias  -1,5 %  i interval 79 %  afvist 34
+  Rækkehus                         n=  52  median fejl   8,4 %  ±10 %: 54 %  ±20 %: 83 %  bias  -1,8 %  i interval 83 %  afvist 5
+
+LANDSDEL
+  Bornholm                         n=  15  median fejl  18,3 %  ±10 %: 13 %  ±20 %: 53 %  bias   6,0 %  i interval 87 %  afvist 2
+  Byen København                   n= 162  median fejl   8,9 %  ±10 %: 57 %  ±20 %: 81 %  bias  -0,9 %  i interval 80 %  afvist 0
+  Fyn                              n=  71  median fejl  17,1 %  ±10 %: 32 %  ±20 %: 55 %  bias   0,7 %  i interval 85 %  afvist 4
+  Københavns omegn                 n=  81  median fejl  14,9 %  ±10 %: 38 %  ±20 %: 67 %  bias  -2,8 %  i interval 73 %  afvist 1
+  Nordjylland                      n=  90  median fejl  21,2 %  ±10 %: 29 %  ±20 %: 47 %  bias   3,9 %  i interval 80 %  afvist 0
+  Nordsjælland                     n=  45  median fejl  19,6 %  ±10 %: 24 %  ±20 %: 53 %  bias  -2,8 %  i interval 71 %  afvist 3
+  Sydjylland                       n= 144  median fejl  16,9 %  ±10 %: 34 %  ±20 %: 58 %  bias  -6,0 %  i interval 83 %  afvist 3
+  Vest- og Sydsjælland             n=  71  median fejl  21,5 %  ±10 %: 24 %  ±20 %: 48 %  bias   0,0 %  i interval 68 %  afvist 15
+  Vestjylland                      n=  86  median fejl  17,8 %  ±10 %: 23 %  ±20 %: 51 %  bias  -9,4 %  i interval 78 %  afvist 7
+  Østjylland                       n= 118  median fejl  15,4 %  ±10 %: 36 %  ±20 %: 55 %  bias  -1,3 %  i interval 79 %  afvist 6
+  Østsjælland                      n=  56  median fejl  14,8 %  ±10 %: 45 %  ±20 %: 61 %  bias   5,6 %  i interval 80 %  afvist 4
+
+BYGGEÅR
+  før 1930                         n= 263  median fejl  17,2 %  ±10 %: 32 %  ±20 %: 57 %  bias  -0,7 %  i interval 73 %  afvist 17
+  1930–59                          n= 272  median fejl  15,0 %  ±10 %: 34 %  ±20 %: 60 %  bias  -3,0 %  i interval 81 %  afvist 11
+  1960–79                          n= 249  median fejl  16,3 %  ±10 %: 36 %  ±20 %: 57 %  bias   2,2 %  i interval 81 %  afvist 8
+  1980–99                          n=  58  median fejl  13,6 %  ±10 %: 41 %  ±20 %: 64 %  bias   0,9 %  i interval 76 %  afvist 4
+  2000 og senere                   n=  97  median fejl  10,4 %  ±10 %: 49 %  ±20 %: 68 %  bias  -5,8 %  i interval 81 %  afvist 5
+
+STØRRELSE
+  under 50 m²                      n=  42  median fejl  11,9 %  ±10 %: 43 %  ±20 %: 79 %  bias   4,4 %  i interval 71 %  afvist 3
+  50–74 m²                         n= 142  median fejl   9,2 %  ±10 %: 54 %  ±20 %: 78 %  bias   0,6 %  i interval 81 %  afvist 6
+  75–99 m²                         n= 161  median fejl  13,1 %  ±10 %: 44 %  ±20 %: 66 %  bias  -3,4 %  i interval 78 %  afvist 7
+  100–139 m²                       n= 253  median fejl  14,9 %  ±10 %: 34 %  ±20 %: 64 %  bias  -1,0 %  i interval 80 %  afvist 10
+  140–179 m²                       n= 212  median fejl  23,2 %  ±10 %: 25 %  ±20 %: 44 %  bias  -4,8 %  i interval 79 %  afvist 9
+  180 m² og over                   n= 129  median fejl  26,6 %  ±10 %: 25 %  ±20 %: 40 %  bias   2,8 %  i interval 77 %  afvist 10
+
+SALGSÅR
+  2019                             n= 149  median fejl  16,6 %  ±10 %: 37 %  ±20 %: 55 %  bias  -4,4 %  i interval 80 %  afvist 10
+  2020                             n= 169  median fejl  12,5 %  ±10 %: 41 %  ±20 %: 66 %  bias   1,5 %  i interval 83 %  afvist 8
+  2021                             n= 222  median fejl  15,2 %  ±10 %: 40 %  ±20 %: 60 %  bias  -3,2 %  i interval 77 %  afvist 15
+  2022                             n= 150  median fejl  17,7 %  ±10 %: 27 %  ±20 %: 53 %  bias   0,4 %  i interval 75 %  afvist 5
+  2023                             n= 119  median fejl  15,0 %  ±10 %: 35 %  ±20 %: 61 %  bias   0,8 %  i interval 79 %  afvist 5
+  2024                             n= 102  median fejl  15,6 %  ±10 %: 31 %  ±20 %: 63 %  bias  -5,5 %  i interval 77 %  afvist 1
+  2025                             n=  28  median fejl  16,8 %  ±10 %: 36 %  ±20 %: 54 %  bias  -4,4 %  i interval 75 %  afvist 1
+
+ANTAL BRUGTE HANDLER
+  3–5                              n=  53  median fejl  19,4 %  ±10 %: 32 %  ±20 %: 51 %  bias   2,5 %  i interval 64 %  afvist 0
+  6–11                             n= 113  median fejl  15,4 %  ±10 %: 39 %  ±20 %: 63 %  bias  -4,3 %  i interval 74 %  afvist 0
+  12–24                            n= 496  median fejl  17,0 %  ±10 %: 31 %  ±20 %: 56 %  bias  -1,9 %  i interval 78 %  afvist 0
+  25 og flere                      n= 277  median fejl  12,1 %  ±10 %: 44 %  ±20 %: 67 %  bias  -0,4 %  i interval 83 %  afvist 0
+
+SØGERADIUS
+  1,5 km / 3 år                    n= 263  median fejl  10,6 %  ±10 %: 47 %  ±20 %: 76 %  bias  -3,0 %  i interval 80 %  afvist 0
+  3 km / 4 år                      n= 328  median fejl  16,4 %  ±10 %: 34 %  ±20 %: 57 %  bias  -1,6 %  i interval 81 %  afvist 0
+  6 km / 5 år                      n= 348  median fejl  21,3 %  ±10 %: 30 %  ±20 %: 49 %  bias   0,0 %  i interval 75 %  afvist 0
+
+AFSTAND TIL HANDLERNE (median)
+  under 0,5 km                     n=  43  median fejl  12,9 %  ±10 %: 37 %  ±20 %: 70 %  bias   3,8 %  i interval 67 %  afvist 0
+  0,5–1 km                         n= 201  median fejl  12,1 %  ±10 %: 42 %  ±20 %: 72 %  bias  -5,1 %  i interval 80 %  afvist 0
+  1–2 km                           n= 311  median fejl  15,1 %  ±10 %: 38 %  ±20 %: 61 %  bias  -1,1 %  i interval 82 %  afvist 0
+  over 2 km                        n= 384  median fejl  19,5 %  ±10 %: 32 %  ±20 %: 51 %  bias  -0,8 %  i interval 76 %  afvist 0
+
+BOLIGENS EGET TIDLIGERE SALG BRUGT
+  ja                               n= 517  median fejl  12,3 %  ±10 %: 43 %  ±20 %: 69 %  bias  -4,3 %  i interval 82 %  afvist 0
+  nej                              n= 422  median fejl  21,5 %  ±10 %: 27 %  ±20 %: 48 %  bias   4,0 %  i interval 75 %  afvist 0
+
+SIKKERHED
+  høj                              n= 231  median fejl   8,0 %  ±10 %: 58 %  ±20 %: 84 %  bias  -0,7 %  i interval 80 %  afvist 0
+  middel                           n= 172  median fejl  15,0 %  ±10 %: 37 %  ±20 %: 66 %  bias  -0,6 %  i interval 67 %  afvist 0
+  lav                              n= 536  median fejl  22,6 %  ±10 %: 26 %  ±20 %: 47 %  bias  -3,0 %  i interval 82 %  afvist 0

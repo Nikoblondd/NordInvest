@@ -26,3 +26,8 @@ Der mangler et samlet billede af hele sagen.
 - Commit ikke, deploy ikke, kør ikke next build/dev, og udskriv aldrig nøgler.
 - Opfind aldrig tal. Hvert beløb skal have dokument og side.
 - Afslut med et kort dansk resumé.
+
+## Vigtigt lige nu
+- **Anthropic-kontoen har ingen credits.** Claude-kald returnerer 400 "credit balance is too low". Byg derfor runtime-kaldet med samme mønster som `src/lib/ai-json.ts`: Claude først, OpenAI (`OPENAI_API_KEY`, gpt-4.1) som fallback. Kør evalueringen med den model, der faktisk svarer, og skriv i rapporten, hvilken det var. Claude-sammenligningen tages, når kontoen er fyldt op. Nøgler ligger i `.env.local`; læs dem kun ind i processen, og udskriv dem aldrig.
+- **Andre agenter arbejder samtidig.** F1 ændrer `src/lib/brrrr/valuation.ts` og `sales.ts`. Rør kun de filer, din brief nævner, plus nye filer under dine egne mapper.
+- Kør tests målrettet (`npx vitest run <dine filer>`) og `npx tsc --noEmit`. Typefejl i filer, der hører til andre agenter, ignoreres.

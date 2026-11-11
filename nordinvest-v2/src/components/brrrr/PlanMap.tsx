@@ -7,6 +7,7 @@
  * follows the app's light or dark theme. Data loads for the area in view.
  */
 import "maplibre-gl/dist/maplibre-gl.css";
+import { PlanReading } from "./PlanReading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, ExternalLink, Loader2, Search } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -14,7 +15,7 @@ import { btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import zipCentroids from "@/data/zip-centroids.json";
 
-type PlanProps = { layer: "forslag" | "vedtaget"; plannavn?: string; plannr?: string; kommunenavn?: string; anvendelsegenerel?: string; datoforsl?: number; datovedt?: number; datostart?: number; datoslut?: number; doklink?: string; maxetager?: number; bygm2?: number; boligenhed?: number };
+type PlanProps = { layer: "forslag" | "vedtaget"; planid?: number | string; plannavn?: string; plannr?: string; kommunenavn?: string; anvendelsegenerel?: string; datoforsl?: number; datovedt?: number; datostart?: number; datoslut?: number; doklink?: string; maxetager?: number; bygm2?: number; boligenhed?: number };
 type Plan = { type: "Feature"; geometry: unknown; properties: PlanProps };
 type Listing = { lat: number; lon: number; plot: boolean; type: string; price: number | null; area: number | null; lot: number | null; address: string; url: string | null; image: string | null };
 
@@ -320,6 +321,7 @@ export function PlanMap({ center }: { center: [number, number] | null }) {
                 </>
               )}
             </div>
+            {sel.properties.planid != null && <PlanReading key={String(sel.properties.planid)} planId={String(sel.properties.planid)} doklink={sel.properties.doklink} />}
             <ul className="max-h-[calc(62vh-150px)] min-h-[200px] divide-y divide-slate-100 overflow-y-auto">
               {pBusy && [0, 1, 2, 3].map((i) => <li key={i} className="px-4 py-3"><div className="skeleton h-3 w-24" /><div className="skeleton mt-2 h-4 w-48" /><div className="skeleton mt-1.5 h-3 w-36" /></li>)}
               {pErr && <li className="px-4 py-6 text-[14px] text-rose-700">{pErr} <button type="button" className="font-semibold underline" onClick={() => void select(sel)}>Prøv igen</button></li>}

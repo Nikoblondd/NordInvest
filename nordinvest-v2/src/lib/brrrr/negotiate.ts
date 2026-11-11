@@ -18,6 +18,8 @@ export type NegotiationInput = {
   daysOnMarket: number | null;
   priorSales: { date: string; price: number }[];
   energyLabel: string | null;
+  /** The buyer's share of work the owners' association has already decided (from the papers). */
+  associationShare?: number | null;
   today?: Date;
 };
 
@@ -86,8 +88,15 @@ export function negotiate(i: NegotiationInput): Negotiation | null {
     });
   }
 
+  if (i.associationShare && i.associationShare >= 5000) {
+    args.push({
+      id: "forening", title: "Vedtagne arbejder i foreningen", amount: i.associationShare,
+      text: `Ejerforeningen har vedtaget arbejder, hvor lejlighedens andel er ca. ${ca(i.associationShare)}. Den regning overtager køber.`,
+    });
+  }
+
   // Target: the lower of what the market pays (minus damage the price ignores) and the investor's own limit.
-  const marketTarget = i.value ? i.value.mid - (damageCost > 0 ? damageCost * 0.5 : 0) : null;
+  const marketTarget = i.value ? i.value.mid - (damageCost > 0 ? damageCost * 0.5 : 0) - (i.associationShare && i.associationShare >= 5000 ? i.associationShare : 0) : null;
   const candidates = [i.price, marketTarget, i.maxPrice].filter((x): x is number => x != null && x > 0);
   const target = down5k(Math.min(...candidates));
   // Room to come up: a longer time on market and more arguments justify a lower first bid.

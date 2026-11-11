@@ -28,3 +28,8 @@ NordInvest (`/Users/nikoblond/Downloads/nordinvest-v2`, Next.js 14, TypeScript, 
 - Commit ikke, deploy ikke, kør ikke next build/dev, og rør ikke UI.
 - Udskriv aldrig nøgler. Kald kun de betalte modeller fra eval-scriptet, og hold det under ca. 200 aflæsninger i alt.
 - Afslut med et kort dansk resumé.
+
+## Vigtigt lige nu
+- **Anthropic-kontoen har ingen credits.** Claude-kald returnerer 400 "credit balance is too low". Byg derfor runtime-kaldet med samme mønster som `src/lib/ai-json.ts`: Claude først, OpenAI (`OPENAI_API_KEY`, gpt-4.1) som fallback. Kør evalueringen med den model, der faktisk svarer, og skriv i rapporten, hvilken det var. Claude-sammenligningen tages, når kontoen er fyldt op. Nøgler ligger i `.env.local`; læs dem kun ind i processen, og udskriv dem aldrig.
+- **Andre agenter arbejder samtidig.** F1 ændrer `src/lib/brrrr/valuation.ts` og `sales.ts`. Rør kun de filer, din brief nævner, plus nye filer under dine egne mapper.
+- Kør tests målrettet (`npx vitest run <dine filer>`) og `npx tsc --noEmit`. Typefejl i filer, der hører til andre agenter, ignoreres.

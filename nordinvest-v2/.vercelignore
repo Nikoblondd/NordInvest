@@ -6,3 +6,5 @@ brag-output-*
 *.mp4
 *.mov
 scripts/out
+scripts/.cache
+scripts/data
