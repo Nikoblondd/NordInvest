@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, ChevronDown, CircleHelp, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Calculator, ChevronDown, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import { Tour, startTour } from "./Tour";
 
@@ -22,6 +22,7 @@ export const NAV: { href: string; label: string; short?: string; Icon: typeof Se
   { href: "/app/projekter", label: "Projekter", Icon: FolderOpen, tour: "nav-projekter" },
   { href: "/app/find", label: "Find boliger", short: "Find", Icon: Search, tour: "nav-find" },
   { href: "/app/kort", label: "Kort over byggeri", short: "Kort", Icon: MapIcon, tour: "nav-kort" },
+  { href: "/app/omraade", label: "Mit område", short: "Område", Icon: Compass, tour: "nav-omraade", phone: false },
   { href: "/app/prisliste", label: "Prisliste", Icon: ListChecks, tour: "nav-prisliste", phone: false },
   { href: "/app/analyser", label: "Hurtig analyse", short: "Analyse", Icon: Calculator, tour: "nav-analyser" },
 ];

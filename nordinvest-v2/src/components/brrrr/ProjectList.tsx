@@ -9,6 +9,7 @@ import { NumberInput } from "@/components/ui/NumberInput";
 import { clsx } from "@/lib/clsx";
 import type { ProjectSummary } from "@/lib/brrrr/project";
 import { Ticker, fmtKr } from "./Ticker";
+import { AnalysisSheet } from "./AnalysisSheet";
 
 const tkr = (n: number) => `${Math.round(n / 1000).toLocaleString("da-DK")} t.kr.`;
 const mio = (n: number) => `${(n / 1e6).toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mio. kr`;
@@ -56,6 +57,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
   const [tab, setTab] = useState<"alle" | "mine" | "faelles" | "raad">("alle");
   const [equity, setEquity] = useState(350_000);
   const [ask, setAsk] = useState<string | null>(null);
+  const [view, setView] = useState<"kort" | "ark">("kort");
   const [draftItems, setDraftItems] = useState(drafts);
   const [failed, setFailed] = useState<string | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -98,8 +100,14 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
             {firstName ? `${firstName}, et` : "Et"} projekt er én bolig: fra linket til konklusionen. Fælles projekter kan I begge se og rette.
           </p>
         </div>
-        <Link href="/app/projekter/ny" className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}><Plus size={16} /> Nyt projekt</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Visning" size="sm" value={view} onChange={setView} options={[{ id: "kort", label: "Kort" }, { id: "ark", label: "Regneark" }]} />
+          <Link href="/app/projekter/ny" className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}><Plus size={16} /> Nyt projekt</Link>
+        </div>
       </div>
+
+      {view === "ark" && <AnalysisSheet projects={items} drafts={draftItems} />}
+      {view === "kort" && <>
 
       {items.length > 0 && (
         <>
@@ -219,6 +227,8 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
       )}
 
       {/* Analyses not saved to the list: out of the way, gone by themselves after 14 days. */}
+      </>}
+
       {failed && <p role="alert" className="mt-4 text-[14px] text-rose-700">{failed} kunne ikke slettes. Prøv igen.</p>}
 
       {draftItems.length > 0 && (

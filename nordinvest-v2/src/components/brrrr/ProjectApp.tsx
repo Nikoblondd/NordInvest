@@ -247,7 +247,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
         {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("papirer")} />}
         {step === "papirer" && <StepPapers p={p} update={update} next={() => go("brrrr")} />}
-        {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} />}
+        {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} go={go} />}
         {p.draft && isOwner && step === "brrrr" && (
           <section className="mt-8 flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>

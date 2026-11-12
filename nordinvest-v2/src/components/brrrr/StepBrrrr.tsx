@@ -11,8 +11,10 @@ import { Missing, NumField, Panel, Source } from "./parts";
 import { kr, krMd, pct, signed } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { Negotiation } from "./Negotiation";
+import { Pitfalls } from "./Pitfalls";
+import type { PitfallStep } from "@/lib/brrrr/pitfalls";
 
-export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Update }) {
+export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update: Update; go: (s: PitfallStep) => void }) {
   const a = p.assumptions;
   const set = <K extends keyof Assumptions>(k: K, v: Assumptions[K]) => update((x) => ({ ...x, assumptions: { ...x.assumptions, [k]: v } }));
   const r = d.result;
@@ -48,6 +50,8 @@ export function StepBrrrr({ p, d, update }: { p: Project; d: Derived; update: Up
           <ul className="mt-2 space-y-2">{d.missing.map((m) => <li key={m}><Missing text={m} /></li>)}</ul>
         </Panel>
       )}
+
+      <Pitfalls p={p} d={d} go={go} />
 
       {p.listing.price && d.value && <Negotiation p={p} d={d} />}
 
