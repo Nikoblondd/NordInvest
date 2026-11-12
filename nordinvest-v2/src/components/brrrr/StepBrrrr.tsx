@@ -20,6 +20,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
   const r = d.result;
   const v = d.verdict;
   const i = d.input;
+  const own = !!(a.offerPrice && a.offerPrice > 0 && a.offerPrice !== p.listing.price);
 
   return (
     <div className="space-y-4">
@@ -33,7 +34,8 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-slate-600">Konklusion</p>
               <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{v.title}</h2>
-              <ul className="mt-2 space-y-1 text-[14px] text-slate-800">{v.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+              <ul className="mt-2 space-y-1 text-[14px] text-slate-800">{v.reasons.map((x) => <li key={x}>{own ? x.replace(/udbudsprisen/g, "jeres købspris").replace(/Udbudsprisen/g, "Jeres købspris") : x}</li>)}</ul>
+              {own && i && <p className="mt-2 text-[13px] text-slate-500">Regnet med jeres købspris på {kr(i.price)}. Boligen er udbudt til {kr(p.listing.price)}.</p>}
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5 sm:grid-cols-4">
@@ -53,7 +55,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
 
       <Pitfalls p={p} d={d} go={go} />
 
-      {p.listing.price && d.value && <Negotiation p={p} d={d} />}
+      {p.listing.price && d.value && <Negotiation p={p} d={d} update={update} />}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">

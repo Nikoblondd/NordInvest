@@ -133,9 +133,10 @@ export function derive(p: Project, prices: PriceList): Derived {
   if (!used) missing.push("Lejen mangler. Tilføj lejeannoncer for lignende boliger eller skriv jeres egen leje.");
 
   const monthlyCosts = p.assumptions.costs.reduce((s, c) => s + (Number(c.amount) || 0), 0);
-  const price = p.listing.price;
-  if (!price) missing.push("Udbudsprisen mangler.");
   const a = p.assumptions;
+  // Calculated at the price the member expects to pay, when they have set one.
+  const price = a.offerPrice && a.offerPrice > 0 ? a.offerPrice : p.listing.price;
+  if (!price) missing.push("Udbudsprisen mangler.");
   const input: FinanceInput | null = price && arv && used ? {
     price, renovation, contingencyPct: a.contingencyPct, arv, rent: used, monthlyCosts, vacancyPct: a.vacancyPct, equity: a.equity,
     buyLtvPct: a.buyLtvPct, buyRatePct: a.buyRatePct, refiLtvPct: a.refiLtvPct, refiRatePct: a.refiRatePct, bidragPct: a.bidragPct,

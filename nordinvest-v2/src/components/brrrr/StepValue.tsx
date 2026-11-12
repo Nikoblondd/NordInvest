@@ -1,5 +1,6 @@
 "use client";
 
+import { AppraisalPanel } from "./Appraisal";
 import { useState } from "react";
 import { ArrowRight, ChevronDown, ExternalLink, Info, Loader2, RefreshCw } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
@@ -48,6 +49,8 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
   const vsMid = ok && L.price ? ((L.price - ok.value.mid) / ok.value.mid) * 100 : null;
 
   return (
+    <div className="space-y-4">
+    <AppraisalPanel p={p} d={d} update={update} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-4">
         {L.images.length > 0 && (
@@ -179,6 +182,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
         )}
         <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til plantegning <ArrowRight size={16} /></button>
       </aside>
+    </div>
     </div>
   );
 }

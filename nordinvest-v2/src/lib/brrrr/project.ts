@@ -73,6 +73,8 @@ export type Assumptions = {
   arvCase: "low" | "mid";
   /** Your own kr/m² for a fully renovated home here (sales level); null = from renovated listings. */
   renovatedPpm?: number | null;
+  /** The price the member expects to buy at; null = the asking price. Everything is calculated at this price. */
+  offerPrice?: number | null;
 };
 
 export type Project = {
@@ -108,6 +110,8 @@ export type Project = {
   advice?: Advice | null;
   /** The papers of the purchase (referater, regnskab, vedtægter…) read one by one, and the case seen as a whole. */
   papers?: Papers | null;
+  /** The member's own adjustment to the appraisal (kr, negative lowers) and why. */
+  appraisal?: { own: number | null; note: string } | null;
 };
 
 export type Advice = {

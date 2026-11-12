@@ -3,26 +3,19 @@
 import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { btn } from "@/components/app/ui";
-import { negotiate } from "@/lib/brrrr/negotiate";
+import { clsx } from "@/lib/clsx";
+import { negotiationFor } from "@/lib/brrrr/deal";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
+import type { Update } from "./ProjectApp";
 import { Panel, Source } from "./parts";
 import { kr } from "./fmt";
 
 /** First bid, target and walk-away price, with the arguments for a lower price. Computed, no AI. */
-export function Negotiation({ p, d }: { p: Project; d: Derived }) {
-  const n = useMemo(() => negotiate({
-    price: p.listing.price,
-    value: d.value?.asIs ?? null,
-    nSales: p.valuation?.status === "ok" ? p.valuation.nUsed : null,
-    maxPrice: d.verdict?.maxPrice ?? null,
-    condition: p.conditionReport?.items ?? [],
-    daysOnMarket: p.listing.daysOnMarket,
-    priorSales: p.listing.priorSales ?? [],
-    energyLabel: p.listing.energyLabel,
-    associationShare: p.papers?.summary?.shareTotals?.vedtaget ?? null,
-  }), [p, d]);
+export function Negotiation({ p, d, update }: { p: Project; d: Derived; update: Update }) {
+  const n = useMemo(() => negotiationFor(p, d), [p, d]);
   const [copied, setCopied] = useState(false);
+  const used = p.assumptions.offerPrice && p.assumptions.offerPrice > 0 ? p.assumptions.offerPrice : p.listing.price ?? 0;
   if (!n) return null;
   const copy = async () => {
     const txt = [`Bud: ${kr(n.bid)}`, ...n.args.map((a) => `- ${a.text}`)].join("\n");
@@ -32,9 +25,16 @@ export function Negotiation({ p, d }: { p: Project; d: Derived }) {
     <Panel title="Forhandling" action={n.args.length > 0 ? <button type="button" onClick={copy} className={btn.ghost}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopieret" : "Kopiér til mægleren"}</button> : undefined}>
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-slate-900/5">
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Første bud</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.bid)}</dd><dd className="text-[12px] text-slate-500">{Math.round(n.bidPct).toLocaleString("da-DK")} % under udbudsprisen</dd></div>
-        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Det, boligen er værd for jer</dd></div>
+        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Vurderet værdi og jeres krav</dd></div>
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Gå fra handlen over</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{n.walkAway != null ? kr(n.walkAway) : "Ingen pris"}</dd><dd className="text-[12px] text-slate-500">{n.walkAway != null ? "Her holder jeres krav ikke længere" : "Jeres krav holder ikke ved en realistisk pris"}</dd></div>
       </dl>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {([["Regn med første bud", n.bid], ["Regn med målet", n.target]] as const).map(([l, v]) => (
+          <button key={l} type="button" aria-pressed={used === v} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, offerPrice: v } }))}
+            className={clsx(btn.secondary, "min-h-[36px] px-3 text-[13px]", used === v && "ring-2 ring-blue-600")}>{l}</button>
+        ))}
+        <span className="text-[13px] text-slate-500">Konklusionen regner nu med {kr(used)}.</span>
+      </div>
       {n.bidPct > 15 && <p className="mt-3 text-[13px] text-amber-800">Et bud så langt under udbudsprisen bliver ofte afvist først. Send argumenterne med.</p>}
       {n.args.length > 0 ? (
         <ol className="mt-4 space-y-3">

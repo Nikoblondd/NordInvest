@@ -19,6 +19,7 @@ import { StepValue } from "./StepValue";
 import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
 import { StepRent } from "./StepRent";
+import { appraisalFor } from "@/lib/brrrr/deal";
 import { StepPapers } from "./StepPapers";
 import { StepBrrrr } from "./StepBrrrr";
 import { Hero } from "./Ticker";
@@ -150,18 +151,16 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     vaerdi: !!d.value, plan: drawn > 0, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, papirer: (p.papers?.docs.length ?? 0) > 0, brrrr: !!vd,
   };
   const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
-  const gap = d.value && p.listing.price ? d.value.asIs.mid - p.listing.price : null;
   const ps = p.papers?.summary ?? null;
-  const asIs = d.value?.asIs ?? null;
+  const ap = appraisalFor(p, d);
   const wide = p.listing.type === "hus" || (p.valuation?.status === "ok" && p.valuation.confidence === "lav");
   const r5 = (n: number) => Math.round(n / 5000) * 5000;
   const hero =
-    step === "vaerdi" ? (wide && asIs
-      // Where the measured error is large (houses, thin data), one number would promise too much: show where 8 of 10 sold.
-      ? <Hero label="Værdi i nuværende stand" value={asIs.mid} format={() => range(asIs.low, asIs.high)}
-          sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)} · <b className={clsx("font-semibold", p.listing.price > asIs.high ? "text-rose-700" : p.listing.price < asIs.low ? "text-emerald-700" : "text-slate-700")}>{p.listing.price > asIs.high ? "over intervallet" : p.listing.price < asIs.low ? "under intervallet" : "inden for intervallet"}</b></> : "8 ud af 10 lignende boliger er solgt i intervallet."} />
-      : <Hero label="Værdi som den står" value={asIs ? r5(asIs.mid) : null}
-          sub={p.listing.price ? <>Udbudt til {kr(p.listing.price)}{gap != null && <> · <b className={gap >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>ca. {kr(r5(Math.abs(gap)))} {gap >= 0 ? "under" : "over"}</b> markedsværdien</>}</> : null} />)
+    step === "vaerdi" ? (ap
+      // The appraised value of this home. Where the measured error is large (houses, thin data) it is shown as the interval.
+      ? <Hero label="Vurderet værdi" value={ap.value.mid} format={wide ? () => range(ap.value.low, ap.value.high) : undefined}
+          sub={p.listing.price && ap.overAsking != null ? <>Udbudt til {kr(p.listing.price)} · <b className={clsx("font-semibold", ap.overAsking > 0 ? "text-rose-700" : "text-emerald-700")}>{kr(r5(Math.abs(ap.overAsking)))} {ap.overAsking > 0 ? "over" : "under"}</b> vurderingen</> : null} />
+      : <Hero label="Vurderet værdi" value={null} sub="Kræver handler i området." />)
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
       progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `tegnet af ${m2(d.area)}. Ca. 8 % går til vægge.` : "tegnet"} />
     : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created} signed tone="auto"

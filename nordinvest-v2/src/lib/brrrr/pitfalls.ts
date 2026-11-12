@@ -6,6 +6,7 @@
  */
 import type { Derived } from "./model";
 import type { Project } from "./project";
+import { appraisalFor } from "./deal";
 
 export type PitfallStep = "vaerdi" | "plan" | "renovering" | "leje" | "papirer" | "brrrr";
 export type Pitfall = {
@@ -28,12 +29,14 @@ export function pitfalls(p: Project, d: Derived): Pitfall[] {
   const year = p.bbr?.yearBuilt ?? p.listing.yearBuilt ?? null;
   const add = (x: Pitfall) => out.push(x);
 
-  // 1. Paying more than the market does.
-  const v = d.value?.asIs ?? null;
-  if (!v || !p.listing.price) add({ id: "pris", status: "mangler", step: "vaerdi", title: "Prisen er ikke holdt op mod faktiske salg", text: "Uden en markedsværdi fra handler i området ved I ikke, om prisen er rimelig." });
-  else if (p.listing.price > v.high) add({ id: "pris", status: "fejl", step: "vaerdi", title: "Prisen ligger over, hvad lignende boliger er solgt for", text: `Udbudsprisen er ${kr(p.listing.price - v.mid)} over markedsværdien og over hele intervallet. Den fejl kan ikke renoveres væk.` });
-  else if (p.listing.price > v.mid * 1.03) add({ id: "pris", status: "advarsel", step: "vaerdi", title: "Prisen er over midten af markedsværdien", text: `Udbudsprisen er ${kr(p.listing.price - v.mid)} over. Afkastet skabes i købsprisen, så forhandl.` });
-  else add({ id: "pris", status: "ok", step: "vaerdi", title: "Prisen er på eller under markedsværdien", text: "Holdt op mod faktiske salg i området." });
+  // 1. Paying more than this home is worth (the appraised value, at the price the member plans to pay).
+  const ap = appraisalFor(p, d);
+  const pay = a.offerPrice && a.offerPrice > 0 ? a.offerPrice : p.listing.price;
+  const what = a.offerPrice && a.offerPrice > 0 ? "Jeres købspris" : "Udbudsprisen";
+  if (!ap || !pay) add({ id: "pris", status: "mangler", step: "vaerdi", title: "Prisen er ikke holdt op mod boligens værdi", text: "Uden en vurdering fra handler i området ved I ikke, om prisen er rimelig." });
+  else if (pay > ap.value.high) add({ id: "pris", status: "fejl", step: "vaerdi", title: "I betaler mere, end boligen er værd", text: `${what} er ${kr(pay - ap.value.mid)} over den vurderede værdi og over hele intervallet. Den fejl kan ikke renoveres væk.` });
+  else if (pay > ap.value.mid * 1.03) add({ id: "pris", status: "advarsel", step: "vaerdi", title: "Prisen er over den vurderede værdi", text: `${what} er ${kr(pay - ap.value.mid)} over. Afkastet skabes i købsprisen, så forhandl.` });
+  else add({ id: "pris", status: "ok", step: "vaerdi", title: "Prisen er på eller under den vurderede værdi", text: "Holdt op mod faktiske salg og boligens egne forhold." });
 
   // 2. Rent the law does not allow, or rent nobody has confirmed.
   const rent = d.rent;

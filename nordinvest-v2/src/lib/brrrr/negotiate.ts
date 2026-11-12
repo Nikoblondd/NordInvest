@@ -20,6 +20,8 @@ export type NegotiationInput = {
   energyLabel: string | null;
   /** The buyer's share of work the owners' association has already decided (from the papers). */
   associationShare?: number | null;
+  /** The appraised value of this home (comparable sales minus what is particular to it). The target never exceeds it. */
+  appraised?: number | null;
   today?: Date;
 };
 
@@ -97,7 +99,7 @@ export function negotiate(i: NegotiationInput): Negotiation | null {
 
   // Target: the lower of what the market pays (minus damage the price ignores) and the investor's own limit.
   const marketTarget = i.value ? i.value.mid - (damageCost > 0 ? damageCost * 0.5 : 0) - (i.associationShare && i.associationShare >= 5000 ? i.associationShare : 0) : null;
-  const candidates = [i.price, marketTarget, i.maxPrice].filter((x): x is number => x != null && x > 0);
+  const candidates = [i.price, i.appraised ?? marketTarget, i.maxPrice].filter((x): x is number => x != null && x > 0);
   const target = down5k(Math.min(...candidates));
   // Room to come up: a longer time on market and more arguments justify a lower first bid.
   const margin = Math.min(0.08, 0.03 + (i.daysOnMarket != null && i.daysOnMarket >= 120 ? 0.03 : i.daysOnMarket != null && i.daysOnMarket >= 60 ? 0.015 : 0) + Math.min(args.length, 3) * 0.005);
