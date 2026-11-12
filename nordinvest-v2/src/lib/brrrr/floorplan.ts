@@ -48,7 +48,7 @@ export function onFloor(p: Plan, f: number): Plan {
 export function withFloor(p: Plan, f: number, sub: Plan): Plan {
   const others = p.rooms.filter((r) => floorOf(r) !== f);
   const otherIds = new Set(others.map((r) => r.id));
-  const tag = (r: Room): Room => { const { floor: _drop, ...rest } = r; return f === 0 ? rest : { ...rest, floor: f }; };
+  const tag = (r: Room): Room => { const rest = { ...r }; delete rest.floor; return f === 0 ? rest : { ...rest, floor: f }; };
   const rooms = [...others, ...sub.rooms.map(tag)];
   return { ...sub, rooms, openings: [...p.openings.filter((o) => otherIds.has(o.roomId)), ...sub.openings.filter((o) => !otherIds.has(o.roomId))], bearing: { ...p.bearing, ...sub.bearing } };
 }
