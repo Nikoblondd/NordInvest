@@ -11,7 +11,7 @@ import Anthropic from "@anthropic-ai/sdk";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MODEL = process.env.NORDINVEST_I18N_MODEL ?? "claude-sonnet-5";
+const MODEL = process.env.NORDINVEST_I18N_MODEL ?? "claude-haiku-5-5";
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BUCKET = "i18n";

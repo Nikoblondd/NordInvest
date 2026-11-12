@@ -12,6 +12,7 @@ import { kr, krMd, pct, signed } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { Negotiation } from "./Negotiation";
 import { Pitfalls } from "./Pitfalls";
+import { EquityHouse, RehabValue } from "./EquityHouse";
 import type { PitfallStep } from "@/lib/brrrr/pitfalls";
 
 export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update: Update; go: (s: PitfallStep) => void }) {
@@ -54,6 +55,10 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
       )}
 
       <Pitfalls p={p} d={d} go={go} />
+
+      <RehabValue p={p} d={d} />
+
+      <EquityHouse p={p} d={d} />
 
       {p.listing.price && d.value && <Negotiation p={p} d={d} update={update} />}
 

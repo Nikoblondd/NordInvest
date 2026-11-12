@@ -15,7 +15,7 @@ import { EMPTY_CRITERIA, SUBCATS, TYPES, cleanCriteria, cleanStrategy, type Crit
  *     matches, written by Claude from the numbers (rules when AI is offline).
  */
 
-const MODEL = process.env.NORDINVEST_AGENT_MODEL ?? process.env.NORDINVEST_ANALYST_MODEL ?? "claude-sonnet-5";
+const MODEL = process.env.NORDINVEST_AGENT_MODEL ?? "claude-haiku-5-5";
 const client = () => (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
 const kr = (n: number) => `${Math.round(n).toLocaleString("da-DK")} kr.`;
 

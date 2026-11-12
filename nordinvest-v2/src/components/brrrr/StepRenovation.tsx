@@ -1,5 +1,6 @@
 "use client";
 
+import { RehabValue } from "./EquityHouse";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
@@ -112,6 +113,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
     <div className="space-y-4">
       {!hasPlan && <Missing text="Tegn plantegningen i trin 2 først. Uden den kan vægge og rum ikke ændres, og forslagene kan ikke regnes pr. rum." />}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
+
+      {hasPlan && <RehabValue p={p} d={d} />}
 
       {hasPlan && d.value && <AdviceCard p={p} update={update} onDraw={() => { const el = document.getElementById("tegn") as HTMLDetailsElement | null; if (el) { el.open = true; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); } }} />}
 

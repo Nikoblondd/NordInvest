@@ -6,7 +6,7 @@
  * instead of failing quietly. Callers must still have a code-only fallback.
  */
 
-const CLAUDE = Array.from(new Set([process.env.NORDINVEST_AGENT_MODEL, process.env.NORDINVEST_ANALYST_MODEL, "claude-sonnet-5-5", "claude-sonnet-5", "claude-opus-5-5", "claude-haiku-5-5"].filter((x): x is string => !!x)));
+const CLAUDE = Array.from(new Set([process.env.NORDINVEST_AGENT_MODEL, process.env.NORDINVEST_ANALYST_MODEL, "claude-sonnet-5-5", "claude-sonnet-5", "claude-haiku-5-5"].filter((x): x is string => !!x)));
 const OPENAI = process.env.OPENAI_TEXT_MODEL || "gpt-4.1";
 
 export type AiResult<T> = { data: T; source: string; errors: string[] } | { data: null; source: null; errors: string[] };
