@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjacent, areaCheck, diffPlans, fitToBbr, innerWalls, mergeRooms, moveWall, planArea, roomArea, scalePlan, sharedLength, splitRoom, walls, type Plan } from "./floorplan";
+import { adjacent, floorsIn, onFloor, withFloor, areaCheck, diffPlans, fitToBbr, innerWalls, mergeRooms, moveWall, planArea, roomArea, scalePlan, sharedLength, splitRoom, walls, type Plan } from "./floorplan";
 
 // 10 × 6 m flat: stue (6×4) | køkken (4×4) on top, bad (3×2) | værelse (7×2) below.
 const plan: Plan = {
@@ -103,5 +103,26 @@ describe("shapes without overlap", () => {
     expect(overlapArea(q)).toBe(0);
     expect(q.rooms.find((r) => r.id === "g")!.rects[0].h).toBeCloseTo(1.1);
     expect(q.rooms.find((r) => r.id === "s")!.rects[0].h).toBeCloseTo(4);
+  });
+});
+
+describe("floors", () => {
+  const r = (id: string, x: number, floor?: number) => ({ id, name: id, kind: "vaerelse" as const, rects: [{ x, y: 0, w: 3, h: 3 }], ...(floor === undefined ? {} : { floor }) });
+  const plan = { rooms: [r("a", 0), r("b", 3), r("c", 0, 1), r("d", 3, 1)], openings: [], bearing: {}, source: "tegnet" as const };
+  it("keeps the floors apart: no overlap, walls per floor, area adds up", () => {
+    expect(overlapArea(plan)).toBe(0);
+    const inner = innerWalls(plan);
+    expect(inner).toHaveLength(2);
+    expect(new Set(inner.map((w) => w.key)).size).toBe(2);
+    expect(planArea(plan)).toBe(36);
+    expect(floorsIn(plan)).toEqual([0, 1]);
+  });
+  it("edits one floor without touching the other", () => {
+    const sub = onFloor(plan, 1);
+    expect(sub.rooms.map((x) => x.id)).toEqual(["c", "d"]);
+    const next = withFloor(plan, 1, { ...sub, rooms: [...sub.rooms, r("e", 6)] });
+    expect(onFloor(next, 0).rooms.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(onFloor(next, 1).rooms.map((x) => x.id).sort()).toEqual(["c", "d", "e"]);
+    expect(resolveOverlaps(next).rooms).toHaveLength(5);
   });
 });

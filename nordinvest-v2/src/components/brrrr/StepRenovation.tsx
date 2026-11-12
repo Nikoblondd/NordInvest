@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { EMPTY_PLAN, adjacent, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
+import { EMPTY_PLAN, FLOOR_LABEL, adjacent, floorsIn, onFloor, withFloor, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 import { HOME_WORK, ROOM_WORK, UNIT_LABEL, normalizeSelection, type ConditionItem, type PriceList } from "@/lib/brrrr/renovation";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
@@ -39,6 +39,12 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const diff = useMemo(() => diffPlans(before, after), [before, after]);
   const changed = useMemo(() => new Set([...diff.changedRooms, ...diff.newRooms]), [diff]);
   const [showImage, setShowImage] = useState(true);
+  const floors = useMemo(() => Array.from(new Set([...floorsIn(before), ...floorsIn(after)])).sort((a, b) => a - b), [before, after]);
+  const [floor, setFloor] = useState<number>(() => floors[0] ?? 0);
+  const fl = floors.includes(floor) ? floor : floors[0] ?? 0;
+  const beforeF = useMemo(() => onFloor(before, fl), [before, fl]);
+  const afterF = useMemo(() => onFloor(after, fl), [after, fl]);
+  const planImg = fl === 0 ? p.plan.imageUrl : p.plan.floorImages?.[String(fl)]?.url ?? null;
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
     update((x) => ({ ...x, plan: { ...x.plan, after: next } }));
@@ -135,6 +141,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             {mode === "split" && <Segmented label="Retning" size="sm" value={axis} onChange={setAxis} options={[{ id: "x", label: "Lodret" }, { id: "y", label: "Vandret" }]} />}
             <div className="ml-auto lg:hidden"><Segmented label="Vis" size="sm" value={view} onChange={setView} options={[{ id: "foer", label: "Før" }, { id: "efter", label: "Efter" }]} /></div>
           </div>
+          {floors.length > 1 && (
+            <div className="mt-3"><Segmented label="Etage" size="sm" value={String(fl)} onChange={(v) => { setFloor(Number(v)); setSel(null); setWall(null); setMergeFirst(null); }}
+              options={floors.map((f) => ({ id: String(f), label: FLOOR_LABEL(f) }))} /></div>
+          )}
           <p className="mt-2 text-[13px] text-slate-500">
             {mode === "select" ? "Tryk på et rum for at vælge arbejde, eller på en væg for at fjerne den. Træk i en væg for at flytte den." : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()} på tomt gulv, fx en tilbygning eller altan der lukkes ind.` : "Tryk først på det rum, der skal udvides.") : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum.") : "Tryk der, hvor det nye skillerum skal stå."}
           </p>
@@ -143,16 +153,16 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <figure className={clsx("min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-2", view === "efter" && "hidden lg:block")}>
               <figcaption className="flex items-center justify-between gap-2 px-1 pb-1 text-[12px] font-semibold text-slate-500">
-                <span>Før{p.plan.imageUrl && showImage ? " · annoncens plantegning" : " · optegnet"}</span>
-                {p.plan.imageUrl && <button type="button" onClick={() => setShowImage((v) => !v)} className="rounded px-1.5 py-0.5 font-medium text-blue-700 hover:bg-blue-50">{showImage ? "Vis optegnet" : "Vis annoncens"}</button>}
+                <span>Før{planImg && showImage ? " · annoncens plantegning" : " · optegnet"}</span>
+                {planImg && <button type="button" onClick={() => setShowImage((v) => !v)} className="rounded px-1.5 py-0.5 font-medium text-blue-700 hover:bg-blue-50">{showImage ? "Vis optegnet" : "Vis annoncens"}</button>}
               </figcaption>
-              {p.plan.imageUrl && showImage
-                ? <img src={p.plan.imageUrl} alt={`Annoncens plantegning af ${p.title}`} className="block h-auto max-h-[60vh] w-full rounded-lg bg-white object-contain" />
-                : <PlanCanvas label="Plan før" plan={before} mode="view" highlight={{ removedWalls: diff.removedWalls, changed, dimUntouched: changed.size > 0 || diff.removedWalls.length > 0 }} bearing={before.bearing} className="block h-auto max-h-[60vh] w-full" />}
+              {planImg && showImage
+                ? <img src={planImg} alt={`Annoncens plantegning af ${p.title}`} className="block h-auto max-h-[60vh] w-full rounded-lg bg-white object-contain" />
+                : <PlanCanvas label="Plan før" plan={beforeF} mode="view" highlight={{ removedWalls: diff.removedWalls, changed, dimUntouched: changed.size > 0 || diff.removedWalls.length > 0 }} bearing={before.bearing} className="block h-auto max-h-[60vh] w-full" />}
             </figure>
             <figure className={clsx("min-w-0 rounded-xl border border-blue-200 bg-white p-2", view === "foer" && "hidden lg:block")}>
               <figcaption className="px-1 pb-1 text-[12px] font-semibold text-blue-700">Efter</figcaption>
-              <PlanCanvas label="Plan efter" plan={after} onChange={setAfter} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setMsg}
+              <PlanCanvas label="Plan efter" plan={afterF} onChange={(sub) => setAfter(withFloor(after, fl, sub))} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setMsg}
                 highlight={{ changed, newWalls: diff.newWalls, dimUntouched: changed.size > 0 }} bearing={before.bearing} splitAxis={axis} className="block h-auto max-h-[60vh] w-full touch-none select-none" />
             </figure>
           </div>

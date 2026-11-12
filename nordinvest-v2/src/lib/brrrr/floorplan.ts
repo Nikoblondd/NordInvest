@@ -17,7 +17,8 @@ export const ROOM_LABEL: Record<RoomKind, string> = {
   bryggers: "Bryggers", kontor: "Kontor", depot: "Depot", altan: "Altan", andet: "Andet",
 };
 
-export type Room = { id: string; name: string; kind: RoomKind; rects: Rect[] };
+/** `floor`: 0 = stueplan (default), 1 = 1. sal, -1 = kælder. Each floor is its own drawing on the same grid. */
+export type Room = { id: string; name: string; kind: RoomKind; rects: Rect[]; floor?: number };
 export type Opening = { id: string; roomId: string; kind: "dør" | "vindue"; side: "n" | "s" | "e" | "w"; rect: number; at: number; width: number };
 export type Bearing = "ja" | "nej" | "måske";
 export type Plan = { rooms: Room[]; openings: Opening[]; bearing: Record<string, Bearing>; source: "ai" | "tegnet" | "tom"; note?: string };
@@ -31,7 +32,27 @@ export const roomArea = (room: Room) => room.rects.reduce((s, r) => s + rectArea
 export const planArea = (p: Plan) => p.rooms.filter((r) => r.kind !== "altan").reduce((s, r) => s + roomArea(r), 0);
 
 export type Seg = { x1: number; y1: number; x2: number; y2: number };
-export type Wall = Seg & { key: string; rooms: string[]; outer: boolean; length: number };
+export type Wall = Seg & { key: string; rooms: string[]; outer: boolean; length: number; floor: number };
+
+export const floorOf = (r: Room) => r.floor ?? 0;
+export const FLOOR_LABEL = (f: number) => (f < 0 ? (f === -1 ? "Kælder" : `${-f}. kælder`) : f === 0 ? "Stueplan" : `${f}. sal`);
+/** The floors that have rooms, lowest first. */
+export const floorsIn = (p: Plan) => Array.from(new Set(p.rooms.map(floorOf))).sort((a, b) => a - b);
+/** One floor of the plan, as a plan of its own (rooms keep their floor). */
+export function onFloor(p: Plan, f: number): Plan {
+  const rooms = p.rooms.filter((r) => floorOf(r) === f);
+  const ids = new Set(rooms.map((r) => r.id));
+  return { ...p, rooms, openings: p.openings.filter((o) => ids.has(o.roomId)) };
+}
+/** Put an edited floor back into the whole plan. Every room in `sub` lands on floor f. */
+export function withFloor(p: Plan, f: number, sub: Plan): Plan {
+  const others = p.rooms.filter((r) => floorOf(r) !== f);
+  const otherIds = new Set(others.map((r) => r.id));
+  const tag = (r: Room): Room => { const { floor: _drop, ...rest } = r; return f === 0 ? rest : { ...rest, floor: f }; };
+  const rooms = [...others, ...sub.rooms.map(tag)];
+  return { ...sub, rooms, openings: [...p.openings.filter((o) => otherIds.has(o.roomId)), ...sub.openings.filter((o) => !otherIds.has(o.roomId))], bearing: { ...p.bearing, ...sub.bearing } };
+}
+const byFloor = (p: Plan) => floorsIn(p).map((f) => ({ f, plan: onFloor(p, f) }));
 
 const segKey = (s: Seg) => {
   const a = `${r2(s.x1)},${r2(s.y1)}`, b = `${r2(s.x2)},${r2(s.y2)}`;
@@ -89,6 +110,10 @@ function splitEdge(e: Seg, owner: string, rooms: Room[]): { seg: Seg; other: str
 
 /** Every wall in the plan: inner walls between two rooms (once), outer walls on the outline. Edges inside one room are not walls. */
 export function walls(p: Plan): Wall[] {
+  const fl = floorsIn(p);
+  if (fl.length > 1) return byFloor(p).flatMap((x) => walls(x.plan));
+  const floor = fl[0] ?? 0;
+  const pre = floor === 0 ? "" : `${floor}:`;
   const map = new Map<string, Wall>();
   for (const room of p.rooms) {
     for (const r of room.rects) {
@@ -97,12 +122,12 @@ export function walls(p: Plan): Wall[] {
           // Two rectangles of the same room meeting: no wall there.
           const sameRoom = room.rects.some((o) => o !== r && edges(o).some((f) => segKey(f) === segKey(part.seg) || touches(f, part.seg)));
           if (part.other === null && sameRoom) continue;
-          const key = segKey(part.seg);
+          const key = pre + segKey(part.seg);
           const length = Math.hypot(part.seg.x2 - part.seg.x1, part.seg.y2 - part.seg.y1);
           if (length < EPS) continue;
           const ex = map.get(key);
           if (ex) { if (!ex.rooms.includes(room.id)) ex.rooms.push(room.id); ex.outer = ex.outer && part.other === null; continue; }
-          map.set(key, { ...part.seg, key, rooms: part.other ? [room.id, part.other] : [room.id], outer: part.other === null, length });
+          map.set(key, { ...part.seg, key, rooms: part.other ? [room.id, part.other] : [room.id], outer: part.other === null, length, floor });
         }
       }
     }
@@ -215,7 +240,7 @@ export function diffPlans(before: Plan, after: Plan): PlanDiff {
 
 /** A wall that is a sub-part of a longer wall in the other plan is not new or removed. */
 function coveredBy(w: Wall, list: Wall[]): boolean {
-  return list.some((o) => touches(o, w));
+  return list.some((o) => o.floor === w.floor && touches(o, w));
 }
 
 /** Check the drawn m² against BBR. Inner area is normally 5–15 % under BBR's gross area (walls). */
@@ -287,6 +312,7 @@ const rectOverlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + 
 
 /** m² where two different rooms (or two parts of one room) cover the same floor. */
 export function overlapArea(p: Plan): number {
+  if (floorsIn(p).length > 1) return byFloor(p).reduce((s, x) => s + overlapArea(x.plan), 0);
   const all = p.rooms.flatMap((r) => r.rects);
   let s = 0;
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) s += rectOverlap(all[i], all[j]);
@@ -299,6 +325,7 @@ export function overlapArea(p: Plan): number {
  * A room left with nothing is dropped.
  */
 export function resolveOverlaps(p: Plan): Plan {
+  if (floorsIn(p).length > 1) return byFloor(p).reduce((acc, x) => withFloor(acc, x.f, resolveOverlaps(x.plan)), p);
   const order = [...p.rooms].sort((a, b) => roomArea(a) - roomArea(b));
   const taken: Rect[] = [];
   const kept = new Map<string, Rect[]>();

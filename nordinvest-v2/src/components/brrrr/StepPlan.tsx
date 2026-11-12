@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Combine, ImagePlus, Loader2, RefreshCw, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Combine, ImagePlus, Loader2, Plus, RefreshCw, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
-import { EMPTY_PLAN, adjacent, areaCheck, fitToBbr, innerWalls, mergeRooms, overlapArea, planArea, resolveOverlaps, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
+import { EMPTY_PLAN, FLOOR_LABEL, adjacent, floorsIn, onFloor, withFloor, areaCheck, fitToBbr, innerWalls, mergeRooms, overlapArea, planArea, resolveOverlaps, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
@@ -46,8 +46,17 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
   const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
   const images = useMemo(() => [...(own ? [own] : []), ...p.listing.floorPlanImages], [own, p.listing.floorPlanImages]);
-  const img = p.plan.imageUrl ?? images[0] ?? null;
-  const widthM = p.plan.imageWidthM ?? 12;
+  const [floor, setFloor] = useState<number>(() => floorsIn(before)[0] ?? 0);
+  const view = useMemo(() => onFloor(before, floor), [before, floor]);
+  const floors = floorsIn(before);
+  const multi = floors.length > 1 || floor !== 0 || p.listing.type !== "lejlighed";
+  const fi = floor === 0 ? null : p.plan.floorImages?.[String(floor)];
+  const img = floor === 0 ? p.plan.imageUrl ?? images[0] ?? null : fi?.url ?? null;
+  const widthM = (floor === 0 ? p.plan.imageWidthM : fi?.widthM ?? p.plan.imageWidthM) ?? 12;
+  /** Set the drawing (and its width) for the floor being drawn. */
+  const imgPatch = (pl: Project["plan"], url: string | null, w?: number | null): Project["plan"] => floor === 0
+    ? { ...pl, imageUrl: url, imageWidthM: w === undefined ? pl.imageWidthM : w }
+    : { ...pl, floorImages: { ...pl.floorImages, [String(floor)]: { url, widthM: w === undefined ? pl.floorImages?.[String(floor)]?.widthM ?? pl.imageWidthM : w } } };
   const [aspect, setAspect] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>(before.rooms.length ? "select" : "draw");
   const [kind, setKind] = useState<RoomKind>("stue");
@@ -76,11 +85,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
     if (!j?.ok || !j.url) return setUpload({ busy: false, error: j?.error ?? "Billedet kunne ikke gemmes. Prøv igen." });
     const url = j.url;
-    update((x) => ({ ...x, plan: { ...x.plan, imageUrl: url, imageWidthM: x.plan.before?.rooms.length ? x.plan.imageWidthM ?? defaultWidth(c.aspect) : defaultWidth(c.aspect) } }));
+    update((x) => ({ ...x, plan: imgPatch(x.plan, url, view.rooms.length ? widthM : defaultWidth(c.aspect)) }));
     setShowImage(true);
     setUpload({ busy: false, error: null });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.id, update, d.area]);
+  }, [p.id, update, d.area, floor, view.rooms.length, widthM]);
 
   // Paste a screenshot anywhere on this step (not while typing in a field).
   useEffect(() => {
@@ -134,6 +143,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   };
 
   const check = useMemo(() => areaCheck(before, d.area), [before, d.area]);
+  const setView = (sub: Plan) => setBefore(withFloor(before, floor, sub));
   const overlap = useMemo(() => overlapArea(before), [before]);
 
   // Merge: tap one room, then the one next to it. Same kind = one bigger room with the first room's name.
@@ -155,7 +165,9 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const fit = () => {
     if (!d.area || !before.rooms.length) return;
     const k = fitToBbr(before, d.area);
-    update((x) => ({ ...x, plan: { ...x.plan, before: scalePlan(before, k), after: x.plan.after ? scalePlan(x.plan.after, k) : null, imageWidthM: Math.round(widthM * k * 100) / 100 } }));
+    const sc = (w: number | null | undefined) => (w ? Math.round(w * k * 100) / 100 : w);
+    update((x) => ({ ...x, plan: { ...x.plan, before: scalePlan(before, k), after: x.plan.after ? scalePlan(x.plan.after, k) : null, imageWidthM: sc(x.plan.imageWidthM ?? 12),
+      floorImages: x.plan.floorImages ? Object.fromEntries(Object.entries(x.plan.floorImages).map(([f, v]) => [f, { ...v, widthM: sc(v.widthM ?? x.plan.imageWidthM) }])) : undefined } }));
   };
 
   const readAi = async () => {
@@ -165,7 +177,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; plan?: Plan; widthM?: number; error?: string } | null;
     if (!j?.ok || !j.plan) return setAi({ busy: false, error: j?.error ?? "Plantegningen kunne ikke læses. Tegn rummene selv." });
     setHistory((h) => [...h, before]);
-    update((x) => ({ ...x, plan: { ...x.plan, before: j.plan!, after: null, imageWidthM: j.widthM ?? x.plan.imageWidthM } }));
+    update((x) => ({ ...x, plan: { ...imgPatch(x.plan, img, j.widthM ?? widthM), before: withFloor(x.plan.before ?? EMPTY_PLAN, floor, j.plan!), after: null } }));
     setAi({ busy: false, error: null });
     setMode("select");
   };
@@ -180,7 +192,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
         }>
           <div className="-mx-1 mb-3 flex items-stretch gap-2 overflow-x-auto px-1 pb-1">
             {images.length > 1 && images.map((u, i) => (
-              <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, imageUrl: u } }))}
+              <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: imgPatch(x.plan, u) }))}
                 className={clsx("relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === img ? "border-blue-600" : "border-slate-200")} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`}>
                 <img src={u} alt="" className="h-full w-full object-contain" />
                 {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
@@ -199,6 +211,19 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
           {upload.error && <p className="-mt-1 mb-2 text-[13px] text-rose-700">{upload.error}</p>}
+
+          {multi && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+              <Segmented label="Etage" size="sm" value={String(floor)} onChange={(v) => { setFloor(Number(v)); setSel(null); setWall(null); setMergeFirst(null); setHistory([]); }}
+                options={Array.from(new Set([...floors, 0, floor])).sort((a, b) => a - b).map((f) => {
+                  const a = planArea(onFloor(before, f));
+                  return { id: String(f), label: <>{FLOOR_LABEL(f)}{a > 0 && <span className="font-normal text-slate-400">{Math.round(a)} m²</span>}</> };
+                })} />
+              {!floors.includes(-1) && floor !== -1 && <button type="button" onClick={() => { setFloor(-1); setSel(null); setWall(null); setHistory([]); }} className={clsx(btn.ghost, "text-[13px]")}><Plus size={14} /> Kælder</button>}
+              <button type="button" onClick={() => { setFloor(Math.max(0, ...floors, floor) + 1); setSel(null); setWall(null); setHistory([]); }} className={clsx(btn.ghost, "text-[13px]")}><Plus size={14} /> {FLOOR_LABEL(Math.max(0, ...floors, floor) + 1)}</button>
+            </div>
+          )}
+          {multi && floor !== 0 && !img && images.length > 0 && <p className="-mt-1 mb-2 text-[13px] text-slate-500">Vælg tegningen af {FLOOR_LABEL(floor).toLowerCase()} ovenfor, eller tegn på gitteret.</p>}
 
           <div className="flex flex-wrap items-center gap-2">
             <Segmented label="Værktøj" size="sm" value={mode} onChange={(m) => { setMode(m); setMergeFirst(null); setNotice(null); }} options={[
@@ -239,7 +264,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             {img && aspect == null ? (
               <div className="flex h-64 items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>
             ) : (
-              <PlanCanvas label="Plantegning før" plan={before} onChange={setBefore} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setNotice}
+              <PlanCanvas label={`Plantegning før, ${FLOOR_LABEL(floor).toLowerCase()}`} plan={view} onChange={setView} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setNotice}
                 image={img && showImage ? { url: img, widthM, aspect: aspect ?? 0.75, opacity: 0.6 } : img ? { url: "data:,", widthM, aspect: aspect ?? 0.75, opacity: 0 } : null}
                 bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-auto max-h-[70vh] w-full touch-none select-none" />
             )}
@@ -253,12 +278,12 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               <label htmlFor="imgw" className="text-[13px] font-medium text-slate-700">Tegningens størrelse</label>
               <input id="imgw" type="range" min={3} max={60} step={0.1} value={widthM}
-                onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: { ...x.plan, imageWidthM: v } })); }}
+                onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: imgPatch(x.plan, img, v) })); }}
                 className="min-w-[140px] flex-1 accent-blue-600" />
               <span className="w-24 text-right text-[13px] tabular-nums text-slate-600">{widthM.toFixed(1).replace(".", ",")} m bred</span>
             </div>
           )}
-          {!img && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Ingen plantegning i annoncen. Indsæt et billede (⌘/Ctrl+V eller træk det ind), eller tegn på gitteret."}</p>}
+          {!img && !(floor !== 0 && images.length) && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Ingen plantegning i annoncen. Indsæt et billede (⌘/Ctrl+V eller træk det ind), eller tegn på gitteret."}</p>}
           {before.rooms.length > 0 && <Source text={`${before.source === "ai" ? "AI-aflæsning af annoncens plantegning, rettet af jer" : "Tegnet af jer"} oven på ${img ? (img === own ? "jeres eget billede" : "annoncens plantegning") : "et tomt gitter"}. Areal kontrolleret mod ${d.areaSource}.`} />}
         </Panel>
       </div>
@@ -276,6 +301,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
 
         <Panel title="Areal">
           <p className="text-[14px] text-slate-700">Tegnet: <b className="tabular-nums">{m2(Math.round(planArea(before) * 10) / 10)}</b> · {d.areaSource}: <b className="tabular-nums">{m2(d.area)}</b></p>
+          {floors.length > 1 && <p className="mt-1 text-[13px] text-slate-500">{floors.map((f) => `${FLOOR_LABEL(f)} ${Math.round(planArea(onFloor(before, f)))} m²`).join(" · ")}</p>}
           {before.rooms.length > 0 && (check.ok ? <p className="mt-2 text-[13px] text-emerald-800">{check.message}</p> : <div className="mt-2"><Missing text={check.message} /></div>)}
           <button type="button" onClick={fit} disabled={!d.area || !before.rooms.length} className={clsx(btn.secondary, "mt-3 w-full")}><Ruler size={15} strokeWidth={1.8} /> Ret målestokken til arealet</button>
           
