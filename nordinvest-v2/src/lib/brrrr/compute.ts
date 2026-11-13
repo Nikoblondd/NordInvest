@@ -14,9 +14,19 @@ export async function enrich(p: Project, parts: { bbr?: boolean; valuation?: boo
   let valuation = p.valuation;
   if (parts.valuation && area && L.zip) {
     const [{ sales, zips, sources }, index] = await Promise.all([salesNear(L.zip, L.type, area), priceIndexFor(L.zip, L.type)]);
-    const v = valueFromSales({ area, type: L.type, zip: L.zip, lat: L.lat, lon: L.lon, yearBuilt, address: L.address.split(",").map((x) => x.trim()).filter((x) => !/\b\d{4}\b/.test(x)).join(", "), priorSales: L.priorSales }, sales, index, new Date(), centroid);
+    const subject = { area, type: L.type, zip: L.zip, lat: L.lat, lon: L.lon, yearBuilt, address: L.address.split(",").map((x) => x.trim()).filter((x) => !/\b\d{4}\b/.test(x)).join(", "), priorSales: L.priorSales };
+    let v = valueFromSales(subject, sales, index, new Date(), centroid);
+    let used = { sources, zips };
+    // Thin market: look in postcodes up to 25 km away before giving up. Only rural homes pay for the wider fetch.
+    if (v.status !== "ok" || v.nUsed < 5) {
+      const wide = await salesNear(L.zip, L.type, area, { km: 25, max: 14 }).catch(() => null);
+      if (wide && wide.sales.length > sales.length) {
+        const w = valueFromSales(subject, wide.sales, index, new Date(), centroid);
+        if (w.status === "ok" && (v.status !== "ok" || w.nUsed > v.nUsed)) { v = w; used = { sources: wide.sources, zips: wide.zips }; }
+      }
+    }
     // Boligsiden addresses on the comps have no city; the home itself is matched on street + number + floor.
-    valuation = { ...v, fetchedAt: new Date().toISOString(), sources, zips };
+    valuation = { ...v, fetchedAt: new Date().toISOString(), ...used };
   }
   const zipN = Number(L.zip) || 0;
   const ppmMonth = zipN ? rentPerM2(zipN) : null;

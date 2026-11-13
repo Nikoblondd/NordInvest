@@ -165,3 +165,30 @@ describe("valueFromSales", () => {
     expect(v.value.high).toBeGreaterThanOrEqual(v.value.mid);
   });
 });
+
+describe("thin markets", () => {
+  const idx = { label: "DST EJ56", series: { "2018K1": 80, "2020K1": 90, "2024K1": 100, "2026K3": 110 } };
+  const house: Subject = { area: 120, type: "hus", zip: "9999", lat: 56.0, lon: 9.0, yearBuilt: 1960 };
+  // ~0.09° latitude ≈ 10 km: nothing within 6 km, five sales 10–11 km away, 6 years old.
+  const far = [0, 1, 2, 3, 4].map((i) => sale(i, { type: "hus", zip: "9998", area: 120, price: 120 * 9_000, date: "2020-02-01", lat: 56.09 + i * 0.002, lon: 9.0, yearBuilt: 1965 }));
+  it("reaches farther and older sales, and says the value is uncertain", () => {
+    const v = valueFromSales(house, far, idx, today);
+    expect(v.status).toBe("ok");
+    if (v.status !== "ok") return;
+    expect(v.radiusKm).toBe(12);
+    expect(v.confidence).toBe("lav");
+    expect(v.value.mid).toBeGreaterThan(120 * 9_000 * 1.1); // brought forward with the index
+    expect((v.value.high - v.value.low) / v.value.mid).toBeGreaterThanOrEqual(0.39);
+    expect(v.reasons[0]).toMatch(/Få handler/);
+  });
+  it("falls back to the home's own earlier sale when there are no sales at all", () => {
+    const v = valueFromSales({ ...house, priorSales: [{ date: "2018-02-01", price: 900_000 }] }, [], idx, today);
+    expect(v.status).toBe("ok");
+    if (v.status !== "ok") return;
+    expect(v.value.mid).toBe(roundKr(900_000 * 110 / 80));
+    expect(v.confidence).toBe("lav");
+  });
+  it("still refuses to guess with neither sales nor an own sale", () => {
+    expect(valueFromSales(house, [], idx, today).status).toBe("insufficient");
+  });
+});

@@ -105,6 +105,17 @@ const STEPS: { radiusKm: number; yearsBack: number }[] = [
   { radiusKm: 3, yearsBack: 4 },
   { radiusKm: 6, yearsBack: 5 },
 ];
+/**
+ * Thin markets (rural areas): only when the steps above leave fewer than RURAL_NEED sales.
+ * Farther and older sales, brought forward with the index and weighted by distance on a scale that
+ * fits the radius. The value is marked "lav" and the band is never under ±20 %.
+ */
+const RURAL_STEPS: { radiusKm: number; yearsBack: number }[] = [
+  { radiusKm: 12, yearsBack: 7 },
+  { radiusKm: 25, yearsBack: 10 },
+];
+const RURAL_NEED = 5;
+const RURAL_BAND_MIN_HALF = 0.2;
 const MIN_SALES = 3;
 const TARGET_SALES = 12;
 /** Backtest: sales in buildings of the same age predict best, so the weight halves for every ~10 years' difference (was ~28). */
@@ -177,8 +188,10 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
 
   let pick: CompUsed[] = [];
   let step = STEPS[0];
-  for (const st of STEPS) {
+  for (const st of [...STEPS, ...RURAL_STEPS]) {
+    if (st.radiusKm > 6 && pick.length >= RURAL_NEED) break;
     step = st;
+    const dScale = st.radiusKm > 6 ? st.radiusKm / 4 : 0.8;
     pick = [];
     for (const s of base) {
       const ratio = s.area / subject.area;
@@ -192,7 +205,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
       const sizeFactor = Math.pow(ratio, SIZE_BETA);
       const rawPpm = s.price / s.area;
       const adjPpm = rawPpm * (tf ?? 1) * sizeFactor;
-      const dW = Math.exp(-(distanceKm ?? 1) / 0.8);
+      const dW = Math.exp(-(distanceKm ?? 1) / dScale);
       const tW = Math.exp(-months / 24);
       const aW = Math.exp(-Math.abs(Math.log(ratio)) / 0.3);
       const yW = subject.yearBuilt && s.yearBuilt ? Math.exp(-Math.abs(subject.yearBuilt - s.yearBuilt) / YEAR_SCALE) : 0.85;
@@ -200,6 +213,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
     }
     if (pick.length >= TARGET_SALES) break;
   }
+  const rural = step.radiusKm > 6;
 
   if (quick) method.push(`${quick} ${quick === 1 ? "handel" : "handler"} udeladt, fordi boligen kom til salg igen under ${QUICK} måneder efter (typisk projektkøb eller tvangssalg).`);
   if (plots) method.push(`${plots} ${plots === 1 ? "handel" : "handler"} udeladt, fordi ${plots === 1 ? "den" : "de"} ligger før eller i husets byggeår (salg af grund eller projekt, ikke af boligen).`);
@@ -220,6 +234,8 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   if (excludedOutliers) method.push(`${excludedOutliers} ${excludedOutliers === 1 ? "handel" : "handler"} udeladt som ekstreme (langt fra de øvrige priser).`);
 
   if (pick.length < MIN_SALES) {
+    const own = ownSaleOnly(subject, index, today, method);
+    if (own) return own;
     return {
       status: "insufficient",
       reasons: [`Kun ${pick.length} brugbar${pick.length === 1 ? "" : "e"} ${pick.length === 1 ? "handel" : "handler"} inden for ${step.radiusKm.toString().replace(".", ",")} km og ${step.yearsBack} år. Der skal mindst ${MIN_SALES} til et tal; ellers ville det være et gæt.`],
@@ -246,6 +262,7 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   const stretch = BAND_STRETCH[subject.type === "lejlighed" ? "flat" : "other"];
   lo = Math.min(mid * Math.pow(lo / mid, stretch), mid * (1 - BAND_MIN_HALF));
   hi = Math.max(mid * Math.pow(hi / mid, stretch), mid * (1 + BAND_MIN_HALF));
+  if (rural) { lo = Math.min(lo, mid * (1 - RURAL_BAND_MIN_HALF)); hi = Math.max(hi, mid * (1 + RURAL_BAND_MIN_HALF)); }
   const dispersion0 = (hi - lo) / mid;
 
   // The home's own earlier sale, brought forward with the index, is the single
@@ -295,6 +312,10 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
   if (subject.type !== "hus" && anchor && dispersion <= 0.6 && indexOk) confidence = "høj";
   else if (nEff >= 3 && dispersion <= 0.8) confidence = "middel";
   if (confidence !== "høj" && !anchor) reasons.push("Boligen har ingen egen tidligere handel inden for 15 år at støtte sig til; værdien bygger alene på andre boligers handler.");
+  if (rural) {
+    confidence = "lav";
+    reasons.unshift(`Få handler i nærområdet, så der er brugt handler op til ${step.radiusKm} km væk og ${step.yearsBack} år tilbage, fremskrevet med prisindekset. Brug værdien som et pejlemærke, og tjek de nærmeste handler i listen.`);
+  }
   if (subject.type === "hus") reasons.push("Huse varierer mere end lejligheder (grund, stand, tilbygninger), så sikkerheden kan højst blive middel.");
 
   method.push(`Hver pris er fremskrevet til vurderingsdagens kvartal med ${index?.label ?? "et prisindeks"} og omregnet til kr/m².`);
@@ -319,6 +340,37 @@ export function valueFromSales(subject: Subject, sales: Sale[], index: PriceInde
     method,
     indexLabel: index?.label ?? null,
     excludedOutliers,
+  };
+}
+
+/**
+ * Last resort when no comparable sales exist at all: the home's own earlier sale (up to 25 years old),
+ * brought forward with the index. Wide band, confidence "lav", and it says so.
+ */
+function ownSaleOnly(subject: Subject, index: PriceIndex | null, today: Date, method: string[]): Valuation | null {
+  const p = (subject.priorSales ?? [])
+    .filter((x) => x.price > 100_000 && x.date < today.toISOString().slice(0, 10) && !beforeBuilt(x.date, subject.yearBuilt))
+    .map((x) => ({ ...x, years: monthsBetween(x.date, today) / 12 }))
+    .filter((x) => x.years >= 0.5 && x.years <= 25)
+    .sort((a, b) => a.years - b.years)[0];
+  if (!p) return null;
+  const tf = timeFactor(p.date, index, today);
+  if (tf == null) return null;
+  const sizeRatio = p.area && p.area > 10 ? subject.area / p.area : 1;
+  const est = p.price * tf * sizeRatio;
+  const half = Math.min(0.4, 0.2 + p.years * 0.01);
+  const ppm = est / subject.area;
+  return {
+    status: "ok",
+    value: { low: roundKr(est * (1 - half)), mid: roundKr(est), high: roundKr(est * (1 + half)) },
+    ppm: { low: Math.round(ppm * (1 - half)), mid: Math.round(ppm), high: Math.round(ppm * (1 + half)) },
+    anchor: { date: p.date, price: p.price, factor: tf, estimate: roundKr(est), weightAsSales: 0 },
+    confidence: "lav",
+    reasons: [`Ingen sammenlignelige handler inden for 25 km og 10 år. Værdien bygger alene på boligens egen handel ${p.date} (${Math.round(p.price).toLocaleString("da-DK")} kr), fremskrevet med prisindekset. Stand og ændringer siden da er ikke med.`],
+    nUsed: 0, nEffective: 0, radiusKm: 25, yearsBack: 10, dispersion: 2 * half, comps: [],
+    method: [...method, `Boligens egen handel er fremskrevet med ${index?.label ?? "prisindekset"} (faktor ${tf.toFixed(2).replace(".", ",")}). Intervallet er ±${Math.round(half * 100)} %.`],
+    indexLabel: index?.label ?? null,
+    excludedOutliers: 0,
   };
 }
 

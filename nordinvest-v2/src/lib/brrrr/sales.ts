@@ -133,8 +133,8 @@ async function ejfZip(zip: string): Promise<Sale[]> {
 }
 
 /** All sales near a home: its own postcode plus neighbouring ones within 6 km. EJF wins over Boligsiden on the same address and date. */
-export async function salesNear(zip: string, type: HomeType, area: number): Promise<{ sales: Sale[]; zips: string[]; sources: string[] }> {
-  const zips = nearbyZips(zip, 6, 5);
+export async function salesNear(zip: string, type: HomeType, area: number, reach: { km: number; max: number } = { km: 6, max: 5 }): Promise<{ sales: Sale[]; zips: string[]; sources: string[] }> {
+  const zips = nearbyZips(zip, reach.km, reach.max);
   const [bs, ejf] = await Promise.all([
     Promise.all(zips.map((z) => boligsidenZip(z, type, area))).then((x) => x.flat()),
     Promise.all(zips.map(ejfZip)).then((x) => x.flat()),
