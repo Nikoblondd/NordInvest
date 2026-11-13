@@ -34,6 +34,9 @@ const nextConfig = {
     // Only tree-shake the icon set we actually use; lucide-react ships every
     // icon as its own module and this cuts the analyzer chunk noticeably.
     optimizePackageImports: ["lucide-react", "framer-motion", "recharts"],
+    // Dynamic pages (the project list) are never served from the browser's router cache:
+    // a project saved a second ago must be on the list when you go back to it.
+    staleTimes: { dynamic: 0 },
   },
 
   // The Deal-motor pages are rendered on the server (fresh market data), which
