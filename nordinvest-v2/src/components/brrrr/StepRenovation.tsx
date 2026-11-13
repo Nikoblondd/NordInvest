@@ -1,6 +1,7 @@
 "use client";
 
 import { RehabValue } from "./EquityHouse";
+import { DescribeWork } from "./DescribeWork";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
@@ -121,6 +122,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
 
       {hasPlan && <RehabValue p={p} d={d} />}
+
+      {hasPlan && <DescribeWork p={p} d={d} update={update} />}
 
       {hasPlan && d.value && <AdviceCard p={p} update={update} onDraw={() => { const el = document.getElementById("tegn") as HTMLDetailsElement | null; if (el) { el.open = true; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); } }} />}
 

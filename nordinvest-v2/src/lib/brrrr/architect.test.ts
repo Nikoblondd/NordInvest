@@ -62,10 +62,11 @@ describe("architect", () => {
 });
 
 describe("value with an anchor", () => {
-  it("anchored full value uses the renovated kr/m² and a narrow band", () => {
+  it("anchored full value weighs in the renovated kr/m² and keeps a narrow band", () => {
     const v = valueAfter((q) => 20_000 + q * 10_000, "slidt", 70, 70, { ...EMPTY_SELECTION, rooms: { k: ["koekken"] } }, false, false, 0.12, { anchorPpm: 32_000, anchorSource: "test" });
     expect(v.anchored).toBe(true);
-    expect(v.full.mid).toBe(32_000 * 70);
+    // Estimates: erfaringstal 20 %, listings 32.000/23.000 − 1 = 39 %, spread 28.500/23.000 − 1 = 24 %: the median.
+    expect(v.full.mid / v.asIs.mid - 1).toBeCloseTo(28_500 / 23_000 - 1, 3);
     expect((v.after.high - v.after.low) / v.after.mid).toBeLessThan(0.2);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeRooms, innerWalls, type Plan } from "./floorplan";
-import { EMPTY_SELECTION, costLines, priceList, suggest, total, valueAfter } from "./renovation";
+import { EMPTY_SELECTION, renoPremium, costLines, priceList, suggest, total, valueAfter } from "./renovation";
 import { rentRules } from "./rent-rules";
 
 const plan: Plan = {
@@ -62,23 +62,31 @@ describe("costs", () => {
 });
 
 describe("value", () => {
-  it("as-is value follows the condition, full renovation sits at the top", () => {
+  it("as-is value follows the condition; full renovation is the middle of the assumption and the local spread", () => {
     const v = valueAfter(ppmAt, "slidt", 70, 70, EMPTY_SELECTION, false, false);
     expect(v.asIs.mid).toBeCloseTo(26_000 * 70);
-    // 85 %-punktet (37.000 kr/m²) is more than 30 % above as-is: capped.
-    expect(v.full.mid).toBeCloseTo(26_000 * 1.3 * 70);
-    expect(v.note).toMatch(/loftet er brugt/);
+    // Erfaringstal 20 % and the spread 37.000/26.000 − 1 = 42 %: the middle is 31 %.
+    expect(v.full.mid / v.asIs.mid - 1).toBeCloseTo((0.2 + 37 / 26 - 1) / 2, 3);
     expect(v.after.mid).toBeCloseTo(v.asIs.mid);
   });
-  it("a narrow local spread is not capped", () => {
+  it("a narrow local spread pulls the premium down, but not under 60 % of the assumption", () => {
     const narrow = (q: number) => 30_000 + 6_000 * q;
     const v = valueAfter(narrow, "slidt", 70, 70, EMPTY_SELECTION, false, false);
-    expect(v.full.mid).toBeCloseTo((30_000 + 6_000 * 0.85) * 70);
-    expect(v.note).not.toMatch(/loftet er brugt/);
+    const now = 30_000 + 1_800, spread = (30_000 + 5_100) / now - 1;
+    expect(v.full.mid / v.asIs.mid - 1).toBeCloseTo((0.2 + spread) / 2, 3);
+  });
+  it("a flat or lumpy sample never makes renovation worth 0 kr", () => {
+    const flat = () => 30_000;
+    const v = valueAfter(flat, "slidt", 70, 70, { ...EMPTY_SELECTION, rooms: { kok: ["koekken"], bad: ["bad"] } }, false, false);
+    expect(v.after.mid - v.asIs.mid).toBeCloseTo(30_000 * 70 * 0.2 * 0.44, 0);
+    expect(renoPremium("god", 30_000, 30_000).pct).toBeGreaterThan(0);
+  });
+  it("the member's own number for a renovated home wins", () => {
+    expect(renoPremium("slidt", 25_000, 40_000, { ppm: 30_000, own: true }).pct).toBeCloseTo(0.2);
   });
   it("kitchen + bath close their share of the gap", () => {
     const v = valueAfter(ppmAt, "slidt", 70, 70, { ...EMPTY_SELECTION, rooms: { kok: ["koekken"], bad: ["bad"] } }, false, false);
-    expect(v.after.mid - v.asIs.mid).toBeCloseTo((26_000 * 1.3 - 26_000) * 70 * 0.44, 0);
+    expect(v.after.mid - v.asIs.mid).toBeCloseTo((v.full.mid - v.asIs.mid) * 0.44, 0);
   });
   it("never above the local top", () => {
     const all = { ...EMPTY_SELECTION, rooms: { a: ["koekken", "bad", "gulv", "maling", "doere"] }, home: { vinduer: 6, el: 1, vvs: 1, isolering: 1 } };

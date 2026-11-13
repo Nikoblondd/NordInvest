@@ -112,6 +112,8 @@ export type Project = {
   papers?: Papers | null;
   /** The member's own adjustment to the appraisal (kr, negative lowers) and why. */
   appraisal?: { own: number | null; note: string } | null;
+  /** What the member plans, in their own words (turned into ticked work by parseWork). */
+  renoText?: string;
 };
 
 export type Advice = {

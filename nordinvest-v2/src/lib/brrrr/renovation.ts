@@ -157,6 +157,32 @@ export const UPLIFT_SHARE: Record<string, number> = {
 /** Most a full renovation can add over the home as it stands (low / mid / high case). An assumption: Danish renovated-vs-unrenovated premiums are typically 15–35 %. */
 export const FULL_CAP = { low: 0.2, mid: 0.3, high: 0.4 };
 
+/**
+ * What a full renovation adds over the same home as it stands, by its condition now. A documented
+ * assumption: in Danish sales a renovated home typically sells 15–35 % above an unrenovated one of the
+ * same size and place; a home already in middle condition has less to gain, one in good condition little.
+ */
+export const RENO_PREMIUM: Record<Condition, number> = { renoveringskraevende: 0.3, slidt: 0.2, middel: 0.12, god: 0.04 };
+
+/**
+ * The premium for a full renovation, from up to three estimates: the documented assumption above, the
+ * renovated listings in the postcode, and the spread in local sales (only when there are enough of them
+ * to separate the 85 % point from the home's own point). The middle estimate is used, never below 60 %
+ * of the assumption: a thin or lumpy sample must not make a new kitchen worth 0 kr. The member's own
+ * number for a renovated home always wins.
+ */
+export function renoPremium(condition: Condition, nowPpm: number, f85Ppm: number | null, anchor: { ppm?: number | null; own?: boolean } = {}): { pct: number; source: string } {
+  const p0 = RENO_PREMIUM[condition];
+  if (anchor.own && anchor.ppm && anchor.ppm > 0 && nowPpm > 0) return { pct: Math.max(0, anchor.ppm / nowPpm - 1), source: "jeres eget tal for en renoveret bolig" };
+  const est: { v: number; s: string }[] = [{ v: p0, s: "erfaringstal" }];
+  if (anchor.ppm && anchor.ppm > 0 && nowPpm > 0) est.push({ v: anchor.ppm / nowPpm - 1, s: "renoverede boliger til salg i postnummeret" });
+  if (f85Ppm && nowPpm > 0 && f85Ppm / nowPpm - 1 > 0.02) est.push({ v: f85Ppm / nowPpm - 1, s: "spredningen i handlerne" });
+  const sorted = [...est].sort((a, b) => a.v - b.v);
+  const mid = sorted.length === 2 ? (sorted[0].v + sorted[1].v) / 2 : sorted[Math.floor(sorted.length / 2)].v;
+  const pct = Math.min(FULL_CAP.high, Math.max(p0 * 0.6, mid));
+  return { pct, source: est.map((e) => e.s).join(", ") };
+}
+
 export type Comparables = { p: (q: number) => number };
 
 export type ValueAfter = {
@@ -181,7 +207,7 @@ export type ValueAfter = {
  */
 export function valueAfter(
   ppmAt: (q: number) => number, condition: Condition, areaBefore: number, areaAfter: number, sel: Selection, planChanged: boolean, mergedKitchenLiving: boolean,
-  band = 0.08, opts: { anchorPpm?: number | null; anchorSource?: string; layoutPct?: number; layoutLabel?: string; roomShare?: Record<string, number> } = {},
+  band = 0.08, opts: { anchorPpm?: number | null; anchorSource?: string; anchorOwn?: boolean; layoutPct?: number; layoutLabel?: string; roomShare?: Record<string, number> } = {},
 ): ValueAfter {
   const q0 = CONDITION_PCT[condition];
   const asIsMid = ppmAt(q0) * areaBefore;
@@ -189,16 +215,8 @@ export function valueAfter(
   const scale = areaAfter / areaBefore;
   const base = asIsMid * scale;
   const anchored = !!opts.anchorPpm && opts.anchorPpm > 0;
-  let fullMid: number;
-  let capped = false;
-  if (anchored) fullMid = Math.max(base, opts.anchorPpm! * areaAfter);
-  else {
-    // The spread in local sales is also location, floor and size, not only condition. So a full renovation
-    // is never counted as more than FULL_CAP above the same home as it stands (prudent; documented on the page).
-    const f0 = ppmAt(0.85) * areaAfter;
-    capped = f0 > base * (1 + FULL_CAP.mid);
-    fullMid = Math.max(base, Math.min(f0, base * (1 + FULL_CAP.mid)));
-  }
+  const prem = renoPremium(condition, ppmAt(q0), ppmAt(0.85), { ppm: opts.anchorPpm, own: opts.anchorOwn });
+  const fullMid = base * (1 + prem.pct);
   const fb = anchored ? Math.min(band, 0.05) : band;
   const full = { low: fullMid * (1 - fb), mid: fullMid, high: fullMid * (1 + fb) };
   // Surface work (paint, floors, doors) in some rooms only closes its share for those rooms' part of the home.
@@ -221,9 +239,7 @@ export function valueAfter(
   const ab = anchored ? Math.max(0.04, band - 0.03) : band;
   const after = { low: mid * (1 - ab), mid, high: mid * (1 + ab) };
   const pct = (x: number) => `${Math.round(x * 100)} %`;
-  const note = anchored
-    ? `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) ligger boligen ved ${pct(q0)}-punktet af handelspriserne i området. Fuldt renoveret er regnet til ${Math.round(opts.anchorPpm!).toLocaleString("da-DK")} kr/m² (${opts.anchorSource ?? "renoverede boliger i området"}). Hver renovering lukker en andel af forskellen. Spændet er ±${pct(ab)}.`
-    : `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) ligger boligen ved ${pct(q0)}-punktet af handelspriserne i området. Fuldt renoveret ved 85 %-punktet, dog højst ${pct(FULL_CAP.mid)} over boligen som den står${capped ? " (loftet er brugt her, fordi spredningen i handlerne også skyldes beliggenhed og størrelse)" : ""}. Hver renovering lukker en andel af forskellen. Spændet er ±${pct(ab)}.`;
+  const note = `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) ligger boligen ved ${pct(q0)}-punktet af handelspriserne i området. Fuldt renoveret er den regnet ${pct(prem.pct)} højere (ud fra ${prem.source}). Hver renovering lukker en andel af forskellen: køkken og bad mest, maling og gulve mindre. Spændet er ±${pct(ab)}.`;
   return { asIs, after, full, coveredShare: covered, lines, note, anchored };
 }
 
@@ -256,14 +272,13 @@ const age = (y?: number | null) => (y ? new Date().getFullYear() - y : null);
 /** Rule-based suggestions from the plan, BBR facts and the value model. Cost and value come from the same functions as the editor. */
 export function suggest(args: {
   plan: Plan; prices: PriceList; ppmAt: (q: number) => number; condition: Condition; yearBuilt?: number | null; floors?: number | null;
-  isFlat: boolean; energyLabel?: string | null; rooms?: number | null; anchorPpm?: number | null;
+  isFlat: boolean; energyLabel?: string | null; rooms?: number | null; anchorPpm?: number | null; anchorOwn?: boolean;
 }): Suggestion[] {
   const { plan, prices, ppmAt, condition } = args;
   const area = planArea(plan) || 1;
   // The same gap as valueAfter: up to the anchor when there is one, else the 85 % point capped at FULL_CAP.
   const now = ppmAt(CONDITION_PCT[condition]);
-  const fullPpm = args.anchorPpm && args.anchorPpm > 0 ? args.anchorPpm : Math.min(ppmAt(0.85), now * (1 + FULL_CAP.mid));
-  const gap = Math.max(0, fullPpm - now) * area;
+  const gap = now * renoPremium(condition, now, ppmAt(0.85), { ppm: args.anchorPpm, own: args.anchorOwn }).pct * area;
   const val = (share: number) => ({ low: gap * share * 0.8, mid: gap * share, high: gap * share * 1.15 });
   const out: Suggestion[] = [];
   const old = (age(args.yearBuilt) ?? 0) > 60;

@@ -94,7 +94,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   const cb = counts(before), ca = counts(after);
   const layoutPct = before.rooms.length ? layoutPremium(cb, ca, areaAfter ?? area ?? 0) : 0;
   const value = ppmAt && area && areaAfter ? valueAfter(ppmAt, p.condition, area, areaAfter, selection, planChanged, mergedKitchenLiving, v ? ({ høj: 0.06, middel: 0.09, lav: 0.12 } as const)[v.confidence] : 0.12,
-    { anchorPpm: anchor.ppm, anchorSource: anchor.source, layoutPct, layoutLabel: layoutLabel(cb, ca), roomShare: drawnAfter > 0 ? Object.fromEntries(after.rooms.map((r) => [r.id, roomArea(r) / drawnAfter])) : undefined }) : null;
+    { anchorPpm: anchor.ppm, anchorSource: anchor.source, anchorOwn: anchor.kind === "egen", layoutPct, layoutLabel: layoutLabel(cb, ca), roomShare: drawnAfter > 0 ? Object.fromEntries(after.rooms.map((r) => [r.id, roomArea(r) / drawnAfter])) : undefined }) : null;
   const arv = value ? (p.assumptions.arvCase === "mid" ? value.after.mid : value.after.low) : null;
 
   // Rent: the rules first, then the level.

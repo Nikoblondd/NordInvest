@@ -376,6 +376,14 @@ function ownSaleOnly(subject: Subject, index: PriceIndex | null, today: Date, me
 
 /** The comparable kr/m² at quantile q (0..1), from a finished valuation. Used to price condition and renovation. */
 export function ppmAtQuantile(v: Extract<Valuation, { status: "ok" }>, q: number): number {
+  // Few sales: their quantiles are lumpy (one heavy sale can be both the 30 % and the 85 % point).
+  // Use the calibrated interval instead, read as the 10 %, 50 % and 90 % points on a log scale.
+  if (v.comps.length < 6 || v.nEffective < 8) {
+    const z = (Math.min(0.97, Math.max(0.03, q)) - 0.5) / 0.4;
+    // The interval is also location noise, so condition never moves the price more than ±25 % at the 10/90 points.
+    const ratio = Math.min(1.25, Math.max(0.75, (z >= 0 ? v.ppm.high : v.ppm.low) / v.ppm.mid));
+    return v.ppm.mid * Math.pow(ratio, Math.abs(z));
+  }
   const items = v.comps.map((c) => ({ v: c.adjPpm, w: c.weight }));
   const shift = v.anchor ? v.ppm.mid / wQuantile(items, 0.5) : 1;
   return wQuantile(items, Math.min(0.97, Math.max(0.03, q))) * shift;
