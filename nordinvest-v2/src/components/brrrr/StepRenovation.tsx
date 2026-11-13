@@ -16,7 +16,7 @@ import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { ArchitectCheck, MarketPanel } from "./Architect";
 import type { ArchFix } from "@/lib/brrrr/architect";
 import { Missing, Section, Source } from "./parts";
-import { AdviceCard } from "./Advice";
+import { RenoAdvisor } from "./RenoAdvisor";
 import { approx, kr, m2, range } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -125,7 +125,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
       {hasPlan && <DescribeWork p={p} d={d} update={update} />}
 
-      {hasPlan && d.value && <AdviceCard p={p} update={update} onDraw={() => { const el = document.getElementById("tegn") as HTMLDetailsElement | null; if (el) { el.open = true; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); } }} />}
+      {hasPlan && d.value && <RenoAdvisor p={p} d={d} update={update} prices={prices} />}
 
       {hasPlan && (
         <Section id="tegn" title="Tegn ændringerne" defaultOpen meta={d.planChanged || d.lines.length ? "Ændret" : undefined} action={

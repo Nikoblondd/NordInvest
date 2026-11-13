@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
 import { getProject, readPrices } from "@/lib/brrrr/store";
-import { priceList } from "@/lib/brrrr/renovation";
-import { buildProposal } from "@/lib/brrrr/proposal";
-import { minDim, outerWall } from "@/lib/brrrr/architect";
-import { innerWalls, roomArea, ROOM_LABEL, type Plan } from "@/lib/brrrr/floorplan";
+import { priceList, type Selection } from "@/lib/brrrr/renovation";
+import { renoAdvice, adviceHash } from "@/lib/brrrr/reno-advice";
+import { derive } from "@/lib/brrrr/model";
+import { roomArea, ROOM_LABEL } from "@/lib/brrrr/floorplan";
 import { aiJson } from "@/lib/ai-json";
 import type { Advice } from "@/lib/brrrr/project";
 
@@ -15,60 +15,60 @@ export const maxDuration = 60;
 const tk = (n: number) => `${Math.round(n / 1000).toLocaleString("da-DK")}.000 kr`;
 const num = (n: number) => n.toLocaleString("da-DK", { maximumFractionDigits: 1 });
 
-const SYSTEM = `Du er en erfaren dansk arkitekt, der hjælper en privat investor med at se, hvad der kan give en bolig mere værdi.
-Investoren har tegnet boligens plantegning og skal selv tegne ændringerne bagefter. Du skal fortælle konkret, hvad de skal tegne, og hvor.
-Du får en liste med ændringer, som allerede er regnet igennem med pris og værdi. Ydervæggene må ikke flyttes.
-Skriv sådan:
-- Almindeligt, professionelt dansk. Som en arkitekt, der taler med en kunde. Korte sætninger.
-- Konkret: brug rummenes navne og mål. Sig fx "Sæt en væg midt i stuen på 28 m², så I får et værelse på ca. 12 m² ud mod gården."
-- Ingen fyldord og ingen AI-sprog. Undgå ord som "potentiale", "optimere", "spænd", "løfte", "attraktiv", "værdiskabende", "oplagt".
-- Ingen beløb, procenter eller arealer, der ikke står i input. Ingen "du", skriv "I".
-Svar med JSON: {"take": "1-2 sætninger: det vigtigste for netop denne bolig", "items": [{"id": "<id fra listen>", "how": "1-2 sætninger: hvad I tegner, og hvor"}], "extra": ["højst 2 korte iagttagelser uden beløb, kun hvis de er nyttige"]}`;
+const SYSTEM = `Du er en erfaren dansk boliginvestor og byggerådgiver. Du rådgiver en privat investor om, hvilken renovering der giver mere værdi, end den koster.
+Udgangspunktet er hårdt: de fleste renoveringer giver ikke kronen igen ved et salg. Sig det ærligt, også når svaret er "renovér ikke".
+Du får boligens fakta og en tabel, hvor hvert arbejde allerede er regnet igennem: pris, hvor meget det lægger på salgsprisen, og hvor meget det lægger på lejen. Tallene er rigtige. Brug dem.
+Opgave:
+1. "take": 1-2 sætninger med konklusionen for netop denne bolig. Skal investoren renovere fuldt, delvist, kun opfriske, eller lade være og bruge pengene på at byde lavere?
+2. "why": for hvert arbejde i tabellen (brug nøglen): én kort sætning om, hvorfor det bør med eller ej, ud fra tallene og boligen (alder, stand, område, type). Nævn gerne en billigere variant (fx nye låger og bordplade i stedet for nyt køkken, male fliser i stedet for nyt bad), hvis den giver mening.
+3. "ideas": højst 3 andre måder at skabe værdi i netop denne bolig, som tabellen ikke dækker. Kun ting, der passer til boligens type, størrelse og rum. Fx et værelse mere ved at dele et stort rum, energiforbedring der løfter energimærket, at udleje en del separat, eller at forhandle prisen ned. Ingen idéer, der kræver ny byggetilladelse, medmindre du siger det.
+4. "warning": én sætning, hvis der er noget investoren skal tjekke først (fx installationer i et hus fra før 1970), ellers null.
+Regler:
+- Almindeligt, professionelt dansk. Korte sætninger. Skriv "I", ikke "du".
+- Ingen nye beløb, procenter eller arealer, der ikke står i input.
+- Ingen fyldord og intet AI-sprog. Undgå "potentiale", "optimere", "løfte", "attraktiv", "værdiskabende", "oplagt", "spændende".
+Svar kun med JSON: {"take": "...", "why": {"<nøgle>": "..."}, "ideas": [{"title": "...", "why": "..."}], "warning": "..." | null}`;
 
-/** POST { before }: what would add real value to this home, in words, with the computed cost and value of each idea. */
+/** POST { selection }: a written assessment of the renovation, grounded in the computed numbers. One call, cached by the page. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const stored = await getProject(v, params.id);
   if (!stored) return NextResponse.json({ ok: false }, { status: 404 });
-  // The page sends its current drawing (the last edit may not be saved yet).
-  const body = (await req.json().catch(() => ({}))) as { before?: Plan };
-  const before = body.before && Array.isArray(body.before.rooms) && body.before.rooms.length <= 60 ? body.before : stored.plan.before;
-  if (!before?.rooms.length) return NextResponse.json({ ok: false, error: "Tegn plantegningen først (trin 2)." }, { status: 400 });
-  const p = { ...stored, plan: { ...stored.plan, before } };
+  // The page sends its current choices (the last edit may not be saved yet).
+  const body = (await req.json().catch(() => ({}))) as { selection?: Selection };
+  const sel = body.selection && typeof body.selection.rooms === "object" && typeof body.selection.home === "object" ? body.selection : stored.selection;
+  const p = { ...stored, selection: sel };
   const prices = priceList((await readPrices()).overrides);
-  const pr = buildProposal(p, prices, [], 5);
-  if (!pr) return NextResponse.json({ ok: false, error: "Boligen mangler en markedsværdi (trin 1), så værdien af ændringer kan ikke regnes." }, { status: 400 });
+  const a = renoAdvice(p, prices);
+  const d = derive(p, prices);
+  if (!a || !d.value) return NextResponse.json({ ok: false, error: "Boligen mangler en markedsværdi (trin 1), så værdien af renoveringen kan ikke regnes." }, { status: 400 });
 
-  const items: Advice["items"] = pr.steps.map((s) => ({ id: s.id, title: s.title, how: s.why, cost: s.cost, value: s.value, net: s.net, note: s.flags[0] ?? null }));
-  let take = items.length
-    ? `De ${items.length === 1 ? "ændring" : `${items.length} ændringer`} herunder betaler sig i jeres plan. De øverste giver mest.`
-    : "Ingen ombygning inden for boligens ydervægge giver mere værdi, end den koster. Brug pengene på stand og vedligehold.";
-  let extra: string[] = [];
-  let source: string | null = null;
-
-  const outer = outerWall(before);
-  const walls = innerWalls(before);
-  const name = (id: string) => before.rooms.find((r) => r.id === id)?.name ?? "?";
-  const plan = before.rooms.map((r) => {
-    const nb = walls.filter((w) => w.rooms.includes(r.id)).map((w) => `${name(w.rooms.find((x) => x !== r.id)!)} (${num(w.length)} m fælles væg)`);
-    return `- ${r.name} (${ROOM_LABEL[r.kind]}): ${num(roomArea(r))} m², ${num(minDim(r))} m bred, ${num(outer.get(r.id) ?? 0)} m ydervæg (vinduer). Ligger op ad: ${nb.join(", ") || "intet"}`;
-  }).join("\n");
+  const plan = (d.after.rooms.length ? d.after : d.before).rooms.map((r) => `- ${r.name} (${ROOM_LABEL[r.kind]}): ${num(roomArea(r))} m²`).join("\n");
+  const row = (i: (typeof a.items)[number]) => `- ${i.key} (${i.label}, ${i.chosen ? "valgt" : "ikke valgt"}): koster ${tk(i.cost)}, lægger ${tk(i.value)} på salgsprisen${i.rent ? `, ${i.rent} kr/md. mere i leje` : ""}. ${i.verdict === "salg" ? "Betaler sig ved salg." : i.verdict === "leje" ? `Betaler sig via lejen på ca. ${Math.round(i.payback ?? 0)} år.` : "Betaler sig ikke."}`;
   const user = [
-    `BOLIG: ${p.listing.type}, ${p.listing.area ?? p.bbr?.area ?? "?"} m², bygget ${p.bbr?.yearBuilt ?? p.listing.yearBuilt ?? "ukendt år"}, stand: ${p.condition}.`,
-    `PLANTEGNING:\n${plan}`,
-    items.length ? `ÆNDRINGER, DER BETALER SIG (bedst først):\n${pr.steps.map((s) => `- id ${s.id}: ${s.title}. Koster ca. ${tk(s.cost)}, boligen bliver ca. ${tk(s.value)} mere værd. ${s.flags.join(" ")}`).join("\n")}` : "ÆNDRINGER: ingen betaler sig.",
-  ].join("\n\n");
-  const ai = await aiJson<{ take?: string; items?: { id?: string; how?: string }[]; extra?: string[] }>(SYSTEM, user, { maxTokens: 1000 });
-  if (ai.data) {
-    const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-    const how = new Map((ai.data.items ?? []).filter((x) => x?.id && x.how).map((x) => [x.id!, clip(x.how, 320)]));
-    // The written advice already covers the caveat, so it is not repeated underneath.
-    for (const it of items) if (how.get(it.id)) { it.how = how.get(it.id)!; it.note = null; }
-    if (ai.data.take) take = clip(ai.data.take, 300);
-    extra = (ai.data.extra ?? []).map((x) => clip(x, 220)).filter(Boolean).slice(0, 2);
-    source = ai.source;
-  }
-  const advice: Advice = { at: new Date().toISOString(), take, items, extra, source };
+    `BOLIG: ${p.listing.type}, ${d.area ?? "?"} m², bygget ${p.bbr?.yearBuilt ?? p.listing.yearBuilt ?? "ukendt år"}, ${p.listing.zip} ${p.listing.city}. Stand: ${p.condition}. Energimærke: ${p.listing.energyLabel ?? "ukendt"}. Udbudspris: ${p.listing.price ? tk(p.listing.price) : "ukendt"}.`,
+    `VÆRDI: som den står ca. ${tk(a.asIs)}. Fuldt renoveret ca. ${tk(d.value.full.mid)}. Leje: ${d.rent.after ? `ca. ${d.rent.after.mid} kr/md. efter planen` : "lejen kan ikke følge renoveringen her (lejeregler) eller er ukendt"}.`,
+    `RUM:\n${plan}`,
+    p.renoText ? `INVESTORENS EGEN BESKRIVELSE: "${p.renoText.slice(0, 400)}"` : "",
+    `ARBEJDER:\n${a.items.map(row).join("\n")}`,
+    `HELE PLANEN: koster ${tk(a.plan.cost)} inkl. uforudset, lægger ${tk(a.plan.value)} på salgsprisen.`,
+    a.layout.length ? `OMBYGNINGER DER BETALER SIG:\n${a.layout.map((l) => `- ${l.title}: koster ${tk(l.cost)}, lægger ${tk(l.value)} på.`).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+
+  const ai = await aiJson<{ take?: string; why?: Record<string, string>; ideas?: { title?: string; why?: string }[]; warning?: string | null }>(SYSTEM, user, { maxTokens: 1100 });
+  if (!ai.data?.take) console.error("raad: no answer", ai.errors);
+  if (!ai.data?.take) return NextResponse.json({ ok: false, error: "Der kom ikke noget svar. Prøv igen om lidt." }, { status: 502 });
+  const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const keys = new Set(a.items.map((i) => i.key));
+  const advice: Advice = {
+    hash: adviceHash(a),
+    at: new Date().toISOString(),
+    take: clip(ai.data.take, 360),
+    why: Object.fromEntries(Object.entries(ai.data.why ?? {}).filter(([k, s]) => keys.has(k) && s).map(([k, s]) => [k, clip(s, 260)])),
+    ideas: (ai.data.ideas ?? []).filter((x) => x?.title).slice(0, 3).map((x) => ({ title: clip(x.title, 90), why: clip(x.why, 260) })),
+    warning: ai.data.warning ? clip(ai.data.warning, 240) : null,
+    source: ai.source,
+  };
   return NextResponse.json({ ok: true, advice });
 }

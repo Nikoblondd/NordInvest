@@ -106,7 +106,7 @@ export type Project = {
   market?: MarketSnapshot | null;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
-  /** The architect's last written advice on what adds value (asked on demand). */
+  /** The renovation advisor's last written assessment (asked on demand). */
   advice?: Advice | null;
   /** The papers of the purchase (referater, regnskab, vedtægter…) read one by one, and the case seen as a whole. */
   papers?: Papers | null;
@@ -117,13 +117,17 @@ export type Project = {
 };
 
 export type Advice = {
-  /** Fingerprint of the plan it was written for (set by the page). */
+  /** Fingerprint of the numbers it was written for (adviceHash). */
   hash?: string;
   at: string;
+  /** The assessment in 1-2 sentences. */
   take: string;
-  items: { id: string; title: string; how: string; cost: number; value: number; net: number; note: string | null }[];
-  extra: string[];
-  /** The AI model that wrote the words, or null when only the computed text is shown. */
+  /** Per work key: why keep or drop it. */
+  why: Record<string, string>;
+  /** Other ways to add value to this home, in words, without amounts. */
+  ideas: { title: string; why: string }[];
+  warning: string | null;
+  /** The AI model that wrote it. */
   source: string | null;
 };
 
