@@ -342,3 +342,42 @@ export function resolveOverlaps(p: Plan): Plan {
   const ids = new Set(rooms.map((r) => r.id));
   return { ...p, rooms, openings: p.openings.filter((o) => ids.has(o.roomId)) };
 }
+
+/**
+ * A plain stand-in plan when the layout is kept and nobody drew it: the usual rooms of a Danish home,
+ * sized from the official area and the number of rooms. Enough to choose work room by room and to value it.
+ */
+export function simplePlan(area: number, rooms: number | null): Plan {
+  const A = Math.max(20, area);
+  const n = Math.max(1, Math.min(8, Math.round(rooms ?? Math.max(1, Math.round(A / 25)))));
+  const beds = Math.max(0, n - 1);
+  const spec: { kind: RoomKind; share: number }[] = [
+    { kind: "stue", share: beds ? 0.28 : 0.5 },
+    { kind: "koekken", share: 0.11 },
+    { kind: "bad", share: A > 110 ? 0.05 : 0.06 },
+    { kind: "entre", share: 0.08 },
+    ...(A > 110 ? [{ kind: "toilet" as RoomKind, share: 0.02 }] : []),
+  ];
+  const left = 1 - spec.reduce((s, r) => s + r.share, 0);
+  if (beds) for (let i = 0; i < beds; i++) spec.push({ kind: "vaerelse", share: left / beds });
+  else spec[0].share += left;
+  // Two rows of equal depth; rooms split between them so both rows are about half the area.
+  const W = Math.sqrt(A * 1.6), H = A / W, rowH = H / 2;
+  const rowsOf: (typeof spec)[] = [[], []];
+  const fill = [0, 0];
+  for (const r of spec) { const i = fill[0] <= fill[1] ? 0 : 1; rowsOf[i].push(r); fill[i] += r.share; }
+  const out: Room[] = [];
+  const count: Partial<Record<RoomKind, number>> = {};
+  rowsOf.forEach((row, ri) => {
+    const tot = row.reduce((s, r) => s + r.share, 0) || 1;
+    let x = 0;
+    for (const r of row) {
+      const w = r2((W * r.share) / tot);
+      count[r.kind] = (count[r.kind] ?? 0) + 1;
+      const name = r.kind === "vaerelse" ? `Værelse ${count[r.kind]}` : ROOM_LABEL[r.kind];
+      out.push({ id: `s${out.length + 1}`, name, kind: r.kind, rects: [{ x: r2(x), y: r2(ri * rowH), w, h: r2(rowH) }] });
+      x += w;
+    }
+  });
+  return { rooms: out, openings: [], bearing: {}, source: "tegnet", note: "Skabelon ud fra boligens areal og antal værelser. Tegn den rigtige plan, hvis I vil ændre rummene." };
+}

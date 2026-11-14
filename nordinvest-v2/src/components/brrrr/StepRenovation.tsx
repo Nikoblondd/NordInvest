@@ -17,6 +17,7 @@ import { ArchitectCheck, MarketPanel } from "./Architect";
 import type { ArchFix } from "@/lib/brrrr/architect";
 import { Missing, Section, Source } from "./parts";
 import { RenoAdvisor } from "./RenoAdvisor";
+import { LayoutChoice } from "./LayoutChoice";
 import { approx, kr, m2, range } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -27,6 +28,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const before = p.plan.before ?? EMPTY_PLAN;
   const after = p.plan.after ?? before;
   const hasPlan = before.rooms.length > 0;
+  const keep = p.plan.keep === true;
   const [mode, setMode] = useState<Mode>("select");
   const [axis, setAxis] = useState<"x" | "y">("x");
   const [sel, setSel] = useState<string | null>(null);
@@ -118,7 +120,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
   return (
     <div className="space-y-4">
-      {!hasPlan && <Missing text="Tegn plantegningen i trin 2 først. Uden den kan vægge og rum ikke ændres, og forslagene kan ikke regnes pr. rum." />}
+      {!hasPlan && <LayoutChoice p={p} d={d} update={update} />}
+      {!hasPlan && <p className="text-[13px] text-slate-500">Vil I ændre rummene, så tegn plantegningen i trin 2 først.</p>}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
 
       {hasPlan && <RehabValue p={p} d={d} />}
@@ -127,7 +130,35 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
       {hasPlan && d.value && <RenoAdvisor p={p} d={d} update={update} prices={prices} />}
 
-      {hasPlan && (
+      {hasPlan && keep && (
+        <Section id="tegn" title="Arbejde rum for rum" defaultOpen meta="Planløsningen beholdes" action={
+          <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, keep: false } }))} className={btn.ghost}>Tegn ændringer i stedet</button>
+        }>
+          {before.note && before.rooms.every((r) => r.id.startsWith("s")) && <p className="mb-3 text-[13px] text-slate-500">{before.note}</p>}
+          <ul className="divide-y divide-slate-100">
+            {before.rooms.filter((r) => r.kind !== "altan").map((r) => (
+              <li key={r.id} className="py-3">
+                <p className="text-[14px] font-semibold text-slate-900">{r.name} <span className="font-normal text-slate-500">· {m2(Math.round(roomArea(r) * 10) / 10)}{floors.length > 1 ? ` · ${FLOOR_LABEL(r.floor ?? 0)}` : ""}</span></p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {ROOM_WORK.filter((x) => !x.kinds || x.kinds.includes(r.kind)).map((x) => {
+                    const on = (d.selection.rooms[r.id] ?? []).includes(x.key);
+                    const pr = prices[x.key];
+                    return (
+                      <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                        <input type="checkbox" checked={on} onChange={(e) => setWork(r.id, x.key, e.target.checked)} className="accent-blue-600" />
+                        {x.label} <span className="text-[12px] text-slate-500">{pr ? `${pr.price.toLocaleString("da-DK")} ${UNIT_LABEL[pr.unit]}` : ""}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <HomeWork p={p} update={update} />
+        </Section>
+      )}
+
+      {hasPlan && !keep && (
         <Section id="tegn" title="Tegn ændringerne" defaultOpen meta={d.planChanged || d.lines.length ? "Ændret" : undefined} action={
           <div className="flex items-center gap-1">
             <button type="button" onClick={undo} disabled={!history.length} className={btn.ghost} aria-label="Fortryd"><Undo2 size={15} /></button>
@@ -228,21 +259,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
             </div>
           )}
 
-          <div className="mt-4 border-t border-slate-100 pt-4">
-            <p className="text-[14px] font-semibold text-slate-900">Hele boligen</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {HOME_WORK.map((k) => k === "vinduer" ? (
-                <label key={k} className="flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-[14px] text-slate-700">
-                  {HOME_LABEL[k]}
-                  <NumberInput aria-label="Antal vinduer" value={p.selection.home.vinduer ?? 0} onValueChange={(v) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, vinduer: Math.min(60, Math.max(0, v ?? 0)) } } }))} className="h-8 w-16 rounded-md border border-slate-300 px-2 tabular-nums" />
-                </label>
-              ) : (
-                <label key={k} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", p.selection.home[k] ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700")}>
-                  <input type="checkbox" className="accent-blue-600" checked={!!p.selection.home[k]} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, [k]: e.target.checked ? 1 : 0 } } }))} />{HOME_LABEL[k]}
-                </label>
-              ))}
-            </div>
-          </div>
+          <HomeWork p={p} update={update} />
         </Section>
       )}
 
@@ -412,5 +429,26 @@ function Illustration({ p, roomId, roomName, kind, work, update }: { p: Project;
         </div>
       )}
     </div>
+  );
+}
+
+/** Whole-home work: windows (count), electrics, pipes, insulation. */
+function HomeWork({ p, update }: { p: Project; update: Update }) {
+  return (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <p className="text-[14px] font-semibold text-slate-900">Hele boligen</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {HOME_WORK.map((k) => k === "vinduer" ? (
+                <label key={k} className="flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-[14px] text-slate-700">
+                  {HOME_LABEL[k]}
+                  <NumberInput aria-label="Antal vinduer" value={p.selection.home.vinduer ?? 0} onValueChange={(v) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, vinduer: Math.min(60, Math.max(0, v ?? 0)) } } }))} className="h-8 w-16 rounded-md border border-slate-300 px-2 tabular-nums" />
+                </label>
+              ) : (
+                <label key={k} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", p.selection.home[k] ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700")}>
+                  <input type="checkbox" className="accent-blue-600" checked={!!p.selection.home[k]} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, [k]: e.target.checked ? 1 : 0 } } }))} />{HOME_LABEL[k]}
+                </label>
+              ))}
+            </div>
+          </div>
   );
 }

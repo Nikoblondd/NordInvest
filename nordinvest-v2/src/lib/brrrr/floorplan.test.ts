@@ -126,3 +126,13 @@ describe("floors", () => {
     expect(resolveOverlaps(next).rooms).toHaveLength(5);
   });
 });
+
+describe("simplePlan", () => {
+  it("covers the official area with the usual rooms", async () => {
+    const { simplePlan, planArea } = await import("./floorplan");
+    const p = simplePlan(100, 4);
+    expect(Math.abs(planArea(p) - 100)).toBeLessThan(1.5);
+    expect(p.rooms.filter((r) => r.kind === "vaerelse")).toHaveLength(3);
+    expect(p.rooms.some((r) => r.kind === "koekken") && p.rooms.some((r) => r.kind === "bad")).toBe(true);
+  });
+});

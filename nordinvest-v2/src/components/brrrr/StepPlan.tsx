@@ -10,6 +10,7 @@ import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { Missing, Panel, Source } from "./parts";
+import { LayoutChoice } from "./LayoutChoice";
 import { m2 } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -183,6 +184,8 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   };
 
   return (
+    <div className="space-y-4">
+    <LayoutChoice p={p} d={d} update={update} next={next} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">
         <Panel title="Plantegning som den er i dag" action={
@@ -351,6 +354,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
 
         <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
       </aside>
+    </div>
     </div>
   );
 }
