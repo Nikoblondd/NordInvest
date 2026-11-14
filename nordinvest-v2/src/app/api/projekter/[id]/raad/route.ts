@@ -30,7 +30,8 @@ Regler:
 Svar kun med JSON: {"take": "...", "why": {"<nøgle>": "..."}, "ideas": [{"title": "...", "why": "..."}], "warning": "..." | null}`;
 
 /** POST { selection }: a written assessment of the renovation, grounded in the computed numbers. One call, cached by the page. */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const stored = await getProject(v, params.id);

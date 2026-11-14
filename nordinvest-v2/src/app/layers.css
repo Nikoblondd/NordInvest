@@ -1,0 +1,2 @@
+/* Cascade-layer order, declared before anything else. Astryx component styles sit above Tailwind's preflight. */
+@layer reset, tw-preflight, astryx-base, astryx-theme;

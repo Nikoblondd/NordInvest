@@ -14,7 +14,8 @@ const MAX = 1_500_000;
  * each upload. The browser shrinks it first (about 1600 px, ~200–400 KB), so
  * storage stays small. Only members with access to the project can read it.
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({ ok: true, url: `/api/projekter/${p.id}/plantegning/billede?v=${Date.now()}` });
 }
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return new NextResponse(null, { status: 403 });
   const p = await getProject(v, params.id);

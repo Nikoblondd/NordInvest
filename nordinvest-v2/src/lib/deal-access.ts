@@ -13,7 +13,7 @@ export async function dealAccess(req: Request): Promise<DealAccess> {
   const secret = process.env.CRON_SECRET;
   if (secret && req.headers.get("authorization") === `Bearer ${secret}`) return "paid";
   if (isInternal(req)) return "paid";
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return "anon";
   const {
     data: { user },

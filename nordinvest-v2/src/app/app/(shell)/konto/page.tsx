@@ -8,7 +8,8 @@ import { appUser } from "@/lib/app/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Konto" };
 
-export default async function AccountPage({ searchParams }: { searchParams: { skift?: string } }) {
+export default async function AccountPage(props: { searchParams: Promise<{ skift?: string }> }) {
+  const searchParams = await props.searchParams;
   const me = await appUser();
   if (!me) redirect("/auth/login?next=/app/konto");
 

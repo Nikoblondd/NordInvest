@@ -26,7 +26,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nordinvest.io";
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!user || !isAdmin(user)) return json({ ok: false, reason: "no_access" }, 403);
 

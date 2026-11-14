@@ -21,7 +21,7 @@ type Question = {
   answer: string;
   body: string;
   source: string;
-  visual: () => JSX.Element;
+  visual: () => React.JSX.Element;
   alt: string;
 };
 

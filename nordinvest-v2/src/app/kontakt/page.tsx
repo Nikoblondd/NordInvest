@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/kontakt" },
 };
 
-export default function KontaktPage({ searchParams }: { searchParams: { emne?: string } }) {
+export default async function KontaktPage(props: { searchParams: Promise<{ emne?: string }> }) {
+  const searchParams = await props.searchParams;
   const topic = TOPICS.find((t) => t.id === searchParams.emne)?.id as TopicId | undefined;
   return (
     <PublicShell crumbs={[{ href: "/kontakt", label: "Kontakt" }]}>

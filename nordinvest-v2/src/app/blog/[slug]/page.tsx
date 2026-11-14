@@ -18,11 +18,12 @@ export function generateStaticParams() {
   return getAllPosts().map((p) => ({ slug: p.slug }));
 }
 
-export function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Metadata {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const post = getPost(params.slug);
   if (!post) return { title: "Indlæg ikke fundet" };
   const extras = getFeatureExtras(params.slug);
@@ -61,7 +62,8 @@ export function generateMetadata({
   };
 }
 
-export default function BlogPost({ params }: { params: { slug: string } }) {
+export default async function BlogPost(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const post = getPost(params.slug);
   if (!post || post.meta.lang === "en") notFound();
   const { meta, html } = post;

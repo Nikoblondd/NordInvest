@@ -11,7 +11,8 @@ import { homeTypeOf } from "@/lib/brrrr/sales";
 export const dynamic = "force-dynamic";
 
 /* Development only: the project page with a real listing, so the UI can be clicked through without signing in. Saving is refused (403). */
-export default async function DevProject({ searchParams }: { searchParams: { zip?: string; trin?: string } }) {
+export default async function DevProject(props: { searchParams: Promise<{ zip?: string; trin?: string }> }) {
+  const searchParams = await props.searchParams;
   if (process.env.NODE_ENV !== "development") notFound();
   const zip = searchParams.zip ?? "8000";
   const file = join(tmpdir(), `ni-preview-${zip}.json`);

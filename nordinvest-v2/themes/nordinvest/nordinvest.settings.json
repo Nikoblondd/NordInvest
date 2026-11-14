@@ -1,0 +1,14 @@
+{
+  "name": "nordinvest",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#2F5D50",
+      "source": "dial"
+    }
+  ],
+  "lifted": [],
+  "palette": "3329539b817d81bb5dc503743ae20d6f42fbf5d386d0d43216b89c40335b25fb"
+}

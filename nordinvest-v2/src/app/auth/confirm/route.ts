@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/app";
   const fail = NextResponse.redirect(new URL("/auth/login?fejl=link", url.origin));
   if (!token_hash || (type !== "invite" && type !== "magiclink")) return fail;
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return fail;
   const { error } = await supabase.auth.verifyOtp({ token_hash, type });
   if (error) return fail;

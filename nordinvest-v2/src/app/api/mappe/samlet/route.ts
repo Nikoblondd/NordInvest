@@ -26,7 +26,7 @@ const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Numbe
 export async function POST(req: Request) {
   const denied = await gateApi(req);
   if (denied) return denied;
-  const supabase = createClient();
+  const supabase = await createClient();
   // Members only (the same check as the project routes).
   if (!(await viewer())) return NextResponse.json({ ok: false, reason: "login" }, { status: 401 });
 

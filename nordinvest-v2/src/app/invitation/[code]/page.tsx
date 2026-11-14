@@ -13,7 +13,11 @@ export const metadata: Metadata = { title: { absolute: "Åbn NordInvest" }, robo
  * signs no one in and uses nothing up, so mail scanners that open links can't
  * spoil it. The button posts to /api/invitation, which signs the person in.
  */
-export default async function InvitationPage({ params, searchParams }: { params: { code: string }; searchParams: { fejl?: string } }) {
+export default async function InvitationPage(
+  props: { params: Promise<{ code: string }>; searchParams: Promise<{ fejl?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const parsed = parseCode(decodeURIComponent(params.code));
   const user = parsed ? await getAuthUser(parsed.userId) : null;
   const match = parsed && user ? matchLink(user.app_metadata, parsed.token) : null;

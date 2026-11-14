@@ -1,4 +1,7 @@
-@tailwind base;
+/* Preflight is layered so Astryx components (used under /app) keep their own padding and borders. */
+@layer tw-preflight {
+  @tailwind base;
+}
 @tailwind components;
 @tailwind utilities;
 

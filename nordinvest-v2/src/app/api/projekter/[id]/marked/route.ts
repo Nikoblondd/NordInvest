@@ -8,7 +8,8 @@ import { getFlipMarket } from "@/lib/flip/market";
 export const dynamic = "force-dynamic";
 
 /** GET: renovated, ordinary and run-down homes for sale in the project's postnummer. Free (Boligsiden), cached 6 h by Next. */
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);

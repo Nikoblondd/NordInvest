@@ -18,7 +18,8 @@ const title = (c: { in: string }) => { const base = `Investeringsejendomme ${c.i
 const description = (c: { name: string; in: string }) =>
   `Investeringsejendomme og udlejningsboliger til salg ${c.in}, rangeret efter cashflow og afkast. Se hvilke der giver plus. Opdateres hver 6. time.`;
 
-export function generateMetadata({ params }: { params: { by: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ by: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const c = dealCity(params.by);
   if (!c) return {};
   const t = title(c);
@@ -39,7 +40,8 @@ export function generateMetadata({ params }: { params: { by: string } }): Metada
 const krm2 = (n: number | null) => (n ? `${Math.round(n).toLocaleString("da-DK")} kr. pr. m²` : "ukendt");
 const pct = (n: number | null) => (n != null ? `${n.toFixed(1).replace(".", ",")} %` : "ukendt");
 
-export default async function CityDealsPage({ params }: { params: { by: string } }) {
+export default async function CityDealsPage(props: { params: Promise<{ by: string }> }) {
+  const params = await props.params;
   const c = dealCity(params.by);
   if (!c) notFound();
   const snap = await getDealSnapshot(c.slug, 8);

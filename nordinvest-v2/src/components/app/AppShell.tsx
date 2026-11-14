@@ -4,7 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, ChevronDown, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Calculator, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { AppShell as AstryxShell } from "@astryxdesign/core/AppShell";
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { TopNav } from "@astryxdesign/core/TopNav";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { HStack } from "@astryxdesign/core/HStack";
+import { DropdownMenu, DropdownMenuDivider, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { clsx } from "@/lib/clsx";
 import { Tour, startTour } from "./Tour";
 
@@ -31,8 +39,6 @@ const ADMIN = [
   { href: "/app/admin/adgang", label: "Anmodninger", Icon: KeyRound },
 ];
 
-const initials = (n: string, e: string) => (n.trim() ? n.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("") : e[0] ?? "N").toUpperCase();
-
 export type Theme = "auto" | "light" | "dark";
 export const THEME_CLASS: Record<Theme, string> = { auto: "theme-auto", light: "theme-light", dark: "theme-dark" };
 
@@ -44,85 +50,61 @@ export function AppShell({ user, props, counts, theme: initialTheme = "auto", ch
     document.cookie = `ni_theme=${t}; path=/; max-age=31536000; samesite=lax`;
     window.dispatchEvent(new CustomEvent("ni-theme", { detail: t }));
   };
-  const active = (href: string, exact?: boolean) =>
-    href === "/app" ? path === "/app" : exact ? path === href : path === href || path.startsWith(`${href}/`);
+  const active = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(`${href}/`));
   const count = (href: string) => (href === "/app/projekter" ? counts.projects : href === "/app/find" ? counts.fresh : 0);
 
   return (
-    <div data-app-root className={clsx(THEME_CLASS[theme], "flex min-h-[100dvh] bg-page text-slate-900")}>
-      {/* Rail (desktop) */}
-      <aside data-tour="nav" className="sticky top-0 hidden h-[100dvh] w-[240px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-4 pt-5 text-slate-900 lg:flex">
-        <Link href="/app" className="flex items-center gap-2.5 px-2">
-          <span style={{ background: "#fff" }} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
-          <span className="font-heading text-[17px] font-semibold tracking-[-0.02em]">NordInvest</span>
-        </Link>
-        <Link href="/app/projekter/ny" data-tour="add" className="mt-6 flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 text-[14px] font-semibold text-white transition-colors hover:bg-blue-700">
-          <Plus size={16} /> Nyt projekt
-        </Link>
-        <nav aria-label="Hovedmenu" className="mt-5 space-y-0.5">
-          {NAV.map(({ href, label, Icon, tour }) => {
-            const on = active(href);
-            const n = count(href);
-            return (
-              <Link key={href} href={href} data-tour={tour} aria-current={on ? "page" : undefined}
-                className={clsx("relative flex h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors", on ? "bg-slate-100 text-slate-900 before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-blue-600" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}>
-                <Icon size={17} strokeWidth={1.75} className={on ? "text-blue-600" : "text-slate-400"} />
-                <span className="flex-1">{label}</span>
-                {n > 0 && <span className={clsx("rounded-full px-1.5 text-[12px] font-semibold tabular-nums", href === "/app/find" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500")}>{n}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-        {user.admin && (
-          <div className="mt-6">
-            <p className="px-3 text-[12px] font-medium text-slate-400">Administration</p>
-            <div className="mt-1.5 space-y-0.5">
-              {ADMIN.map(({ href, label, Icon }) => (
-                <Link key={href} href={href} className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors", active(href) ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900")}><Icon size={16} />{label}</Link>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="mt-auto space-y-0.5" data-tour="help">
-          <button type="button" onClick={startTour} className="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] text-slate-500 hover:bg-slate-50 hover:text-slate-900"><CircleHelp size={16} /> Vis guiden igen</button>
-          <Link href="/app/kontakt" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-slate-50 hover:text-slate-900", active("/app/kontakt") ? "bg-slate-100 text-slate-900" : "text-slate-500")}><Mail size={16} /> Kontakt</Link>
-          <Link href="/app/konto" className={clsx("flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] hover:bg-slate-50 hover:text-slate-900", active("/app/konto") ? "bg-slate-100 text-slate-900" : "text-slate-500")}><Settings size={16} /> Konto</Link>
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar user={user} props={props} theme={theme} onTheme={pickTheme} />
-        <main id="indhold" className="min-w-0 flex-1 pb-24 lg:pb-10">{children}</main>
-      </div>
-
-      {/* Tab bar (phones) */}
-      <nav aria-label="Hovedmenu" data-tour="nav" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {NAV.filter((n) => n.phone !== false).map(({ href, label, short, Icon, tour }) => {
-          const on = active(href);
-          return (
-            <Link key={href} href={href} data-tour={tour} aria-current={on ? "page" : undefined}
-              className={clsx("flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on ? "text-blue-700" : "text-slate-500")}>
-              <span className="relative"><Icon size={21} strokeWidth={on ? 2.2 : 1.8} />{href === "/app/find" && counts.fresh > 0 && <span className="absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-white" aria-label={`${counts.fresh} nye boliger`} />}</span>{short ?? label}
-            </Link>
-          );
-        })}
-      </nav>
-
+    <div data-app-root className={THEME_CLASS[theme]}>
+      <AstryxShell
+        height="auto"
+        variant="elevated"
+        contentPadding={0}
+        topNav={
+          <TopNav
+            label="Søgning og konto"
+            startContent={<QuickFind props={props} />}
+            endContent={
+              <HStack gap={2} vAlign="center">
+                <Button label="Nyt projekt" variant="primary" href="/app/projekter/ny" icon={<Plus size={16} />} data-tour="add" />
+                <UserMenu user={user} theme={theme} onTheme={pickTheme} />
+              </HStack>
+            }
+          />
+        }
+        sideNav={
+          <SideNav
+            collapsible
+            data-tour="nav"
+            header={<SideNavHeading heading="NordInvest" headingHref="/app" icon={<Image src="/nordinvest-logo.png" alt="" width={28} height={28} />} />}
+            footer={
+              <SideNavSection title="Hjælp" isHeaderHidden>
+                <SideNavItem label="Vis guiden igen" icon={CircleHelp} onClick={startTour} />
+                <SideNavItem label="Kontakt" icon={Mail} href="/app/kontakt" isSelected={active("/app/kontakt")} />
+                <SideNavItem label="Konto" icon={Settings} href="/app/konto" isSelected={active("/app/konto")} />
+              </SideNavSection>
+            }
+          >
+            <SideNavSection title="Hovedmenu" isHeaderHidden>
+              {NAV.map(({ href, label, Icon, tour }) => {
+                const n = count(href);
+                return (
+                  <SideNavItem key={href} label={label} icon={Icon} href={href} isSelected={active(href)} data-tour={tour}
+                    endContent={n > 0 ? <Badge label={n} variant={href === "/app/find" ? "info" : "neutral"} /> : undefined} />
+                );
+              })}
+            </SideNavSection>
+            {user.admin && (
+              <SideNavSection title="Administration">
+                {ADMIN.map(({ href, label, Icon }) => <SideNavItem key={href} label={label} icon={Icon} href={href} isSelected={active(href)} />)}
+              </SideNavSection>
+            )}
+          </SideNav>
+        }
+      >
+        <div id="indhold" className="min-w-0 pb-10">{children}</div>
+      </AstryxShell>
       <Tour name={user.name.split(" ")[0]} initial={user.tour} />
     </div>
-  );
-}
-
-function TopBar({ user, props, theme, onTheme }: { user: ShellUser; props: ShellProperty[]; theme: Theme; onTheme: (t: Theme) => void }) {
-  return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-page/90 px-4 backdrop-blur sm:px-6 lg:px-8">
-      <Link href="/app" className="flex items-center lg:hidden" aria-label="Overblik">
-        <span style={{ background: "#fff" }} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200"><Image src="/nordinvest-logo.png" alt="" width={40} height={40} className="h-[78%] w-[78%] object-contain" /></span>
-      </Link>
-      <QuickFind props={props} />
-      <Link href="/app/projekter/ny" data-tour="add" className="flex h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[14px] font-semibold text-white hover:bg-blue-700 lg:hidden"><Plus size={16} /><span className="hidden sm:inline">Nyt projekt</span></Link>
-      <UserMenu user={user} theme={theme} onTheme={onTheme} />
-    </header>
   );
 }
 
@@ -206,45 +188,33 @@ const THEMES: { id: Theme; label: string; Icon: typeof Sun }[] = [
 ];
 
 function UserMenu({ user, theme, onTheme }: { user: ShellUser; theme: Theme; onTheme: (t: Theme) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
+  const out = useRef<HTMLFormElement>(null);
   return (
-    <div ref={ref} className="relative">
-      <button type="button" data-tour="help" aria-expanded={open} aria-label="Konto" onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-1.5 rounded-full pl-0.5 pr-1.5 hover:bg-slate-100">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-[13px] font-semibold text-white">{initials(user.name, user.email)}</span>
-        <ChevronDown size={15} className="hidden text-slate-500 sm:block" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl shadow-slate-900/10">
-          <div className="border-b border-slate-100 px-4 py-3">
-            <p className="truncate text-[14px] font-semibold text-slate-900">{user.name || "Din konto"}</p>
-            <p className="truncate text-[13px] text-slate-500">{user.email}</p>
-          </div>
-          <div className="border-b border-slate-100 px-4 py-3">
-            <p id="theme-label" className="text-[12px] font-medium text-slate-500">Udseende</p>
-            <div role="radiogroup" aria-labelledby="theme-label" className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-              {THEMES.map(({ id, label, Icon }) => (
-                <button key={id} type="button" role="radio" aria-checked={theme === id} onClick={() => onTheme(id)}
-                  className={clsx("flex h-9 items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-colors active:scale-[0.98]", theme === id ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800")}>
-                  <Icon size={14} strokeWidth={1.9} />{label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Link href="/app/konto" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2.5 px-4 text-[14px] text-slate-700 hover:bg-slate-50"><Settings size={16} className="text-slate-400" /> Konto og partner</Link>
-          <button type="button" onClick={() => { setOpen(false); startTour(); }} className="flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-[14px] text-slate-700 hover:bg-slate-50"><CircleHelp size={16} className="text-slate-400" /> Vis guiden igen</button>
-          <Link href="/app/kontakt" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2.5 px-4 text-[14px] text-slate-700 hover:bg-slate-50"><Mail size={16} className="text-slate-400" /> Kontakt</Link>
-          {user.admin && <Link href="/app/admin/adgang" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2.5 px-4 text-[14px] text-slate-700 hover:bg-slate-50 lg:hidden"><KeyRound size={16} className="text-slate-400" /> Anmodninger (admin)</Link>}
-          <form action="/auth/signout" method="post" className="border-t border-slate-100">
-            <button type="submit" className="flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-[14px] text-rose-600 hover:bg-rose-50"><LogOut size={16} /> Log ud</button>
-          </form>
-        </div>
-      )}
-    </div>
+    <>
+      <DropdownMenu
+        hasChevron={false}
+        alignment="end"
+        menuWidth={260}
+        renderTrigger={(trigger) => (
+          <button type="button" {...trigger} data-tour="help" aria-label="Konto">
+            <Avatar name={user.name || user.email} alt={user.name || "Din konto"} size="md" tooltip={false} />
+          </button>
+        )}
+      >
+        <DropdownMenuItem label={user.name || "Din konto"} description={user.email} href="/app/konto" />
+        <DropdownMenuDivider />
+        <DropdownMenuRadioGroup label="Udseende" value={theme} onChange={(v) => onTheme(v as Theme)} hasCloseOnSelect={false}>
+          {THEMES.map(({ id, label, Icon }) => <DropdownMenuRadioItem key={id} value={id} label={label} icon={Icon} />)}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuDivider />
+        <DropdownMenuItem label="Konto og partner" icon={Settings} href="/app/konto" />
+        <DropdownMenuItem label="Vis guiden igen" icon={CircleHelp} onClick={startTour} />
+        <DropdownMenuItem label="Kontakt" icon={Mail} href="/app/kontakt" />
+        {user.admin && <DropdownMenuItem label="Anmodninger (admin)" icon={KeyRound} href="/app/admin/adgang" />}
+        <DropdownMenuDivider />
+        <DropdownMenuItem label="Log ud" icon={LogOut} variant="destructive" onClick={() => out.current?.requestSubmit()} />
+      </DropdownMenu>
+      <form ref={out} action="/auth/signout" method="post" hidden />
+    </>
   );
 }

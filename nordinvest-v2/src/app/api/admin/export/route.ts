@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // CSV export of the analytics (admin only). ?period=month|year controls the label.
 export async function GET(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return new Response("unauthorized", { status: 401 });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !isAdmin(user)) return new Response("Ingen adgang", { status: 403 });

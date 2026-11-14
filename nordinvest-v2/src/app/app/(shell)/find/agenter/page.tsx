@@ -11,7 +11,8 @@ import { cleanCriteria, type Agent, tidyAgent } from "@/lib/app/agents";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Søgeagenter" };
 
-export default async function AgentsPage({ searchParams }: { searchParams: { ny?: string } }) {
+export default async function AgentsPage(props: { searchParams: Promise<{ ny?: string }> }) {
+  const searchParams = await props.searchParams;
   const me = await appUser();
   if (!me) redirect("/auth/login?next=/app/find/agenter");
   const agents = await readStore<Agent>("agents", me.user.id).then((l) => l.map(tidyAgent));

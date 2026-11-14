@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   // Anonymous analyses are the entire free-tier promise ("3 gratis analyser
   // om måneden — kræver intet kreditkort"). Extract must therefore work
   // without a session. Rate-limit / usage-counting lives on /api/usage.
-  const _supabase = createClient();
+  const _supabase = await createClient();
   void _supabase;
 
   const url = req.nextUrl.searchParams.get("url");

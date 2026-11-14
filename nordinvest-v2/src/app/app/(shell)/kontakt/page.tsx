@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Kontakt" };
 
 /* Contact from inside the app: the same form, with the member's name and e-mail filled in. */
-export default async function AppContactPage({ searchParams }: { searchParams: { emne?: string } }) {
+export default async function AppContactPage(props: { searchParams: Promise<{ emne?: string }> }) {
+  const searchParams = await props.searchParams;
   const me = await appUser();
   if (!me) redirect("/auth/login?next=/app/kontakt");
   const topic = TOPICS.find((t) => t.id === searchParams.emne)?.id as TopicId | undefined;

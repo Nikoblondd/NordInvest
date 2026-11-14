@@ -48,7 +48,7 @@ const INT = "0";
  */
 // The Excel model is a paid feature (Starter and up, or an admin account).
 async function paid(): Promise<boolean> {
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return false;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return false;

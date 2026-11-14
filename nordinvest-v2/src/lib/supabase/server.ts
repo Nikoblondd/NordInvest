@@ -7,9 +7,9 @@ export const supabaseConfigured =
   !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Server Supabase client (RSC / route handlers). Null when env not set.
-export function createClient() {
+export async function createClient() {
   if (!supabaseConfigured) return null;
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

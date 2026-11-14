@@ -15,9 +15,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/adgang" },
 };
 
-export default async function AdgangPage({ searchParams }: { searchParams: { kilde?: string } }) {
+export default async function AdgangPage(props: { searchParams: Promise<{ kilde?: string }> }) {
+  const searchParams = await props.searchParams;
   // A logged-in account without tool access lands here: say so plainly.
-  const supabase = createClient();
+  const supabase = await createClient();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   const waiting = !!user && !hasToolAccess(user);
   return (

@@ -15,7 +15,7 @@ import { isInternal } from "@/lib/internal";
 
 export async function toolUser() {
   if (DEV_LOCAL) return DEV_USER as unknown as User;
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
   return user && hasToolAccess(user) ? user : null;

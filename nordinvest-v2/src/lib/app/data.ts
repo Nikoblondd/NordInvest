@@ -10,7 +10,7 @@ export async function appUser() {
     const user = DEV_USER as unknown as User;
     return { supabase: null as unknown as NonNullable<ReturnType<typeof createClient>>, user, profile: null, name: "Test Medlem", firstName: "Test", admin: true, broker: true, onboarded: true, tour: "done" as string | null };
   }
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;

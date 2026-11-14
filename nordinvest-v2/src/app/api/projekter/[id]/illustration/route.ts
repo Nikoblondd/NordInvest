@@ -19,7 +19,8 @@ const CLI = [process.env.HIGGSFIELD_BIN, join(homedir(), ".local/bin/higgsfield"
  * after renovation, made with the image model on this machine. It is an
  * illustration of the idea, never a picture of the actual home, and the page says so.
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);

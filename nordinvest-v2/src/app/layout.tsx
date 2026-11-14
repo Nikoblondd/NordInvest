@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Outfit, Schibsted_Grotesk } from "next/font/google";
+import "./layers.css";
 import "./globals.css";
 import { Suspense } from "react";
 import { AuthCodeHandler } from "@/components/auth/AuthCodeHandler";

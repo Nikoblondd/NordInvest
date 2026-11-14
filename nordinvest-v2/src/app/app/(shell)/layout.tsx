@@ -20,7 +20,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   ]);
   const fresh = agents.reduce((n, a) => n + a.hits.filter((h) => h.status === "ny").length, 0);
 
-  const t = cookies().get("ni_theme")?.value;
+  const t = (await cookies()).get("ni_theme")?.value;
   const theme: Theme = t === "light" || t === "dark" ? t : "auto";
 
   return (

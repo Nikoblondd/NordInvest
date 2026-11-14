@@ -6,7 +6,7 @@ import { FEATURES, type Feature, type ScreenKey } from "@/lib/features";
 import { site } from "@/lib/site";
 import { AccessBand, JsonLd, PublicShell, breadcrumbLd, faqLd } from "./PublicShell";
 
-const SCREEN: Record<ScreenKey, () => JSX.Element> = {
+const SCREEN: Record<ScreenKey, () => React.JSX.Element> = {
   analysis: AnalysisScreen, bank: BankScreen, deal: DealScreen, docs: DocsScreen, offer: OfferScreen, pipeline: PipelineScreen, calendar: CalendarScreen, overview: OverviewScreen,
 };
 

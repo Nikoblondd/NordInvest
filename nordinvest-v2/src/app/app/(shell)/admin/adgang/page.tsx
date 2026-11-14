@@ -8,7 +8,10 @@ import { listRequests } from "@/lib/access/requests";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Anmodninger" };
 
-export default async function AccessAdminPage({ searchParams }: { searchParams: { anmodning?: string; handling?: string } }) {
+export default async function AccessAdminPage(
+  props: { searchParams: Promise<{ anmodning?: string; handling?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const me = await appUser();
   if (!me) redirect(`/auth/login?next=${encodeURIComponent(`/app/admin/adgang${searchParams.anmodning ? `?anmodning=${searchParams.anmodning}&handling=${searchParams.handling ?? ""}` : ""}`)}`);
   if (!me.admin) notFound();

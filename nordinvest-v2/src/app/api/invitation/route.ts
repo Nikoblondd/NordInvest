@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const next = safeNext(match.record.next);
   const link = await generateLink(user.email, `${origin}${next}`, undefined, "magiclink");
   if ("error" in link) return back("?fejl=1");
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return back("?fejl=1");
   const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: "magiclink" });
   if (error) return back("?fejl=1");

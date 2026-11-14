@@ -27,7 +27,8 @@ const num = (x: unknown, max: number) => { const n = Number(x); return Number.is
 const clip = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 /** POST { text }: read the member's own description into leases, extra work and extra costs. One call. */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);

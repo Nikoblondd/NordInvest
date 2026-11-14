@@ -15,7 +15,8 @@ const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
  * GET: look for the listing's floor plans again (for projects imported before
  * the broker page was searched). Returns the URLs; the client saves them.
  */
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);
@@ -28,7 +29,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
  * POST { imageUrl, area }: read the listing's floor plan with a vision model.
  * The result is a draft in metres, cleaned so walls line up. The user checks it.
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);

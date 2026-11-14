@@ -3,6 +3,7 @@ import { NewProject } from "@/components/brrrr/NewProject";
 
 export const metadata: Metadata = { title: "Nyt projekt" };
 
-export default function NewProjectPage({ searchParams }: { searchParams: { url?: string } }) {
+export default async function NewProjectPage(props: { searchParams: Promise<{ url?: string }> }) {
+  const searchParams = await props.searchParams;
   return <NewProject initialUrl={searchParams.url ?? ""} />;
 }

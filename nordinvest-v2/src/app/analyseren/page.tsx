@@ -18,7 +18,10 @@ const baseMeta: Metadata = {
 
 // A shared analysis link gets its own preview: the address and what the
 // property gives each month, drawn by /api/og/analyse from the link's numbers.
-export function generateMetadata({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }): Metadata {
+export async function generateMetadata(
+  props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
+): Promise<Metadata> {
+  const searchParams = await props.searchParams;
   const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : "");
   if (!one("price")) return baseMeta;
   const q = new URLSearchParams();
@@ -46,11 +49,12 @@ const geistScope = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AnalyserenPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
+export default async function AnalyserenPage(
+  props: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+  }
+) {
+  const searchParams = await props.searchParams;
   // Members work inside the app; links from e-mails and the public pages land there.
   if (await toolUser()) redirect(`/app/analyser${qs(searchParams)}`);
   // Everyone else gets the public page about the analyser.

@@ -11,7 +11,8 @@ export function generateStaticParams() {
   return TERMS.map((t) => ({ term: t.slug }));
 }
 
-export function generateMetadata({ params }: { params: { term: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ term: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = getTerm(params.term);
   if (!t) return {};
   const desc = t.definition.length > 158 ? t.definition.slice(0, 155).replace(/\s+\S*$/, "") + "…" : t.definition;
@@ -23,7 +24,8 @@ export function generateMetadata({ params }: { params: { term: string } }): Meta
   };
 }
 
-export default function TermPage({ params }: { params: { term: string } }) {
+export default async function TermPage(props: { params: Promise<{ term: string }> }) {
+  const params = await props.params;
   const t = getTerm(params.term);
   if (!t) notFound();
   const related = t.related.map(getTerm).filter((x): x is NonNullable<typeof x> => !!x);

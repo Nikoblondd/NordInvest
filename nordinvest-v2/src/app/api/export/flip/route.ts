@@ -62,7 +62,7 @@ const PCT_R = "0.0%";
 const TAX_NAME = { live_in: "Bo og flip", private: "Privat salg", business: "Næring" } as const;
 
 async function paid(): Promise<boolean> {
-  const supabase = createClient();
+  const supabase = await createClient();
   if (!supabase) return false;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return false;

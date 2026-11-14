@@ -8,7 +8,8 @@ import type { Project } from "@/lib/brrrr/project";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);
@@ -16,7 +17,8 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 }
 
 /** Save the whole project. `baseVersion` guards against overwriting the partner's edit. */
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const body = (await req.json().catch(() => null)) as { project?: Project; baseVersion?: number; verdict?: string | null; stats?: unknown } | null;
@@ -27,7 +29,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 }
 
 /** Recompute register data and valuation. */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);
@@ -43,7 +46,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return r.ok ? NextResponse.json({ ok: true, project: r.project }) : NextResponse.json({ ok: false }, { status: r.status });
 }
 
-export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   return (await deleteProject(v, params.id)) ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false }, { status: 403 });

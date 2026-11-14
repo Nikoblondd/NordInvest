@@ -17,7 +17,10 @@ export const dynamic = "force-dynamic";
 
 const geistScope = { "--font-display": "var(--font-geist)", "--font-inter": "var(--font-geist)" } as CSSProperties;
 
-export default async function FlipPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function FlipPage(
+  props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
+) {
+  const searchParams = await props.searchParams;
   // Members work inside the app.
   if (await toolUser()) redirect(`/app/analyser/flip${qs(searchParams)}`);
   return (

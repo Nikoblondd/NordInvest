@@ -8,7 +8,8 @@ export function generateStaticParams() {
   return FEATURES.map((f) => ({ slug: f.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const f = featureBySlug(params.slug);
   if (!f) return {};
   const path = `/funktioner/${f.slug}`;
@@ -20,7 +21,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function Page({ params }: { params: { slug: string } }) {
+export default async function Page(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const f = featureBySlug(params.slug);
   if (!f) notFound();
   return <FeaturePage f={f} />;

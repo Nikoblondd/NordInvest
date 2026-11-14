@@ -12,7 +12,10 @@ export const metadata: Metadata = { title: "Analysér" };
 // The analyser components ask for font-display/font-sans; here both are Geist.
 const geistScope = { "--font-display": "var(--font-geist)", "--font-inter": "var(--font-geist)" } as CSSProperties;
 
-export default function AnalysePage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function AnalysePage(
+  props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
+) {
+  const searchParams = await props.searchParams;
   const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : "");
   // A link with "choose a strategy": the plan questions first.
   if (one("strategi") && one("url")) {

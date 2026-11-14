@@ -16,7 +16,10 @@ export const dynamic = "force-dynamic";
 
 const geistScope = { "--font-display": "var(--font-geist)", "--font-inter": "var(--font-geist)" } as CSSProperties;
 
-export default async function StartPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function StartPage(
+  props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
+) {
+  const searchParams = await props.searchParams;
   // Members work inside the app.
   if (await toolUser()) {
     const url = typeof searchParams.url === "string" ? searchParams.url : "";
