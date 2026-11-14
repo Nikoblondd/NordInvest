@@ -17,13 +17,13 @@ function parse<T>(text: string): T | null {
   try { return JSON.parse(m[0]) as T; } catch { return null; }
 }
 
-export async function aiJson<T>(system: string, user: string, opts: { maxTokens?: number; timeoutMs?: number } = {}): Promise<AiResult<T>> {
+export async function aiJson<T>(system: string, user: string, opts: { maxTokens?: number; timeoutMs?: number; models?: string[] } = {}): Promise<AiResult<T>> {
   const errors: string[] = [];
   const max = opts.maxTokens ?? 1200;
   const timeout = opts.timeoutMs ?? 40_000;
   const key = process.env.ANTHROPIC_API_KEY;
   if (key) {
-    for (const model of CLAUDE) {
+    for (const model of opts.models ?? CLAUDE) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },

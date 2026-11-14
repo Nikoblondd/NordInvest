@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
 import { deleteProject, getProject, saveProject, cleanStats } from "@/lib/brrrr/store";
+import { importListing } from "@/lib/brrrr/listing";
 import { enrich } from "@/lib/brrrr/compute";
 import type { Project } from "@/lib/brrrr/project";
 
@@ -31,7 +32,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, params.id);
   if (!p) return NextResponse.json({ ok: false }, { status: 404 });
-  const next = await enrich(p);
+  // Projects imported before the whole page was read get the broker's figures now.
+  let base = p;
+  if (p.listing.url && p.listing.facts === undefined) {
+    const imp = await importListing(p.listing.url, req.headers.get("cookie")).catch(() => null);
+    if (imp?.ok) base = { ...p, listing: { ...p.listing, facts: imp.listing.facts ?? null, area: p.listing.area ?? imp.listing.area } };
+  }
+  const next = await enrich(base);
   const r = await saveProject(v, next, p.version);
   return r.ok ? NextResponse.json({ ok: true, project: r.project }) : NextResponse.json({ ok: false }, { status: r.status });
 }

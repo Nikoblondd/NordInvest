@@ -1,6 +1,7 @@
 "use client";
 
 import { AppraisalPanel } from "./Appraisal";
+import { PropertyProfile } from "./PropertyProfile";
 import { useState } from "react";
 import { ArrowRight, ChevronDown, ExternalLink, Info, Loader2, RefreshCw } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
@@ -51,6 +52,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
   return (
     <div className="space-y-4">
     <AppraisalPanel p={p} d={d} update={update} />
+    <PropertyProfile p={p} d={d} update={update} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-4">
         {L.images.length > 0 && (
@@ -101,15 +103,15 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
               )}
 
               <ul className="mt-4 space-y-1.5 text-[14px] text-slate-600">
-                <li className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />{ACCURACY[p.listing.type] ?? ACCURACY.andet}</li>
+                {ok.nUsed > 0 && <li className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />{ACCURACY[p.listing.type] ?? ACCURACY.andet}</li>}
                 {ok.reasons.map((r) => <li key={r} className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />{r}</li>)}
                 {ok.anchor && <li className="flex gap-2"><Info size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-slate-400" />Boligens eget salg {date(ok.anchor.date)} for {kr(ok.anchor.price)} er fremskrevet med prisindekset til {kr(ok.anchor.estimate)} og vejer som {ok.anchor.weightAsSales.toFixed(1).replace(".", ",")} handler.</li>}
               </ul>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setShowComps((x) => !x)} className={btn.secondary} aria-expanded={showComps}>
+                {ok.nUsed > 0 && <button type="button" onClick={() => setShowComps((x) => !x)} className={btn.secondary} aria-expanded={showComps}>
                   {ok.nUsed} sammenlignelige handler <ChevronDown size={15} className={clsx("transition-transform", showComps && "rotate-180")} />
-                </button>
+                </button>}
                 <button type="button" onClick={() => setShowMethod((x) => !x)} className={btn.ghost} aria-expanded={showMethod}>Sådan er det regnet</button>
               </div>
 

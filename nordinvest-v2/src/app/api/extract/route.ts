@@ -22,6 +22,10 @@ type Fields = {
   propertyType?: string;
   bfe?: number; // Bestemt Fast Ejendom, from Boligsiden; keys VUR and EJF
   lotArea?: number; // grundareal, m²
+  operatingYear?: number; // årlige driftsudgifter (investment listings)
+  commercialArea?: number; // erhvervsareal, m²
+  housingArea?: number; // boligareal, m² (as written on the page)
+  units?: number; // antal lejemål
 };
 
 export async function GET(req: NextRequest) {
@@ -69,7 +73,7 @@ export async function GET(req: NextRequest) {
               if (!seen.has(u)) { seen.add(u); merged.push(u); }
               if (merged.length >= 30) break;
             }
-            return done({ ...via, images: merged, floorPlans: plans });
+            return done({ ...via, images: merged, floorPlans: plans, text: followed.text });
           }
         } catch {
           /* mægler enrichment is best-effort */
@@ -127,7 +131,8 @@ export async function GET(req: NextRequest) {
   // Source 2: OpenGraph + <title>
   f.address ??= metaContent(html, ["og:title"]) ?? titleTag(html) ?? undefined;
   // Source 3: visible-text labelled patterns (fills gaps)
-  fromText(f, htmlToText(html));
+  const visible = htmlToText(html);
+  fromText(f, visible);
   fillGaps(f, html);
 
   // Derive rent from yield if rent missing
@@ -171,7 +176,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "nothing_found", images });
   }
   void found;
-  return done({ ok: true, fields: f, found: foundAll, images, floorPlans });
+  return done({ ok: true, fields: f, found: foundAll, images, floorPlans, text: visible.slice(0, 12000) });
 }
 
 /** Strip a brand suffix ("… | LILIENHOFF", "… - Investering") and empty parts. */
@@ -461,7 +466,7 @@ async function fromBoligsiden(url: string): Promise<BsResult | null> {
 // Fetch the mægler's own page (Home, EDC, Estate, Nybolig, Danbolig) and run
 // the same JSON-LD path we already use for direct portal URLs. Follows the
 // short redirects those portals emit for case IDs.
-async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; fields?: Fields; found?: string[]; images?: string[]; floorPlans?: string[] }> {
+async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; fields?: Fields; found?: string[]; images?: string[]; floorPlans?: string[]; text?: string }> {
   try {
     const res = await fetch(mUrl, {
       headers: {
@@ -478,7 +483,8 @@ async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; field
     for (const obj of collectJson(html)) mergeFromRealEstateListing(f, obj);
     for (const obj of collectJson(html)) mergeFromJson(f, obj);
     f.address ??= metaContent(html, ["og:title"]) ?? titleTag(html) ?? undefined;
-    fromText(f, htmlToText(html));
+    const visible = htmlToText(html);
+    fromText(f, visible);
     fillGaps(f, html);
     if (f.annualRent && !f.monthlyRent) f.monthlyRent = Math.round(f.annualRent / 12);
     if (f.monthlyRent && !f.annualRent) f.annualRent = Math.round(f.monthlyRent * 12);
@@ -488,7 +494,7 @@ async function extractFromMaeglerUrl(mUrl: string): Promise<{ ok: boolean; field
     const images = collectImages(html, mUrl);
     const floorPlans = collectFloorPlans(html, mUrl);
     if (!f.price && !f.monthlyRent && !f.area) return { ok: false, floorPlans };
-    return { ok: true, fields: f, found, images, floorPlans };
+    return { ok: true, fields: f, found, images, floorPlans, text: visible.slice(0, 12000) };
   } catch {
     return { ok: false };
   }
@@ -553,6 +559,10 @@ const SANE: Partial<Record<keyof Fields, [number, number]>> = {
   monthlyExpenses: [0, 500_000],
   lotArea: [1, 10_000_000],
   yieldPct: [0.1, 30],
+  operatingYear: [500, 500_000_000],
+  commercialArea: [1, 1_000_000],
+  housingArea: [10, 1_000_000],
+  units: [1, 2000],
 };
 
 /** Send a result with impossible numbers dropped and the gallery cleaned. */
@@ -1007,6 +1017,8 @@ function htmlToText(html: string): string {
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
+    .replace(/\u00ad|&shy;/g, "")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/\s+/g, " ");
 }
 
@@ -1027,7 +1039,26 @@ function labelled(text: string, labels: string[], unit: "kr" | "pct" | "m2" | "y
   return null;
 }
 
+/** Every "label … number" on the page, first one that passes the check. Labels are tried in order. */
+function firstNum(text: string, labels: string[], ok: (n: number) => boolean): number | null {
+  for (const lbl of labels) {
+    const re = new RegExp(`${lbl}[^\\d]{0,16}?(\\d[\\d.,]*)`, "gi");
+    for (const m of Array.from(text.matchAll(re))) {
+      const n = daNum(m[1]);
+      if (n != null && ok(n)) return n;
+    }
+  }
+  return null;
+}
+
 function fromText(f: Fields, text: string) {
+  // Investment listings: rent roll and operating costs as the broker states them.
+  f.annualRent ??= firstNum(text, ["samlet årlig lejeindtægt", "lejeindtægt i alt", "årlig lejeindtægt", "lejeindtægt", "bruttoleje", "årlig leje"], (n) => n >= 20_000 && n < 1e9) ?? undefined;
+  f.operatingYear ??= firstNum(text, ["årlige driftsudgifter", "driftsudgifter i alt", "samlede driftsudgifter", "driftsudgifter"], (n) => n >= 1_000 && n < 1e9) ?? undefined;
+  f.commercialArea ??= firstNum(text, ["erhvervsareal"], (n) => n > 0 && n < 1e6) ?? undefined;
+  f.housingArea ??= firstNum(text, ["boligareal"], (n) => n >= 10 && n < 1e6) ?? undefined;
+  f.lotArea ??= firstNum(text, ["grundareal", "grundstørrelse"], (n) => n >= 10 && n < 1e7) ?? undefined;
+  f.units ??= firstNum(text, ["antal lejemål", "lejemål i alt", "antal lejligheder", "antal boliger"], (n) => n >= 1 && n <= 2000 && Number.isInteger(n)) ?? undefined;
   f.price ??= labelled(text, ["kontantpris", "udbudspris", "pris"], "kr") ?? undefined;
   if (f.price && f.price < 100000) f.price = undefined; // guard against picking a small number
   f.area ??= labelled(text, ["boligareal", "bolig", "areal"], "m2") ?? undefined;

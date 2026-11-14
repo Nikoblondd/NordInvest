@@ -12,6 +12,7 @@ import { INTERNAL_HEADER, internalToken } from "@/lib/internal";
 import { fmtFloor } from "./address";
 import { homeTypeOf } from "./sales";
 import type { Bbr, Listing } from "./project";
+import { listingFacts } from "./listing-facts";
 
 const UA = { "user-agent": "nordinvest/1.0 (privat)" };
 
@@ -140,7 +141,7 @@ export async function importListing(url: string, cookie: string | null): Promise
     // Called from our own routes after the member check, so the extractor's gate is passed with the in-process token.
     const req = new NextRequest(`http://localhost/api/extract?url=${encodeURIComponent(url)}`, { headers: { [INTERNAL_HEADER]: internalToken, ...(cookie ? { cookie } : {}) } });
     const res = await extract(req).catch(() => null);
-    return (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[]; floorPlans?: string[] } | null;
+    return (await res?.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown>; images?: string[]; floorPlans?: string[]; text?: string } | null;
   };
   let j = await run();
   // A portal that hiccups (rate limit, cold start) gets one more try.
@@ -179,6 +180,9 @@ export async function importListing(url: string, cookie: string | null): Promise
     : address;
   const images = Array.from(new Set([...(j?.images ?? []), largest(c?.defaultImage), ...(c?.images ?? []).map(largest)].filter((x): x is string => !!x))).slice(0, 30);
   const rawType = c?.addressType ?? (typeof f.propertyType === "string" ? f.propertyType : null);
+  let host = "mæglerens side";
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep */ }
+  const facts = await listingFacts(f, j?.text, `Salgsopstillingen på ${host}`).catch(() => null);
   return {
     ok: true,
     listing: {
@@ -187,7 +191,7 @@ export async function importListing(url: string, cookie: string | null): Promise
       zip: String(a?.zipCode ?? p?.zip ?? ""),
       city: a?.cityName ?? "",
       price: Number(f.price) || c?.priceCash || null,
-      area: c?.housingArea ?? (Number(f.area) || null),
+      area: c?.housingArea ?? (Number(f.housingArea) || Number(f.area) || null),
       rooms: c?.numberOfRooms ?? (Number(f.rooms) || null),
       yearBuilt: c?.yearBuilt ?? (Number(f.yearBuilt) || null),
       type: homeTypeOf(rawType),
@@ -199,6 +203,7 @@ export async function importListing(url: string, cookie: string | null): Promise
       energyLabel: c?.energyLabel ?? (typeof f.energyLabel === "string" ? f.energyLabel : null),
       bfe: a?.bfeNumbers?.length === 1 ? a.bfeNumbers[0] : Number(f.bfe) || null,
       daysOnMarket: c?.daysOnMarket ?? null,
+      facts,
       priorSales: (a?.registrations ?? []).filter((r) => r.type === "normal" && r.amount && r.date).map((r) => ({ date: r.date!.slice(0, 10), price: r.amount!, area: r.area ?? r.livingArea ?? null })),
     },
   };

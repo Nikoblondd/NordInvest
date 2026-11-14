@@ -81,6 +81,7 @@ export function derive(p: Project, prices: PriceList): Derived {
 
   const selection = normalizeSelection(p.selection, before, after);
   const lines = costLines(before, after, selection, prices, p.conditionReport?.items ?? []);
+  for (const w of p.profile?.extraWork ?? []) if (w.cost > 0) lines.push({ key: `egen:${w.id}`, label: w.text, qty: 1, unit: "stk", price: w.cost, amount: w.cost, source: "Jeres egen beskrivelse" });
   const renovation = total(lines);
 
   const v = p.valuation?.status === "ok" ? p.valuation : null;
@@ -124,7 +125,12 @@ export function derive(p: Project, prices: PriceList): Derived {
   }
   let used: number | null = null;
   let usedSource = "";
-  if (p.assumptions.rentOverride) { used = p.assumptions.rentOverride; usedSource = "Jeres egen leje"; }
+  const units = (p.profile?.units ?? []).filter((u) => (u.rentAfter ?? u.rentNow ?? 0) > 0);
+  if (p.assumptions.rentOverride) { used = p.assumptions.rentOverride; usedSource = p.assumptions.rentOverrideSource ?? "Jeres egen leje"; }
+  else if (units.length) {
+    used = Math.round(units.reduce((s, u) => s + (u.rentAfter ?? u.rentNow ?? 0), 0));
+    usedSource = `Summen af ${units.length} lejemål (${units.some((u) => u.rentAfter) ? "lejen efter renovering, hvor I har sat den" : "nuværende leje"})`;
+  }
   else if (rentAfter) {
     // Conservative: the low end where the rent is regulated or only estimated; the middle when you have your own rental ads.
     used = ruling.marketAllowed && obsPpm ? rentAfter.mid : rentAfter.low;
@@ -132,7 +138,7 @@ export function derive(p: Project, prices: PriceList): Derived {
   }
   if (!used) missing.push("Lejen mangler. Tilføj lejeannoncer for lignende boliger eller skriv jeres egen leje.");
 
-  const monthlyCosts = p.assumptions.costs.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const monthlyCosts = p.assumptions.costs.reduce((s, c) => s + (Number(c.amount) || 0), 0) + (p.profile?.extraCosts ?? []).reduce((s, c) => s + (Number(c.amount) || 0), 0);
   const a = p.assumptions;
   // Calculated at the price the member expects to pay, when they have set one.
   const price = a.offerPrice && a.offerPrice > 0 ? a.offerPrice : p.listing.price;

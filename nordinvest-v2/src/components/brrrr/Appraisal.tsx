@@ -50,7 +50,9 @@ export function AppraisalPanel({ p, d, update }: { p: Project; d: Derived; updat
 
       <div className="px-5 pb-4 pt-3 sm:px-6">
         <dl className="divide-y divide-slate-100 border-t border-slate-100">
-          <Line label="Lignende boliger solgt i området" amount={kr(Math.round(a.base.mid / 5000) * 5000)} note={`${p.valuation?.status === "ok" ? `${p.valuation.nUsed} handler · ` : ""}sat efter standen: ${CONDITION_LABEL[p.condition].toLowerCase()}`} source="Tinglyste handler" />
+          {p.valuation?.status === "ok" && p.valuation.nUsed === 0
+            ? <Line label="Gennemsnitspris i området" amount={kr(Math.round(a.base.mid / 5000) * 5000)} note={`ingen lignende handler · sat efter standen: ${CONDITION_LABEL[p.condition].toLowerCase()}`} source={p.valuation.sources?.[0] ?? "Boligsiden"} />
+            : <Line label="Lignende boliger solgt i området" amount={kr(Math.round(a.base.mid / 5000) * 5000)} note={`${p.valuation?.status === "ok" ? `${p.valuation.nUsed} handler · ` : ""}sat efter standen: ${CONDITION_LABEL[p.condition].toLowerCase()}`} source="Tinglyste handler" />}
           {a.lines.filter((l) => l.id !== "egen").map((l) => <Line key={l.id} label={l.label} amount={signedKr(l.amount)} note={l.note} source={l.source} tone={l.amount < 0 ? "neg" : "pos"} />)}
           <div className="py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

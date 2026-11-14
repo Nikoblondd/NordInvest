@@ -31,6 +31,40 @@ export type Listing = {
   bfe: number | null;
   daysOnMarket: number | null;
   priorSales: { date: string; price: number; area?: number | null }[];
+  /** Everything else on the broker's page: rent roll, operating costs, leases. */
+  facts?: ListingFacts | null;
+};
+
+/** One lease in the property: a flat, a shop, a workshop. */
+export type Unit = { id: string; name: string; kind: "bolig" | "erhverv"; area: number | null; rentNow: number | null; rentAfter: number | null };
+
+export type ListingFacts = {
+  source: string;
+  annualRent: number | null;
+  rentHousingYear: number | null;
+  rentCommercialYear: number | null;
+  operatingYear: number | null;
+  yieldPct: number | null;
+  housingArea: number | null;
+  commercialArea: number | null;
+  lotArea: number | null;
+  unitCount: number | null;
+  units: Unit[];
+  highlights: string[];
+};
+
+/** The member's own description of this property and plan, and what it changes in the numbers. */
+export type ProjectProfile = {
+  text: string;
+  units: Unit[];
+  /** Work the price list does not cover, with the member's or the model's price. */
+  extraWork: { id: string; text: string; cost: number }[];
+  /** Extra monthly running costs (e.g. heating in common areas). */
+  extraCosts: { id: string; text: string; amount: number }[];
+  /** Short notes on what was understood (from the AI read). */
+  notes: string[];
+  at: string | null;
+  source: string | null;
 };
 
 export type Bbr = {
@@ -69,6 +103,8 @@ export type Assumptions = {
   costs: { label: string; amount: number; source: string }[];
   /** The rent you plan with (kr/md.); null = use the suggested one. */
   rentOverride: number | null;
+  /** Where the rent override came from, when it was not typed by the member. */
+  rentOverrideSource?: string | null;
   /** Which part of the ARV range the refinance uses. */
   arvCase: "low" | "mid";
   /** Your own kr/m² for a fully renovated home here (sales level); null = from renovated listings. */
@@ -106,6 +142,8 @@ export type Project = {
   market?: MarketSnapshot | null;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
+  /** Leases, extra work and costs that make this project its own (described by the member). */
+  profile?: ProjectProfile | null;
   /** The renovation advisor's last written assessment (asked on demand). */
   advice?: Advice | null;
   /** The papers of the purchase (referater, regnskab, vedtægter…) read one by one, and the case seen as a whole. */

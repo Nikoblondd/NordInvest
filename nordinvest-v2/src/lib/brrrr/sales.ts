@@ -57,7 +57,7 @@ export function nearbyZips(zip: string, km: number, max = 5): string[] {
 }
 
 type BsCase = {
-  housingArea?: number; yearBuilt?: number; daysOnMarket?: number; addressType?: string; coordinates?: { lat: number; lon: number };
+  housingArea?: number; priceCash?: number; yearBuilt?: number; daysOnMarket?: number; addressType?: string; coordinates?: { lat: number; lon: number };
   address?: { roadName?: string; houseNumber?: string; letter?: string; floor?: string; door?: string; zipCode?: number; cityName?: string; slugAddress?: string; addressType?: string;
     registrations?: { amount?: number; area?: number; livingArea?: number; date?: string; type?: string; registrationID?: string }[] };
 };
@@ -157,4 +157,32 @@ export async function priceIndexFor(zip: string, type: HomeType): Promise<PriceI
   for (const p of s) series[p.period] = p.value;
   const label = `Danmarks Statistik EJ56 (${cat === "2103" ? "ejerlejligheder" : cat === "0801" ? "fritidshuse" : "enfamiliehuse"}, ${area === "000" ? "hele landet" : "landsdel"})`;
   return { label, series };
+}
+
+/**
+ * Last resort: the general price level in the town and its surroundings (within 25 km), all home types.
+ * First the tinglyste sales of the last 6 years behind every home for sale there; if fewer than 5,
+ * the asking prices of the homes for sale now, less a typical 5 % negotiation discount.
+ * Public data (Boligsiden), one page per postcode, cached for a week.
+ */
+export async function areaAverage(zip: string, today = new Date()): Promise<{ ppm: number; n: number; kind: "handler" | "udbud"; zips: string[] } | null> {
+  const key = `avg-${zip}`;
+  const cached = await readCache<{ ppm: number; n: number; kind: "handler" | "udbud"; zips: string[] }>(key, 7 * 24 * 3600 * 1000);
+  if (cached) return cached;
+  const zips = nearbyZips(zip, 25, 10);
+  const cases = (await Promise.all(zips.map(async (z) => {
+    const r = await fetch(`${BS}?zipCodes=${z}&per_page=50`, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null);
+    return r?.ok ? (((await r.json().catch(() => null)) as { cases?: BsCase[] } | null)?.cases ?? []) : [];
+  }))).flat();
+  const cutoff = new Date(today.getTime() - 6 * 365 * 86_400_000).toISOString().slice(0, 10);
+  const median = (xs: number[]) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+  const sold = salesFromCases(cases, today).filter((s) => s.date >= cutoff && s.area >= 25 && s.price >= 100_000).map((s) => s.price / s.area).filter((x) => x > 1_000 && x < 150_000);
+  let out: { ppm: number; n: number; kind: "handler" | "udbud"; zips: string[] } | null = null;
+  if (sold.length >= 5) out = { ppm: Math.round(median(sold)), n: sold.length, kind: "handler", zips };
+  else {
+    const asking = cases.map((c) => (c.priceCash && c.housingArea && c.housingArea >= 25 ? c.priceCash / c.housingArea : 0)).filter((x) => x > 1_000 && x < 150_000);
+    if (asking.length >= 3) out = { ppm: Math.round(median(asking) * 0.95), n: asking.length, kind: "udbud", zips };
+  }
+  if (out) await writeCache(key, out);
+  return out;
 }

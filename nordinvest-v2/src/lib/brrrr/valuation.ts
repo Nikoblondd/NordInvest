@@ -388,3 +388,25 @@ export function ppmAtQuantile(v: Extract<Valuation, { status: "ok" }>, q: number
   const shift = v.anchor ? v.ppm.mid / wQuantile(items, 0.5) : 1;
   return wQuantile(items, Math.min(0.97, Math.max(0.03, q))) * shift;
 }
+
+/**
+ * The very last resort, when there is no comparable sale and no earlier sale of the home itself:
+ * the general kr/m² of the town and its surroundings. Wide band (±25 %), confidence "lav", and it says so.
+ */
+export function valueFromAverage(area: number, avg: { ppm: number; n: number; kind: "handler" | "udbud" }, town: string): Valuation {
+  const half = avg.kind === "handler" ? 0.25 : 0.3;
+  const mid = avg.ppm * area;
+  const what = avg.kind === "handler" ? `${avg.n} tinglyste handler fra de seneste 6 år` : `${avg.n} boliger til salg nu (udbudspris minus 5 % i forhandling)`;
+  return {
+    status: "ok",
+    value: { low: roundKr(mid * (1 - half)), mid: roundKr(mid), high: roundKr(mid * (1 + half)) },
+    ppm: { low: Math.round(avg.ppm * (1 - half)), mid: avg.ppm, high: Math.round(avg.ppm * (1 + half)) },
+    anchor: null,
+    confidence: "lav",
+    reasons: [`Der er ingen sammenlignelige handler med samme boligtype. Værdien er gennemsnittet for ${town} og omegn inden for 25 km: ${avg.ppm.toLocaleString("da-DK")} kr/m² ud fra ${what}, alle boligtyper. Brug den som et groft pejlemærke, og ret den, hvis I kender området bedre.`],
+    nUsed: 0, nEffective: 0, radiusKm: 25, yearsBack: 6, dispersion: 2 * half, comps: [],
+    method: [`Ingen sammenlignelige handler med samme type og størrelse inden for 25 km og 10 år.`, `Gennemsnitlig kr/m² for ${town} og omegn (${what}) × boligens areal. Intervallet er ±${Math.round(half * 100)} %.`],
+    indexLabel: null,
+    excludedOutliers: 0,
+  };
+}

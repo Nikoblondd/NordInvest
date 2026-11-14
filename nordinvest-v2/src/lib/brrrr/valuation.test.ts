@@ -192,3 +192,16 @@ describe("thin markets", () => {
     expect(valueFromSales(house, [], idx, today).status).toBe("insufficient");
   });
 });
+
+describe("valueFromAverage (last resort)", () => {
+  it("always gives a wide, low-confidence value from the town's kr/m²", async () => {
+    const { valueFromAverage } = await import("./valuation");
+    const v = valueFromAverage(226, { ppm: 9000, n: 12, kind: "handler" }, "Søllested");
+    expect(v.status).toBe("ok");
+    if (v.status !== "ok") return;
+    expect(v.value.mid).toBeCloseTo(2_034_000, -4);
+    expect(v.confidence).toBe("lav");
+    expect(v.value.low).toBeLessThan(v.value.mid * 0.8);
+    expect(v.reasons[0]).toMatch(/Søllested/);
+  });
+});

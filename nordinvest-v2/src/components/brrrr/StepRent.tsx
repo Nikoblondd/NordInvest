@@ -88,8 +88,8 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
             <p className="text-[12px] text-slate-500">{r.usedSource}</p>
             <label htmlFor="ro" className="mt-3 block text-[13px] font-medium text-slate-700">Egen leje (valgfrit)</label>
             <div className="mt-1 flex gap-2">
-              <NumberInput id="ro" value={p.assumptions.rentOverride ?? ""} placeholder="kr/md." onValueChange={(v) => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: v != null ? Math.max(0, v) : null } }))} className={input} />
-              {p.assumptions.rentOverride != null && <button type="button" className={btn.ghost} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: null } }))}>Nulstil</button>}
+              <NumberInput id="ro" value={p.assumptions.rentOverride ?? ""} placeholder="kr/md." onValueChange={(v) => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: v != null ? Math.max(0, v) : null, rentOverrideSource: null } }))} className={input} />
+              {p.assumptions.rentOverride != null && <button type="button" className={btn.ghost} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: null, rentOverrideSource: null } }))}>Nulstil</button>}
             </div>
             {p.assumptions.rentOverride != null && !r.ruling.marketAllowed && r.after && p.assumptions.rentOverride > r.after.high && (
               <div className="mt-2"><Missing text="Jeres leje er over det, reglerne for boligen giver plads til. Lejeren kan få den sat ned i huslejenævnet." /></div>
