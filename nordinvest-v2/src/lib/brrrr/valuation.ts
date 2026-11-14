@@ -403,7 +403,7 @@ export function valueFromAverage(area: number, avg: { ppm: number; n: number; ki
     ppm: { low: Math.round(avg.ppm * (1 - half)), mid: avg.ppm, high: Math.round(avg.ppm * (1 + half)) },
     anchor: null,
     confidence: "lav",
-    reasons: [`Der er ingen sammenlignelige handler med samme boligtype. Værdien er gennemsnittet for ${town} og omegn inden for 25 km: ${avg.ppm.toLocaleString("da-DK")} kr/m² ud fra ${what}, alle boligtyper. Brug den som et groft pejlemærke, og ret den, hvis I kender området bedre.`],
+    reasons: [`Der er ingen sammenlignelige handler med samme boligtype. Værdien er gennemsnittet for ${town} og omegn inden for 25 km: ${avg.ppm.toLocaleString("da-DK")} kr/m² ud fra ${what}, alle boligtyper. Tallet er vejledende. Ret det, hvis I kender området bedre.`],
     nUsed: 0, nEffective: 0, radiusKm: 25, yearsBack: 6, dispersion: 2 * half, comps: [],
     method: [`Ingen sammenlignelige handler med samme type og størrelse inden for 25 km og 10 år.`, `Gennemsnitlig kr/m² for ${town} og omegn (${what}) × boligens areal. Intervallet er ±${Math.round(half * 100)} %.`],
     indexLabel: null,

@@ -62,14 +62,14 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
     <AppraisalPanel p={p} d={d} update={update} />
 
       <Group title="Bag vurderingen">
-        <Panel fold title="Stand lige nu" meta={CONDITION_LABEL[p.condition]}>
-          <p className="text-[14px] text-slate-600">Standen afgør, hvor i områdets priser boligen ligger i dag, og hvor meget en renovering kan hæve værdien.</p>
+        <Panel fold title="Boligens stand" meta={CONDITION_LABEL[p.condition]}>
+          <p className="text-[14px] text-slate-600">Standen bestemmer, hvor boligen ligger i områdets prisniveau, og hvor meget en renovering kan løfte værdien.</p>
           <div className="mt-3 overflow-x-auto">
             <Segmented label="Stand" value={p.condition} onChange={(c: Condition) => update((x) => ({ ...x, condition: c }))}
               options={(Object.keys(CONDITION_LABEL) as Condition[]).map((c) => ({ id: c, label: CONDITION_LABEL[c] }))} />
           </div>
           {d.value && (
-            <p className="mt-3 text-[14px] text-slate-700">Som den står: <b className="tabular-nums">{range(d.value.asIs.low, d.value.asIs.high)}</b>. Fuldt renoveret i området: <b className="tabular-nums">{range(d.value.full.low, d.value.full.high)}</b>.</p>
+            <p className="mt-3 text-[14px] text-slate-700">I nuværende stand: <b className="tabular-nums">{range(d.value.asIs.low, d.value.asIs.high)}</b>. Nyrenoveret: <b className="tabular-nums">{range(d.value.full.low, d.value.full.high)}</b>.</p>
           )}
         </Panel>
         <Panel fold title="Sådan er værdien beregnet" meta={ok ? (ok.nUsed > 0 ? `${ok.nUsed} handler` : "Gennemsnit i området") : "Mangler"} action={

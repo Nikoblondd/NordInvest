@@ -145,7 +145,7 @@ export const total = (lines: CostLine[]) => lines.reduce((s, l) => s + l.amount,
 
 /** Condition now → where in the local kr/m² span the home sells as it stands. */
 export type Condition = "renoveringskraevende" | "slidt" | "middel" | "god";
-export const CONDITION_LABEL: Record<Condition, string> = { renoveringskraevende: "Trænger til alt", slidt: "Slidt", middel: "Middel", god: "God / nyistandsat" };
+export const CONDITION_LABEL: Record<Condition, string> = { renoveringskraevende: "Skal totalrenoveres", slidt: "Slidt", middel: "Middel", god: "God / nyistandsat" };
 export const CONDITION_PCT: Record<Condition, number> = { renoveringskraevende: 0.15, slidt: 0.3, middel: 0.5, god: 0.75 };
 
 /** Share of the condition gap each kind of work closes. Assumptions, documented on the page. */
@@ -239,7 +239,7 @@ export function valueAfter(
   const ab = anchored ? Math.max(0.04, band - 0.03) : band;
   const after = { low: mid * (1 - ab), mid, high: mid * (1 + ab) };
   const pct = (x: number) => `${Math.round(x * 100)} %`;
-  const note = `Som den står (${CONDITION_LABEL[condition].toLowerCase()}) ligger boligen ved ${pct(q0)}-punktet af handelspriserne i området. Fuldt renoveret er den regnet ${pct(prem.pct)} højere (ud fra ${prem.source}). Hver renovering lukker en andel af forskellen: køkken og bad mest, maling og gulve mindre. Spændet er ±${pct(ab)}.`;
+  const note = `I nuværende stand (${CONDITION_LABEL[condition].toLowerCase()}) er boligen sat i den ${q0 < 0.4 ? "lave" : q0 > 0.6 ? "høje" : "midterste"} del af områdets handelspriser. Nyrenoveret er den regnet ${pct(prem.pct)} højere (${prem.source}). Hvert arbejde dækker en del af forskellen, køkken og bad mest. Usikkerhed ±${pct(ab)}.`;
   return { asIs, after, full, coveredShare: covered, lines, note, anchored };
 }
 

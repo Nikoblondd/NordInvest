@@ -32,7 +32,7 @@ export function DescribeWork({ p, d, update }: { p: Project; d: Derived; update:
         placeholder="Fx: Nyt køkken, nyt bad, male alle vægge og slibe gulvene."
         className="mt-2 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100" />
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={run} disabled={!text.trim() || !after.rooms.length} className={btn.primary}>Regn det med</button>
+        <button type="button" onClick={run} disabled={!text.trim() || !after.rooms.length} className={btn.primary}>Læg ind i budgettet</button>
         {!after.rooms.length && <span className="text-[13px] text-slate-500">Tegn plantegningen først, så arbejdet kan lægges på rummene.</span>}
       </div>
       {res && (

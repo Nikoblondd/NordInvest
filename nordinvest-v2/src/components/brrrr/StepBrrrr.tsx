@@ -15,6 +15,8 @@ import { Pitfalls } from "./Pitfalls";
 import { EquityHouse } from "./EquityHouse";
 import type { PitfallStep } from "@/lib/brrrr/pitfalls";
 
+const rk = (n: number) => Math.round(n / 1000) * 1000;
+
 export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update: Update; go: (s: PitfallStep) => void }) {
   const a = p.assumptions;
   const set = <K extends keyof Assumptions>(k: K, v: Assumptions[K]) => update((x) => ({ ...x, assumptions: { ...x.assumptions, [k]: v } }));
@@ -40,12 +42,12 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
             </div>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5 sm:grid-cols-4">
-            <Kpi k="Penge tilbage i boligen" v={kr(r.cashLeft)} s={r.cashLeft <= 0 ? "I får alt ud igen" : r.refi.cashOut < 0 ? `Heraf ${kr(-r.refi.cashOut)} ekstra ind ved omlægningen` : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af det, I lagde i`} />
+            <Kpi k="Bundet egenkapital" v={kr(rk(r.cashLeft))} s={r.cashLeft <= 0 ? "Hele indskuddet er frigjort" : r.refi.cashOut < 0 ? `Heraf ${kr(rk(-r.refi.cashOut))} indbetalt ved omlægningen` : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af indskuddet`} />
             <Kpi k="Cash flow før afdrag" v={krMd(r.monthly.cashflowExPrincipal)} tone={r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg"} s={`${krMd(r.monthly.cashflow)} efter afdrag`} />
-            <Kpi k="Ved +2 procentpoint" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
-            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Årligt cash flow før afdrag delt med pengene i boligen" />
+            <Kpi k="Cash flow ved +2 %-point" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
+            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Årligt cash flow før afdrag i forhold til den bundne egenkapital" />
           </dl>
-          <details className="group mt-3"><summary className="cursor-pointer list-none text-[13px] font-medium text-slate-500 hover:text-slate-900 [&::-webkit-details-marker]:hidden">Kravene bag anbefalingen</summary><p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">Egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p></details>
+          <details className="group mt-3"><summary className="cursor-pointer list-none text-[13px] font-medium text-slate-500 hover:text-slate-900 [&::-webkit-details-marker]:hidden">Krav bag anbefalingen</summary><p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">Egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p></details>
         </section>
       ) : (
         <Panel title="Konklusion">
@@ -61,22 +63,22 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
 
           {r && i && (
             <Group title="Regnestykket">
-              <Panel fold title="1. Køb" meta={`${kr(r.buy.cashNeeded)} selv`}>
+              <Panel fold title="1. Køb" meta={`${kr(rk(r.buy.cashNeeded))} egenbetaling`}>
                 <Rows rows={[{ label: "Købspris", amount: i.price }, ...r.buy.costs]} />
                 <Total label="Lån ved køb" amount={r.buy.loan} note={`${a.buyLtvPct} % belåning`} />
-                <Total label="Egen betaling ved køb" amount={r.buy.cashNeeded} strong />
+                <Total label="Egenbetaling ved køb" amount={r.buy.cashNeeded} strong />
               </Panel>
-              <Panel fold title="2. Renovering" meta={kr(r.rehab.total)}>
+              <Panel fold title="2. Renovering" meta={kr(rk(r.rehab.total))}>
                 <Rows rows={[{ label: "Renovering (jeres plan)", amount: r.rehab.renovation }, { label: `Uforudset (${a.contingencyPct} %)`, amount: r.rehab.contingency }, ...r.rehab.holdingLines]} />
                 <Total label="Renovering i alt" amount={r.rehab.total} strong />
-                <Total label="Alt i alt (køb + renovering)" amount={r.allIn} />
+                <Total label="Køb og renovering i alt" amount={r.allIn} />
               </Panel>
-              <Panel fold title="3. Omlægning" meta={`${kr(r.cashLeft)} bundet`}>
+              <Panel fold title="3. Omlægning" meta={`${kr(rk(r.cashLeft))} bundet`}>
                 <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af markedsværdien)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
-                <Total label={r.refi.cashOut >= 0 ? "Penge ud ved omlægning" : "I skal betale ind ved omlægning"} amount={r.refi.cashOut} strong />
-                <Total label="Penge tilbage i boligen" amount={r.cashLeft} note={`Toppen før omlægning: ${kr(r.peakCash)}`} />
+                <Total label={r.refi.cashOut >= 0 ? "Penge ud ved omlægning" : "Indbetaling ved omlægning"} amount={r.refi.cashOut} strong />
+                <Total label="Bundet egenkapital" amount={r.cashLeft} note={`Højest før omlægning: ${kr(r.peakCash)}`} />
               </Panel>
-              <Panel fold title="4. Hver måned som udlejet" meta={krMd(r.monthly.cashflowExPrincipal)}>
+              <Panel fold title="4. Drift pr. måned" meta={krMd(r.monthly.cashflowExPrincipal)}>
                 <Rows rows={[
                   { label: "Leje", amount: r.monthly.rent },
                   { label: `Tomgang (${a.vacancyPct} %)`, amount: -r.monthly.vacancy },
@@ -85,12 +87,12 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
                   { label: `Bidrag (${pct(a.bidragPct)})`, amount: -r.monthly.bidrag },
                 ]} unit="kr/md." />
                 <Total label="Cash flow før afdrag" amount={r.monthly.cashflowExPrincipal} strong unit="kr/md." />
-                <Rows rows={[{ label: "Afdrag (opsparing i boligen)", amount: -r.monthly.principal }]} unit="kr/md." />
+                <Rows rows={[{ label: "Afdrag", amount: -r.monthly.principal }]} unit="kr/md." />
                 <Total label="Cash flow efter afdrag" amount={r.monthly.cashflow} unit="kr/md." />
                 <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">Stresstest: stiger renten til {pct(r.stress.ratePct)}, bliver cash flow før afdrag <b className="tabular-nums">{krMd(r.stress.cashflow)}</b>, og den samlede ydelse {krMd(r.stress.payment)}</p>
                 <Source text="Leje fra trin 4, faste udgifter fra listen til højre, lån fra jeres antagelser. Afdrag er vist for sig, fordi det er opsparing, ikke en udgift." />
               </Panel>
-              <Panel fold title="5. Om 5, 10 og 20 år">
+              <Panel fold title="5. Fremskrivning">
                 <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[180px_1fr] sm:items-center">
                   <NumField id="inf" label="Inflation om året" value={a.inflationPct} onChange={(n) => set("inflationPct", Math.min(15, Math.max(0, n)))} suffix="%" step={0.1} />
                   <div>
@@ -120,7 +122,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-3 text-[13px] text-slate-600">Gevinst = friværdi + samlet cash flow − de penge, der stadig står i boligen. &quot;I dagens kroner&quot; trækker inflationen ud. Det er en fremskrivning med jeres satser, ikke en prognose: ret dem til højre og se, hvor følsom den er.</p>
+                <p className="mt-3 text-[13px] text-slate-600">Gevinst = friværdi + samlet cash flow − de penge, der stadig står i boligen. &quot;I dagens kroner&quot; trækker inflationen ud. Fremskrivningen bygger på jeres egne satser og er ikke en prognose.</p>
               </Panel>
               <EquityHouse p={p} d={d} />
             </Group>

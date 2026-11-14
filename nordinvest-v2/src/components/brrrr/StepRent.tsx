@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Check, Plus, Scale, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import type { Derived } from "@/lib/brrrr/model";
@@ -10,13 +10,6 @@ import type { Update } from "./ProjectApp";
 import { Missing, Panel, Source, Group } from "./parts";
 import { kr, krMd } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
-
-const REGIME_TONE: Record<string, string> = {
-  fri: "bg-emerald-50 text-emerald-900 ring-emerald-200",
-  lejedes_vaerdi: "bg-blue-50 text-blue-900 ring-blue-200",
-  omkostningsbestemt: "bg-amber-50 text-amber-950 ring-amber-200",
-  ukendt: "bg-rose-50 text-rose-900 ring-rose-200",
-};
 
 export function StepRent({ p, d, update, next }: { p: Project; d: Derived; update: Update; next: () => void }) {
   const r = d.rent;
@@ -33,45 +26,42 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
         <Panel title="Leje efter renovering">
           {!r.after ? <Missing text="Lejen kan ikke regnes: arealet eller lejeniveauet mangler." /> : (
             <div>
-              <p className="text-[13px] text-slate-500">Interval</p>
-              <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
-              {r.base != null && r.ruling.marketAllowed && <p className="mt-1 text-[13px] text-slate-600">Før renovering ca. {krMd(r.base)} Renoveringen hæver lejen ca. {Math.round(r.workPct * 100)} %.</p>}
+              <p className="figure text-[26px] text-slate-900">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
+              {r.base != null && r.ruling.marketAllowed && <p className="mt-1 text-[13px] text-slate-600">Før renovering ca. {krMd(r.base)} Renoveringen løfter lejen med ca. {Math.round(r.workPct * 100)} %.</p>}
               <p className="mt-2 text-[13px] text-slate-500">{r.ruling.marketAllowed ? r.baseSource : `Omkostningsbestemt leje: ${r.ruling.plannedPpmYear?.low}–${r.ruling.plannedPpmYear?.high} kr/m² om året (anslået; afhænger af ejendommens budget)${r.ruling.improvementSurcharge ? " plus forbedringstillæg" : ""}.`}</p>
             </div>
           )}
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <p className="text-[13px] font-medium text-slate-700">Leje i beregningen</p>
-            <p className="text-[18px] font-semibold tabular-nums text-slate-900">{r.used ? krMd(r.used) : "Mangler"}</p>
+            <p className="text-[13px] text-slate-500">Leje i beregningen</p>
+            <p className="figure text-[20px] text-slate-900">{r.used ? krMd(r.used) : "Mangler"}</p>
             <p className="text-[12px] text-slate-500">{r.usedSource}</p>
-            <label htmlFor="ro" className="mt-3 block text-[13px] font-medium text-slate-700">Egen leje (valgfrit)</label>
+            <label htmlFor="ro" className="mt-3 block text-[13px] font-medium text-slate-700">Ret lejen</label>
             <div className="mt-1 flex gap-2">
               <NumberInput id="ro" value={p.assumptions.rentOverride ?? ""} placeholder="kr/md." onValueChange={(v) => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: v != null ? Math.max(0, v) : null, rentOverrideSource: null } }))} className={input} />
               {p.assumptions.rentOverride != null && <button type="button" className={btn.ghost} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, rentOverride: null, rentOverrideSource: null } }))}>Nulstil</button>}
             </div>
             {p.assumptions.rentOverride != null && !r.ruling.marketAllowed && r.after && p.assumptions.rentOverride > r.after.high && (
-              <div className="mt-2"><Missing text="Jeres leje er over det, reglerne for boligen giver plads til. Lejeren kan få den sat ned i huslejenævnet." /></div>
+              <div className="mt-2"><Missing text="Lejen er højere, end reglerne for boligen tillader. Lejeren kan få den sat ned i huslejenævnet." /></div>
             )}
           </div>
         </Panel>
-      <Group title="Grundlaget">
-        <Panel fold title="Lejeregler for boligen" meta={r.ruling.marketAllowed ? "Fri leje" : "Reguleret leje"}>
-          <div className="flex flex-wrap items-center gap-2">
-            <Scale size={18} strokeWidth={1.8} className="text-slate-400" />
-            <span className={clsx("rounded-lg px-2.5 py-1 text-[15px] font-semibold ring-1 ring-inset", REGIME_TONE[r.ruling.regime])}>{r.ruling.title}</span>
-            <span className="text-[13px] text-slate-500">{r.ruling.marketAllowed ? "Lejen må følge markedet" : "Lejen må ikke sættes efter markedet"}</span>
-          </div>
-          <p className="mt-3 text-[13px] font-semibold text-slate-700">Hvorfor</p>
-          <ul className="mt-1 space-y-1.5 text-[14px] text-slate-700">{r.ruling.basis.map((b) => <li key={b} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-slate-400" />{b}</li>)}</ul>
-          <p className="mt-3 text-[13px] font-semibold text-slate-700">Bekræft før køb</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-[14px] text-slate-600">{r.ruling.confirm.map((c) => <li key={c}>{c}</li>)}</ul>
+      <Group title="Grundlag">
+        <Panel fold title="Lejeregler for boligen" meta={r.ruling.title}>
+          <p className="max-w-[62ch] text-[15px] leading-relaxed text-slate-900">{r.ruling.basis.join(" ")}</p>
+          {r.ruling.confirm.length > 0 && (
+            <dl className="mt-4 grid gap-x-6 gap-y-1 border-t border-slate-100 pt-4 sm:grid-cols-[160px_1fr]">
+              <dt className="text-[13px] text-slate-500">Bekræft før køb</dt>
+              <dd className="space-y-1 text-[14px] text-slate-700">{r.ruling.confirm.map((c) => <p key={c}>{c}</p>)}</dd>
+            </dl>
+          )}
           {r.ruling.regime === "omkostningsbestemt" && (r.ruling.improvementSurcharge ?? 0) > 0 && (
             <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[14px] text-slate-700">Forbedringer for {kr(d.lines.filter((l) => !l.key.startsWith("tilstand:") && l.key !== "affald").reduce((s, l) => s + l.amount, 0))} kan give et forbedringstillæg på ca. <b>{krMd(r.ruling.improvementSurcharge ?? 0)}</b> (anslået til 7 % af beløbet om året). Vedligehold og K-skader tæller ikke.</p>
           )}
-          <Source text="Hovedreglerne i lejeloven (LBK 2022 med senere ændringer) og BBR's byggeår og antal boliger. Vejledning, ikke juridisk rådgivning." />
+          <Source text="Lejeloven og BBR's oplysninger om byggeår og antal boliger. Vejledende, ikke juridisk rådgivning." />
         </Panel>
 
         <Panel fold title="Lejeannoncer for lignende boliger" meta={p.rentObservations.length ? `${p.rentObservations.length} tilføjet` : "Ingen endnu"}>
-          <p className="text-[14px] text-slate-600">Den stærkeste dokumentation for lejen er rigtige lejemål. Tilføj 3–5 annoncer for lignende boliger i området (fx fra BoligPortal). {r.ruling.marketAllowed ? "Medianen bruges, når I har mindst én." : "Her er lejen reguleret, så annoncerne bruges ikke i beregningen. De viser, hvad markedet ville give, hvis reglerne ændrer sig."}</p>
+          <p className="text-[14px] text-slate-600">Læg 3–5 lejeannoncer for lignende boliger i området ind, fx fra BoligPortal. {r.ruling.marketAllowed ? "Lejen regnes derefter ud fra dem." : "Lejen er reguleret her, så annoncerne indgår ikke i beregningen. De viser markedsniveauet."}</p>
           {p.rentObservations.length > 0 && (
             <ul className="mt-3 divide-y divide-slate-100 text-[14px]">
               {p.rentObservations.map((x) => (

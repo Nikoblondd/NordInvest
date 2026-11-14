@@ -52,7 +52,7 @@ export function PropertyProfile({ p, d, update }: { p: Project; d: Derived; upda
   ].filter((x): x is [string, string] => !!x[1])) : [];
 
   return (
-    <Panel fold title="Lejemål og jeres egen plan" meta={pr.units.length ? `${pr.units.length} lejemål` : "Valgfrit"}>
+    <Panel fold title="Lejemål og plan" meta={pr.units.length ? `${pr.units.length} lejemål` : "Valgfrit"}>
       {F && brokerFacts.length > 0 && (
         <div className="mb-5">
           <h3 className="text-[14px] font-semibold text-slate-900">Mæglerens nøgletal</h3>
@@ -64,13 +64,13 @@ export function PropertyProfile({ p, d, update }: { p: Project; d: Derived; upda
         </div>
       )}
 
-      <label htmlFor="profile-text" className="text-[14px] font-semibold text-slate-900">Beskriv ejendommen og jeres plan</label>
+      <label htmlFor="profile-text" className="text-[14px] font-semibold text-slate-900">Beskriv ejendommen og planen</label>
       <textarea id="profile-text" value={text} onChange={(e) => setText(e.target.value)} rows={4}
         placeholder="Fx: Fire lejligheder på 34, 54, 59 og 79 m². Den store lejlighed deles i to. Værkstedet udlejes som i dag for 2.500 kr./md. Nyt tag om 3 år."
         className="mt-2 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100" />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" onClick={read} disabled={busy || text.trim().length < 10} className={btn.primary}>
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={15} />}{busy ? "Læser beskrivelsen…" : "Regn det ind i projektet"}
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={15} />}{busy ? "Læser beskrivelsen…" : "Læg ind i beregningen"}
         </button>
         {err && <span className="text-[13px] text-rose-700">{err}</span>}
       </div>

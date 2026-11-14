@@ -98,8 +98,8 @@ export function StepPapers({ p, update, next }: { p: Project; update: Update; ne
         className={clsx("rounded-2xl border-2 border-dashed p-5 transition-colors sm:p-6", over ? "border-blue-500 bg-blue-50/60" : "border-slate-300 bg-white")}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 max-w-xl">
-            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-slate-900">{papers.docs.length ? "Tilføj flere papirer" : "Træk handlens papirer herind"}</h2>
-            <p className="mt-1 text-[14px] text-slate-500">{isFlat ? "Referater, regnskab, budget og vedtægter." : "Tilstandsrapport, elrapport og salgsopstilling."} Vi finder det, der koster penge.</p>
+            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-slate-900">{papers.docs.length ? "Tilføj flere papirer" : "Læg handlens papirer ind"}</h2>
+            <p className="mt-1 text-[14px] text-slate-500">{isFlat ? "Referater, regnskab, budget og vedtægter." : "Tilstandsrapport, elrapport og salgsopstilling."} Forhold, der koster penge, bliver trukket frem.</p>
           </div>
           <button type="button" onClick={() => file.current?.click()} disabled={reading} className={clsx(btn.primary, "shrink-0 shadow-btn ring-1 ring-inset ring-white/10")}><FileUp size={16} /> Vælg PDF&apos;er</button>
         </div>
@@ -121,7 +121,7 @@ export function StepPapers({ p, update, next }: { p: Project; update: Update; ne
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[12px] text-slate-400">PDF&apos;en bliver på jeres computer. Kun teksten læses.</p>
+        <p className="mt-3 text-[12px] text-slate-400">Filerne bliver på jeres computer. Kun teksten læses.</p>
       </section>
 
       {sumBusy && !s && <div className="space-y-3" aria-hidden>{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}</div>}

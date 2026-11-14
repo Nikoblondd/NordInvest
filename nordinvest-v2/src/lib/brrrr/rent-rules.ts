@@ -79,8 +79,8 @@ export function rentRules(f: RentFacts): RentRuling {
     };
   }
 
-  basis.push(`Bygningen er fra ${y}, før 1992 (BBR). Lejen er derfor reguleret i de kommuner, hvor huslejereglerne gælder (langt de fleste).`);
-  confirm.push("At kommunen er omfattet af reglerne om regulering (de fleste kommuner er).");
+  basis.push(`Bygningen er fra ${y}. Boliger fra før 1992 har reguleret leje i kommuner med huslejeregulering, og det er langt de fleste.`);
+  confirm.push("At kommunen har huslejeregulering.");
 
   if (units != null && units >= 7) {
     basis.push(`Ejendommen har ${units} boliger (BBR). Ejendomme med 7 eller flere boliger har omkostningsbestemt leje.`);
@@ -95,12 +95,12 @@ export function rentRules(f: RentFacts): RentRuling {
     };
   }
 
-  if (units != null) basis.push(`Ejendommen har ${units} ${units === 1 ? "bolig" : "boliger"} (BBR): under 7, så lejen må højst svare til, hvad lignende lejemål i området koster.`);
+  if (units != null) basis.push(`Ejendommen har ${units} ${units === 1 ? "bolig" : "boliger"}. Med færre end 7 boliger sættes lejen efter det lejedes værdi, altså niveauet for lignende lejemål i området.`);
   else confirm.push("Antal boliger i ejendommen mangler i BBR. Er der 7 eller flere, er lejen omkostningsbestemt.");
-  basis.push("Lejeloven kalder det \"det lejedes værdi\": lejen må højst være, hvad lignende lejemål i området koster. Det er tæt på markedslejen for et enkelt hus eller en lille ejendom, men lejeren kan prøve lejen ved huslejenævnet.");
-  confirm.push("Sammenlignelige lejemål skal kunne dokumenteres, hvis lejen bliver prøvet.");
+  basis.push("Lejeren kan få lejen prøvet i huslejenævnet.");
+  confirm.push("At lejen kan dokumenteres med sammenlignelige lejemål.");
   return {
-    regime: "lejedes_vaerdi", title: "Leje som i området", marketAllowed: true, basis, confirm,
+    regime: "lejedes_vaerdi", title: "Det lejedes værdi", marketAllowed: true, basis, confirm,
     plannedPpmYear: null,
   };
 }

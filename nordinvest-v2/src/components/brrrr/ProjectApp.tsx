@@ -181,24 +181,26 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const ap = appraisalFor(p, d);
   const wide = p.listing.type === "hus" || (p.valuation?.status === "ok" && p.valuation.confidence === "lav");
   const r5 = (n: number) => Math.round(n / 5000) * 5000;
+  const rk = (n: number) => Math.round(n / 1000) * 1000;
   const hero =
     step === "vaerdi" ? (ap
       // The appraised value of this home. Where the measured error is large (houses, thin data) it is shown as the interval.
       ? <Hero label="Vurderet værdi" value={ap.value.mid} format={wide ? () => range(ap.value.low, ap.value.high) : undefined}
           sub={p.listing.price && ap.overAsking != null ? <>Udbudt til {kr(p.listing.price)} · <b className={clsx("font-semibold", ap.overAsking > 0 ? "text-rose-700" : "text-emerald-700")}>{kr(r5(Math.abs(ap.overAsking)))} {ap.overAsking > 0 ? "over" : "under"}</b> vurderingen</> : null} />
       : <Hero label="Vurderet værdi" value={null} sub="Kræver handler i området." />)
+    : step === "plan" && p.plan.keep === true ? <Hero label="Planløsning" value={d.area ?? null} format={(n) => `${Math.round(n).toLocaleString("da-DK")} m²`} sub="Rummene beholdes, som de er." />
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
-      progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `tegnet af ${m2(d.area)}. Ca. 8 % går til vægge.` : "tegnet"} />
-    : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created} signed tone="auto"
-      sub={d.value ? <>Værdi efter {kr(d.value.after.mid)} · renovering {kr(d.renovation * (1 + p.assumptions.contingencyPct / 100))}</> : "Kræver en markedsværdi i trin 1."} />
+      progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `Tegnet af ${m2(d.area)}. Ca. 8 % af arealet er vægge.` : "Tegnet"} />
+    : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created == null ? null : rk(created)} signed tone="auto"
+      sub={d.value ? <>Værdi efter renovering {kr(rk(d.value.after.mid))}. Renoveringen koster {kr(rk(d.renovation * (1 + p.assumptions.contingencyPct / 100)))}.</> : "Kræver en markedsværdi i trin 1."} />
     : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"
-      sub={d.result ? <>Leje {krMd(d.result.monthly.rent)} · før afdrag</> : "Kræver leje og finansiering."} />
+      sub={d.result ? <>Før afdrag, ved en leje på {krMd(d.result.monthly.rent)}</> : "Kræver leje og finansiering."} />
     : step === "papirer" ? (ps?.shareTotals
       ? <Hero label="Jeres andel af foreningens regninger" value={Math.round(ps.shareTotals.total / 100) * 100} fallback="0 kr" tone={ps.shareTotals.total > 0 ? "neg" : "plain"} sub={`${ps.flags.length} forhold fundet i ${p.papers?.docs.length ?? 0} dokumenter`} />
-      : <Hero label="Forhold at kende før I byder" value={ps ? ps.flags.length : null} format={(n) => String(Math.round(n))} fallback="Ingen papirer endnu" tone={ps && ps.flags.some((f) => f.level === "hoej") ? "neg" : "plain"}
-          sub={ps ? `${ps.flags.filter((f) => f.level === "hoej").length} alvorlige · ${p.papers?.docs.length ?? 0} dokumenter læst` : "Træk referater, regnskab og rapporter ind herunder."} />)
+      : <Hero label="Forhold i papirerne" value={ps ? ps.flags.length : null} format={(n) => String(Math.round(n))} fallback="Ingen papirer endnu" tone={ps && ps.flags.some((f) => f.level === "hoej") ? "neg" : "plain"}
+          sub={ps ? `${ps.flags.filter((f) => f.level === "hoej").length} alvorlige · ${p.papers?.docs.length ?? 0} dokumenter læst` : "Læg referater, regnskab og rapporter ind herunder."} />)
     // The verdict itself is the card below; the number here is what the purchase leaves behind.
-    : <Hero label="Friværdi, når boligen er omlagt" value={d.result?.equityCreated ?? null} signed tone="auto" sub="Ny værdi minus alt, I har lagt i boligen." />;
+    : <Hero label="Friværdi efter omlægning" value={d.result ? rk(d.result.equityCreated) : null} signed tone="auto" sub="Værdi efter renovering minus købspris og alle omkostninger." />;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">

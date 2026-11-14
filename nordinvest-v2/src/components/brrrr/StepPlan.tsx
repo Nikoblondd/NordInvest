@@ -11,6 +11,7 @@ import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { Missing, Panel, Source } from "./parts";
 import { LayoutChoice } from "./LayoutChoice";
+import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { m2 } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -43,17 +44,21 @@ async function compress(file: Blob): Promise<{ blob: Blob; aspect: number } | nu
 }
 
 export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Derived; update: Update; aiReady: boolean; next: () => void }) {
-  const [draw, setDraw] = useState(false);
+  const [draw] = useState(false);
   const before = p.plan.before ?? EMPTY_PLAN;
   const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
   const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
-  const images = useMemo(() => [...(own ? [own] : []), ...p.listing.floorPlanImages], [own, p.listing.floorPlanImages]);
+  const images = useMemo(() => Array.from(new Set([...(own ? [own] : []), ...p.listing.floorPlanImages].map(planImageUrl).filter((u): u is string => !!u))), [own, p.listing.floorPlanImages]);
+  const [bad, setBad] = useState<string[]>([]);
+  const shown = images.filter((u) => !bad.includes(u));
+  const chosen = planImageUrl(p.plan.imageUrl);
+  const keepImg = chosen && shown.includes(chosen) ? chosen : shown[0] ?? null;
   const [floor, setFloor] = useState<number>(() => floorsIn(before)[0] ?? 0);
   const view = useMemo(() => onFloor(before, floor), [before, floor]);
   const floors = floorsIn(before);
   const multi = floors.length > 1 || floor !== 0 || p.listing.type !== "lejlighed";
   const fi = floor === 0 ? null : p.plan.floorImages?.[String(floor)];
-  const img = floor === 0 ? p.plan.imageUrl ?? images[0] ?? null : fi?.url ?? null;
+  const img = floor === 0 ? planImageUrl(p.plan.imageUrl) ?? images[0] ?? null : fi?.url ?? null;
   const widthM = (floor === 0 ? p.plan.imageWidthM : fi?.widthM ?? p.plan.imageWidthM) ?? 12;
   /** Set the drawing (and its width) for the floor being drawn. */
   const imgPatch = (pl: Project["plan"], url: string | null, w?: number | null): Project["plan"] => floor === 0
@@ -188,12 +193,42 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     <div className="space-y-5">
     <LayoutChoice p={p} d={d} update={update} next={next} />
     {p.plan.keep === true && !draw && (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => setDraw(true)} className="text-[14px] font-medium text-blue-700 hover:underline">Se eller ret plantegningen</button>
-        <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
-      </div>
+      <>
+        <Panel title="Plantegning" action={
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy} className={clsx(btn.ghost, "text-[13px]")}>
+            {upload.busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} strokeWidth={1.8} />} {shown.length ? "Læg en anden ind" : "Læg plantegning ind"}
+          </button>
+        }>
+          {keepImg ? (
+            <>
+              <img src={keepImg} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, keepImg])} alt={`Plantegning af ${p.title}`} className="block max-h-[72vh] w-full rounded-lg bg-white object-contain" />
+              {shown.length > 1 && (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                  {shown.map((u, i) => (
+                    <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, imageUrl: u } }))} aria-label={`Plantegning ${i + 1}`} aria-pressed={u === keepImg}
+                      className={clsx("h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === keepImg ? "border-blue-600" : "border-slate-200")}>
+                      <img src={u} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, u])} alt="" className="h-full w-full object-contain" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">
+              <p className="text-[15px] font-medium text-slate-900">{finding ? "Leder efter plantegningen i annoncen" : "Der er ingen plantegning i annoncen"}</p>
+              <p className="mt-1 text-[14px] text-slate-600">Læg et billede ind, hvis I har den. Det er ikke nødvendigt for at regne videre.</p>
+            </div>
+          )}
+          {upload.error && <p className="mt-2 text-[13px] text-rose-700">{upload.error}</p>}
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </Panel>
+        <div className="flex justify-end">
+          <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
+        </div>
+      </>
     )}
-    <div className={clsx("grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]", p.plan.keep === true && !draw && "hidden")}>
+    {!(p.plan.keep === true && !draw) && (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">
         <Panel title="Plantegning som den er i dag" action={
           <div className="flex items-center gap-1">
@@ -204,7 +239,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
             {images.length > 1 && images.map((u, i) => (
               <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: imgPatch(x.plan, u) }))}
                 className={clsx("relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === img ? "border-blue-600" : "border-slate-200")} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`}>
-                <img src={u} alt="" className="h-full w-full object-contain" />
+                <img src={u} referrerPolicy="no-referrer" alt="" className="h-full w-full object-contain" />
                 {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
               </button>
             ))}
@@ -362,6 +397,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
         <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
       </aside>
     </div>
+    )}
     </div>
   );
 }

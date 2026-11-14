@@ -234,7 +234,7 @@ function passes(r: FinanceResult, i: FinanceInput, c: Criteria): { ok: boolean; 
 }
 
 const FAIL_TEXT: Record<string, string> = {
-  egenkapital: "Jeres egenkapital rækker ikke til det, I skal lægge i boligen.",
+  egenkapital: "Egenkapitalen dækker ikke kapitalbehovet.",
   cashflow: "Cash flow efter alle udgifter og renter er under jeres minimum.",
   stresstest: "Hvis renten stiger 2 procentpoint, taber boligen for mange penge hver måned.",
   margin: "Værdien efter renovering er ikke mindst 10 % over alt, hvad I lægger i boligen.",
@@ -258,17 +258,17 @@ export function verdict(i: FinanceInput, c: Criteria = DEFAULT_CRITERIA): Verdic
   const mp = maxPrice(i, c);
   const reasons: string[] = [];
   if (now.ok) {
-    reasons.push(`Alle krav holder ved udbudsprisen. Den højeste pris, hvor de stadig holder, er ${fmtKr(mp ?? i.price)}.`);
+    reasons.push(`Alle krav er opfyldt ved udbudsprisen. De er opfyldt op til ${fmtKr(mp ?? i.price)}.`);
     return { kind: "koeb", title: "Køb", maxPrice: mp, reasons, binding: null };
   }
   if (now.fail) reasons.push(FAIL_TEXT[now.fail]);
-  if (now.fail === "egenkapital") reasons.push(`Ved udbudsprisen skal I selv have ${fmtKr(Math.max(r.peakCash, r.cashLeft))} i boligen${r.cashLeft > r.peakCash ? " efter omlægningen" : " før omlægningen"}. I har ${fmtKr(i.equity)}.`);
+  if (now.fail === "egenkapital") reasons.push(`Ved udbudsprisen binder handlen ${fmtKr(Math.round(Math.max(r.peakCash, r.cashLeft) / 1000) * 1000)} af jeres egne penge${r.cashLeft > r.peakCash ? " efter omlægningen" : " før omlægningen"}. I har ${fmtKr(i.equity)}.`);
   if (mp && mp >= i.price * 0.85) {
-    reasons.push(`Ved ${fmtKr(mp)} holder alle krav. Det er ${Math.round((1 - mp / i.price) * 100)} % under udbudsprisen, og det er realistisk at forhandle sig til.`);
+    reasons.push(`Ved ${fmtKr(mp)} er alle krav opfyldt. Det er ${Math.round((1 - mp / i.price) * 100)} % under udbudsprisen og inden for det, der normalt kan forhandles.`);
     return { kind: "forhandl", title: `Forhandl prisen ned til ${fmtKr(mp)}`, maxPrice: mp, reasons, binding: now.fail };
   }
-  reasons.push(mp ? `Kravene holder først ved ${fmtKr(mp)}, mere end 15 % under udbudsprisen.` : "Kravene holder ikke ved nogen realistisk pris.");
-  return { kind: "drop", title: "Lad være", maxPrice: mp, reasons, binding: now.fail };
+  reasons.push(mp ? `Kravene er først opfyldt ved ${fmtKr(mp)}. Det er mere end 15 % under udbudsprisen.` : "Kravene kan ikke opfyldes ved nogen realistisk pris.");
+  return { kind: "drop", title: "Køb ikke til denne pris", maxPrice: mp, reasons, binding: now.fail };
 }
 
 export const fmtKr = (n: number) => `${Math.round(n).toLocaleString("da-DK")} kr`;

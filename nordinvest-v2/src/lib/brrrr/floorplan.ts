@@ -379,5 +379,5 @@ export function simplePlan(area: number, rooms: number | null): Plan {
       x += w;
     }
   });
-  return { rooms: out, openings: [], bearing: {}, source: "tegnet", note: "Skabelon ud fra boligens areal og antal værelser. Tegn den rigtige plan, hvis I vil ændre rummene." };
+  return { rooms: out, openings: [], bearing: {}, source: "tegnet", note: "Rummene er anslået ud fra areal og antal værelser." };
 }

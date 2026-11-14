@@ -85,7 +85,7 @@ export function RenoAdvisor({ p, d, update, prices }: { p: Project; d: Derived; 
             {chosen.map(row)}
             {!chosen.length && <tr><td colSpan={5} className="border-t border-slate-100 py-2.5 text-slate-500">Intet arbejde valgt endnu. Beskriv det ovenfor, eller vælg det på tegningen.</td></tr>}
           </tbody>
-          {offer.length > 0 && <>{head("Kan med fordel lægges til")}<tbody>{offer.map(row)}</tbody></>}
+          {offer.length > 0 && <>{head("Kan overvejes")}<tbody>{offer.map(row)}</tbody></>}
           {more && rest.length > 0 && <>{head("Andet arbejde")}<tbody>{rest.map(row)}</tbody></>}
         </table>
       </div>
@@ -94,7 +94,7 @@ export function RenoAdvisor({ p, d, update, prices }: { p: Project; d: Derived; 
       <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-3 text-[14px] sm:grid-cols-2">
         <div><dt className="text-slate-500">Jeres plan</dt><dd className="mt-0.5 tabular-nums text-slate-900">Koster {kr(r1(a.plan.cost))}, salgsprisen {signed(r1(a.plan.value))}</dd></div>
         {a.best && bestDiffers && <div><dt className="text-slate-500">Kun det, der betaler sig</dt><dd className="mt-0.5 tabular-nums text-slate-900">Koster {kr(r1(a.best.cost))}, salgsprisen {signed(r1(a.best.value))}</dd>
-          <button type="button" onClick={() => update((x) => ({ ...x, selection: a.best!.selection }))} className="mt-1 text-[13px] font-medium text-blue-700 hover:underline">Brug kun det, der betaler sig</button></div>}
+          <button type="button" onClick={() => update((x) => ({ ...x, selection: a.best!.selection }))} className="mt-1 text-[13px] font-medium text-blue-700 hover:underline">Vælg kun det, der betaler sig</button></div>}
       </dl>
 
       {a.layout.length > 0 && (

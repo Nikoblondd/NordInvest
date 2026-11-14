@@ -41,7 +41,7 @@ export function Pitfalls({ p, d, go }: { p: Project; d: Derived; go: (s: Pitfall
         <span className="bg-rose-600" style={{ width: `${(sc.fejl / sc.total) * 100}%` }} />
       </div>
       <p className="mt-3 text-[14px] text-slate-600">
-        {sc.fejl ? `${sc.fejl} ${sc.fejl === 1 ? "fejl koster" : "fejl koster"} penge, som analysen står nu.` : open.length ? "Ingen fejl, men analysen har åbne punkter." : "Analysen undgår de fejl, nye investorer oftest begår."}
+        {sc.fejl ? `${sc.fejl} ${sc.fejl === 1 ? "forhold gør" : "forhold gør"} handlen dyrere end beregnet.` : open.length ? "Ingen fejl. Enkelte punkter mangler stadig." : "Ingen af de typiske fejl er fundet."}
       </p>
       {open.length > 0 && <ul className="mt-1 divide-y divide-slate-100">{open.map((x) => <Row key={x.id} x={x} />)}</ul>}
       {fine.length > 0 && (

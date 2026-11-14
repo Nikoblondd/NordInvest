@@ -66,19 +66,19 @@ export function EquityHouse({ p, d }: { p: Project; d: Derived }) {
           <p className="text-[13px] font-medium text-slate-600">Friværdi fra dag ét</p>
           <p className="mt-0.5 text-[30px] font-semibold leading-none tracking-[-0.02em] text-slate-900 tabular-nums">{signed(walkIn)}</p>
           <p className="mt-2 text-[13px] text-slate-600">
-            {walkIn >= 0 ? "I køber under det, boligen er værd. Den forskel ejer I, så snart I får nøglerne." : "I betaler mere, end boligen er værd. Den forskel skal indhentes, før I ejer noget af værdien selv."}
+            {walkIn >= 0 ? "I køber under det, boligen er værd. Den forskel ejer I, så snart I får nøglerne." : "Købsprisen ligger over den vurderede værdi. Forskellen skal indhentes, før der er friværdi."}
           </p>
         </div>
         <dl className="grid grid-cols-[1fr_auto] content-start gap-x-4 gap-y-1.5 text-[14px] tabular-nums">
           <dt className="text-slate-600">Vurderet værdi</dt><dd className="text-right text-slate-900">{kr(first.value)}</dd>
           <dt className="text-slate-600">Jeres købspris</dt><dd className="text-right text-slate-900">−{kr(i.price)}</dd>
           <dt className="border-t border-slate-200 pt-1.5 font-semibold text-slate-900">Friværdi fra dag ét</dt><dd className="border-t border-slate-200 pt-1.5 text-right font-semibold text-slate-900">{signed(walkIn)}</dd>
-          <dt className="pt-2 text-slate-500">Med udbetalingen på {kr(r.buy.cashNeeded)} ejer I i alt</dt><dd className="pt-2 text-right text-slate-500">{kr(first.value - first.loan)}</dd>
+          <dt className="pt-2 text-slate-500">Friværdi inkl. egenbetaling på {kr(r.buy.cashNeeded)}</dt><dd className="pt-2 text-right text-slate-500">{kr(first.value - first.loan)}</dd>
         </dl>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] font-medium text-slate-900">Sådan vokser jeres del af huset</p>
+        <p className="text-[14px] font-medium text-slate-900">Udvikling i friværdi</p>
         <Segmented label="Tidspunkt" size="sm" value={at} onChange={setAt} options={stages.map((x) => ({ id: x.id, label: x.label }))} />
       </div>
 
@@ -107,7 +107,7 @@ export function EquityHouse({ p, d }: { p: Project; d: Derived }) {
           </g>
           <path d={HOUSE} fill="none" stroke="rgb(var(--slate-800))" strokeWidth="1.5" strokeLinejoin="round" />
           <line x1="8" x2="232" y1={FLOOR} y2={FLOOR} stroke="rgb(var(--slate-800))" strokeWidth="1.5" strokeLinecap="round" />
-          <text x="120" y="220" textAnchor="middle" className="fill-slate-500 text-[11px]">{pctTxt} ejet af jer</text>
+          <text x="120" y="220" textAnchor="middle" className="fill-slate-500 text-[11px]">Friværdi {pctTxt}</text>
         </svg>
 
         <div className="min-w-0">

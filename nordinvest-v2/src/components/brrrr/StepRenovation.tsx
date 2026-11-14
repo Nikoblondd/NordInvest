@@ -1,5 +1,6 @@
 "use client";
 
+import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { DescribeWork } from "./DescribeWork";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -46,7 +47,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const fl = floors.includes(floor) ? floor : floors[0] ?? 0;
   const beforeF = useMemo(() => onFloor(before, fl), [before, fl]);
   const afterF = useMemo(() => onFloor(after, fl), [after, fl]);
-  const planImg = fl === 0 ? p.plan.imageUrl : p.plan.floorImages?.[String(fl)]?.url ?? null;
+  const planImg = fl === 0 ? planImageUrl(p.plan.imageUrl) : p.plan.floorImages?.[String(fl)]?.url ?? null;
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
     update((x) => ({ ...x, plan: { ...x.plan, after: next } }));
@@ -141,7 +142,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
       {hasPlan && keep && (
         <Section id="tegn" title="Arbejde rum for rum" defaultOpen meta="Planløsningen beholdes" action={
-          <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, keep: false } }))} className={btn.ghost}>Tegn ændringer i stedet</button>
+          <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, keep: false } }))} className={btn.ghost}>Ændr planløsningen</button>
         }>
           {before.note && before.rooms.every((r) => r.id.startsWith("s")) && <p className="mb-3 text-[13px] text-slate-500">{before.note}</p>}
           {/* The usual job is the same in every room: set it once here, then adjust a single room if it differs. */}
@@ -329,7 +330,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           {!d.value ? <p className="text-[14px] text-slate-500">Kræver en markedsværdi fra handler i området (trin 1).</p> : (
             <div>
               <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-[12px] text-slate-500">Som den står</p><p className="text-[16px] font-semibold tabular-nums text-slate-900">{range(d.value.asIs.low, d.value.asIs.high)}</p></div>
+                <div><p className="text-[12px] text-slate-500">I nuværende stand</p><p className="text-[16px] font-semibold tabular-nums text-slate-900">{range(d.value.asIs.low, d.value.asIs.high)}</p></div>
                 <div><p className="text-[12px] text-slate-500">Efter jeres plan</p><p className="text-[16px] font-semibold tabular-nums text-blue-800">{range(d.value.after.low, d.value.after.high)}</p></div>
               </div>
               {d.value.lines.length > 0 && (
@@ -339,7 +340,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               )}
               {net != null && d.renovation > 0 && (
                 <p className={clsx("mt-3 rounded-lg px-3 py-2 text-[14px] font-medium", net >= 0 ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900")}>
-                  Regnet på midten af værdien giver planen {approx(net, true)} efter renovering og uforudset.
+                  Planen giver {approx(net, true)}, når renovering og uforudset er trukket fra.
                 </p>
               )}
               <p className="mt-3 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af forskellen op til et fuldt renoveret niveau.</p>
@@ -384,7 +385,7 @@ function ConditionReport({ p, update }: { p: Project; update: Update }) {
       <button type="button" onClick={() => file.current?.click()} disabled={busy} className={btn.ghost}>{busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} {rep ? "Ny PDF" : "Upload PDF"}</button>
     }>
       <input ref={file} type="file" accept="application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} />
-      {!rep && <p className="text-[14px] text-slate-600">Upload tilstandsrapporten. K2- og K3-skader kommer automatisk med i budgettet og kan kun fravælges med en advarsel. PDF&apos;en læses i jeres browser og gemmes ikke.</p>}
+      {!rep && <p className="text-[14px] text-slate-600">K2- og K3-skader fra tilstandsrapporten lægges i budgettet. PDF&apos;en læses i browseren og gemmes ikke.</p>}
       {err && <div className="mt-2"><Missing text={err} /></div>}
       {rep && (
         <div>

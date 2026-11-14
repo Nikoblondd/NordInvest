@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { fmtFloor } from "@/lib/brrrr/address";
 import { createClient } from "@/lib/supabase/server";
 import { gateApi } from "@/lib/gate";
@@ -643,6 +644,9 @@ function collectFloorPlans(html: string, pageUrl: string): string[] {
     let u = decode(raw.replace(/\\\//g, "/").replace(/\\u002F/gi, "/")).trim();
     u = u.startsWith("//") ? "https:" + u : u.startsWith("/") ? base + u : u;
     if (!/^https?:\/\//.test(u) || /\.svg(\?|$)|sprite|icon/i.test(u)) return;
+    const clean = planImageUrl(u);
+    if (!clean) return;
+    u = clean;
     const key = u.replace(/[?&](?:w|width|h|height|size|quality|q)=\d+/gi, "");
     if (!out.some((x) => x.replace(/[?&](?:w|width|h|height|size|quality|q)=\d+/gi, "") === key)) out.push(u);
   };

@@ -25,17 +25,17 @@ export function Negotiation({ p, d, update }: { p: Project; d: Derived; update: 
     <Panel fold title="Forhandling" action={n.args.length > 0 ? <button type="button" onClick={copy} className={btn.ghost}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopieret" : "Kopiér til mægleren"}</button> : undefined}>
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-slate-900/5">
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Første bud</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.bid)}</dd><dd className="text-[12px] text-slate-500">{Math.round(n.bidPct).toLocaleString("da-DK")} % under udbudsprisen</dd></div>
-        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Vurderet værdi og jeres krav</dd></div>
-        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Gå fra handlen over</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{n.walkAway != null ? kr(n.walkAway) : "Ingen pris"}</dd><dd className="text-[12px] text-slate-500">{n.walkAway != null ? "Her holder jeres krav ikke længere" : "Jeres krav holder ikke ved en realistisk pris"}</dd></div>
+        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Vurderet værdi og jeres afkastkrav</dd></div>
+        <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Smertegrænse</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{n.walkAway != null ? kr(n.walkAway) : "Ingen pris"}</dd><dd className="text-[12px] text-slate-500">{n.walkAway != null ? "Over denne pris er kravene ikke opfyldt" : "Jeres krav holder ikke ved en realistisk pris"}</dd></div>
       </dl>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {([["Regn med første bud", n.bid], ["Regn med målet", n.target]] as const).map(([l, v]) => (
+        {([["Brug første bud", n.bid], ["Brug målet", n.target]] as const).map(([l, v]) => (
           <button key={l} type="button" aria-pressed={used === v} onClick={() => update((x) => ({ ...x, assumptions: { ...x.assumptions, offerPrice: v } }))}
             className={clsx(btn.secondary, "min-h-[36px] px-3 text-[13px]", used === v && "ring-2 ring-blue-600")}>{l}</button>
         ))}
-        <span className="text-[13px] text-slate-500">Konklusionen regner nu med {kr(used)}.</span>
+        <span className="text-[13px] text-slate-500">Beregningen bruger nu {kr(used)}.</span>
       </div>
-      {n.bidPct > 15 && <p className="mt-3 text-[13px] text-amber-800">Et bud så langt under udbudsprisen bliver ofte afvist først. Send argumenterne med.</p>}
+      {n.bidPct > 15 && <p className="mt-3 text-[13px] text-amber-800">Et bud så langt under udbudsprisen bliver ofte afvist i første omgang. Send begrundelsen med.</p>}
       {n.args.length > 0 ? (
         <ol className="mt-4 space-y-3">
           {n.args.map((a, i) => (
