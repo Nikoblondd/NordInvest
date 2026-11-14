@@ -223,7 +223,7 @@ function DealCard({ d, dp, ir, saved, onSave }: { d: AnalyzedDeal; dp: string; i
   const cfTone = d.cashFlow >= 0 ? "text-emerald-600" : "text-rose-500";
   const href = inApp(dealHref(d, dp, ir));
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">
+    <article className="deal-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">
       <Link href={href} aria-label={`Åbn analyse: ${d.road || d.address}, ${d.zip} ${d.city}`} className="flex flex-1 flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-100">
           <PropertyImage src={d.image} alt={d.address} className="transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -285,7 +285,7 @@ function InvestmentCard({ d, dp, ir, saved, onSave }: { d: InvestmentDeal; dp: s
   const cfTone = d.cashFlow >= 0 ? "text-emerald-600" : "text-rose-500";
   const href = inApp(investHref(d, dp, ir));
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">
+    <article className="deal-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">
       <Link href={href} aria-label={`Åbn analyse: ${d.road || d.title}, ${d.zip} ${d.city}`} className="flex flex-1 flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-100">
           <PropertyImage src={d.image} alt={d.address} className="transition-transform duration-300 group-hover:scale-[1.03]" />

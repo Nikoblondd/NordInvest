@@ -201,16 +201,6 @@
     background-color: rgb(var(--page));
   }
 }
-/* Signature 1: the header rule is a dimension line, with a tick every 24 px. */
-header[class*="border-b"] {
-  border-bottom-color: transparent !important;
-  background-image:
-    linear-gradient(rgb(var(--slate-200)), rgb(var(--slate-200))),
-    repeating-linear-gradient(90deg, rgb(var(--slate-300)) 0 1px, transparent 1px 24px);
-  background-repeat: no-repeat;
-  background-size: 100% 1px, 100% 5px;
-  background-position: left bottom, left bottom;
-}
 /* Signature 2: figures line up like a priced schedule, and key figures are set in the heading face. */
 body { font-variant-numeric: tabular-nums; }
 .maale-top {
@@ -661,6 +651,28 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 /* Dashboard and lists: blocks arrive one after the other (set --i on each). */
 .rise-in { animation: page-rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 55ms) backwards; }
 @media (prefers-reduced-motion: reduce) { .rise-in { animation: none; } }
+
+/* Cards that open something: they lift a little, and the photo moves in slowly. */
+.card-open { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.2s; }
+.card-open:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-lift); border-color: rgb(var(--slate-300)); }
+.card-open:active { transform: translateY(-1px); }
+.card-open .card-photo { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.card-open:hover .card-photo { transform: scale(1.045); }
+/* Search results arrive in a short cascade; the photo moves in on hover. */
+.deal-card { animation: page-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.deal-card:nth-child(2) { animation-delay: 50ms; } .deal-card:nth-child(3) { animation-delay: 100ms; }
+.deal-card:nth-child(4) { animation-delay: 150ms; } .deal-card:nth-child(5) { animation-delay: 200ms; }
+.deal-card:nth-child(6) { animation-delay: 250ms; } .deal-card:nth-child(n+7) { animation-delay: 300ms; }
+.deal-card img { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.deal-card:hover img { transform: scale(1.045); }
+@media (prefers-reduced-motion: reduce) { .deal-card { animation: none; } .deal-card img { transition: none; } .deal-card:hover img { transform: none; } }
+/* Photos fade in when they have loaded instead of popping onto the page. */
+@keyframes photo-in { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+.photo-in { animation: photo-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+/* The caret in the typed example link. */
+@keyframes caret { 50% { opacity: 0; } }
+.caret { animation: caret 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .card-open, .card-open .card-photo { transition: none; } .card-open:hover, .card-open:hover .card-photo { transform: none; } .photo-in, .caret { animation: none; } }
 
 /* Map popups (MapLibre) in the app's own colours, light and dark. */
 .pm-popup .maplibregl-popup-content { background: rgb(var(--white)); color: rgb(var(--slate-700)); border: 1px solid rgb(var(--slate-200)); border-radius: var(--radius-xl); padding: 12px 14px; box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35); font: 400 13px/1.45 var(--font-inter, system-ui), system-ui, sans-serif; }

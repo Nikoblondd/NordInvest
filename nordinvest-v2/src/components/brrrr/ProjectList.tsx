@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FolderOpen, Plus, Trash2, Users, Wallet } from "lucide-react";
+import { FolderOpen, Plus, Trash2, Users } from "lucide-react";
 import { Empty, Segmented, btn } from "@/components/app/ui";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { clsx } from "@/lib/clsx";
@@ -52,7 +52,7 @@ function chain(list: ProjectSummary[], equity: number) {
   };
 }
 
-export function ProjectList({ me, firstName, projects, drafts = [] }: { me: string; firstName: string; projects: ProjectSummary[]; drafts?: ProjectSummary[] }) {
+export function ProjectList({ me, projects, drafts = [] }: { me: string; firstName: string; projects: ProjectSummary[]; drafts?: ProjectSummary[] }) {
   const [items, setItems] = useState(projects);
   const [tab, setTab] = useState<"alle" | "mine" | "faelles" | "raad">("alle");
   const [equity, setEquity] = useState(350_000);
@@ -74,7 +74,6 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
   const sim = useMemo(() => chain(items, equity), [items, equity]);
   const qualified = items.filter((p) => kind(p) === "koeb" || kind(p) === "forhandl").length;
   const pipeline = items.filter((p) => kind(p) !== "drop").reduce((a, p) => a + (p.price ?? 0), 0);
-  const created = items.filter((p) => kind(p) !== "drop").reduce((a, p) => a + Math.max(0, p.stats?.equityCreated ?? 0), 0);
 
   // Gone from the screen at once; the server deletes one at a time in the background, so quick deletes never undo each other.
   const remove = (id: string) => {
@@ -97,7 +96,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.028em] text-slate-900 sm:text-[30px]">Projekter</h1>
           <p className="mt-1 max-w-2xl text-[15px] text-slate-500">
-            {firstName ? `${firstName}, et` : "Et"} projekt er én bolig: fra linket til konklusionen. Fælles projekter kan I begge se og rette.
+            {items.length ? `${items.length} ${items.length === 1 ? "projekt" : "projekter"}${qualified ? `, ${qualified} med anbefalingen køb eller forhandl` : ""}${pipeline ? `. Samlet udbudspris ${mio(pipeline)}` : ""}.` : "Et projekt er én bolig, fra link til konklusion."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -111,51 +110,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
 
       {items.length > 0 && (
         <>
-          <section aria-label="Nøgletal" className="mt-6 grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-4">
-            {[
-              { l: "Projekter", v: <Ticker value={items.length} format={(n) => String(Math.round(n))} />, s: `${items.filter((p) => !p.verdict).length} ikke regnet færdig` },
-              { l: "Kvalificerede", v: <Ticker value={qualified} format={(n) => String(Math.round(n))} />, s: "Køb eller forhandl" },
-              { l: "I pipelinen", v: <Ticker value={pipeline} format={mio} />, s: "Udbudspris, uden droppede" },
-              { l: "Værdi skabt på papiret", v: <Ticker value={created} format={mio} />, s: "Værdi efter minus alt, I lægger i" },
-            ].map((k, i) => (
-              <div key={k.l} className="ni-rise border-b border-r border-slate-100 px-4 py-4 lg:border-b-0" style={{ ["--i" as string]: i }}>
-                <p className="text-[12px] font-medium text-slate-500">{k.l}</p>
-                <p className="figure mt-1 text-[24px] leading-tight text-slate-900">{k.v}</p>
-                <p className="mt-0.5 truncate text-[12px] text-slate-400">{k.s}</p>
-              </div>
-            ))}
-          </section>
-
-          <section aria-label="Kapital" className="ni-rise mt-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" style={{ ["--i" as string]: 4 }}>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900"><Wallet size={16} className="text-slate-400" /> Hvad rækker jeres egenkapital til?</p>
-                <p className="mt-0.5 max-w-xl text-[13px] text-slate-500">Boligerne købes én ad gangen, bedste konklusion først. Hver kræver sin egenkapital på toppen; efter refinansieringen er kun det, der bliver stående i boligen, bundet.</p>
-              </div>
-              <label className="text-[13px] font-medium text-slate-600">Egenkapital
-                <span className="mt-1 flex h-11 w-48 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
-                  <NumberInput aria-label="Egenkapital" value={equity} onValueChange={(v) => setEq(Math.max(0, v ?? 0))} className="h-full min-w-0 flex-1 bg-transparent px-3 text-right text-[15px] font-semibold tabular-nums text-slate-900 outline-none" />
-                  <span className="pr-3 text-[13px] text-slate-500">kr</span>
-                </span>
-              </label>
-            </div>
-
-            {/* Where the money goes: one segment per home it buys, the rest free. */}
-            <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${sim.bought.length} boliger binder ${fmtKr(equity - sim.free)}, ${fmtKr(Math.max(0, sim.free))} fri`}>
-              {sim.bought.map((b, i) => (
-                <span key={b.p.id} title={`${b.p.title}: ${fmtKr(b.tied)}`} className="h-full transition-[width] duration-700 ease-out" style={{ width: `${equity ? (b.tied / equity) * 100 : 0}%`, background: SEG[i % SEG.length] }} />
-              ))}
-            </div>
-            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-              <div><dt className="text-[12px] text-slate-500">Boliger I kan købe</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={sim.bought.length} format={(n) => String(Math.round(n))} /> <span className="text-[13px] font-normal text-slate-400">af {items.filter((p) => kind(p) !== "drop").length}</span></dd></div>
-              <div><dt className="text-[12px] text-slate-500">Samlet ejendomsværdi</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={sim.value} format={mio} /></dd></div>
-              <div><dt className="text-[12px] text-slate-500">Cash flow i alt</dt><dd className={clsx("figure text-[20px]", sim.cashflow >= 0 ? "text-emerald-700" : "text-rose-700")}><Ticker value={sim.cashflow} format={(n) => `${Math.round(n).toLocaleString("da-DK")} kr/md.`} /></dd></div>
-              <div><dt className="text-[12px] text-slate-500">Egenkapital tilbage</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={Math.max(0, sim.free)} format={tkr} /></dd></div>
-            </dl>
-            {sim.bought.length > 0 && <p className="mt-3 text-[12px] text-slate-500">Rækkefølge: {sim.bought.map((b) => b.p.title).join(" → ")}. Projekter uden færdig beregning regnes med 20 % udbetaling og omkostninger.</p>}
-          </section>
-
-          <div className="mt-6">
+          <div className="mt-7">
             <Segmented label="Vis projekter" value={tab} onChange={setTab} size="sm"
               options={[{ id: "alle", label: `Alle (${items.length})` }, { id: "raad", label: `Råd til (${items.filter((p) => affordable(p) && kind(p) !== "drop").length})` }, { id: "mine", label: "Kun mine" }, { id: "faelles", label: "Fælles" }]} />
           </div>
@@ -169,7 +124,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
             action={<Link href="/app/projekter/ny" className={btn.primary}><Plus size={16} /> Nyt projekt</Link>} />
         </div>
       ) : (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((p, i) => {
             const need = cashNeed(p);
             const ok = need != null && need <= equity;
@@ -177,9 +132,9 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
             return (
               <li key={p.id} className="ni-rise relative" style={{ ["--i" as string]: Math.min(i, 8) }}>
                 <Link href={`/app/projekter/${p.id}`} aria-label={`Åbn ${p.address}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white card-highlight transition-transform hover:-translate-y-[1px] hover:shadow-card-lift">
-                  <div className="relative aspect-[16/9] bg-slate-100">
-                    {p.image ? <img src={p.image} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
+                  className="card-open group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                  <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
+                    {p.image ? <img src={p.image} alt="" className="card-photo photo-in h-full w-full object-cover" loading="lazy" /> : null}
                     {p.shared && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 text-[12px] font-semibold text-slate-700 ring-1 ring-slate-200"><Users size={12} strokeWidth={1.8} /> Fælles</span>}
                     {need != null && kind(p) !== "drop" && (
                       <span className={clsx("absolute bottom-3 left-3 rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1", ok ? "bg-emerald-600 text-white ring-emerald-700" : "bg-white/95 text-slate-700 ring-slate-200")}>
@@ -202,7 +157,6 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
                       <span className="shrink-0 text-[12px] text-slate-400">{p.updatedBy.split(" ")[0]} · {when(p.updatedAt)}</span>
                     </div>
                   </div>
-                  <span aria-hidden className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-[13px] font-semibold text-blue-700">Åbn projektet <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></span>
                 </Link>
 
                 {mine && (ask === p.id ? (
@@ -216,7 +170,7 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
                   </div>
                 ) : (
                   <button type="button" aria-label={`Slet ${p.title}`} onClick={() => setAsk(p.id)}
-                    className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/95 text-slate-500 ring-1 ring-slate-200 transition-colors hover:bg-rose-50 hover:text-rose-600 active:scale-95">
+                    className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/95 text-slate-500 opacity-0 ring-1 ring-slate-200 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 active:scale-95 [li:hover_&]:opacity-100 [@media(hover:none)]:opacity-100">
                     <Trash2 size={15} />
                   </button>
                 ))}
@@ -224,6 +178,40 @@ export function ProjectList({ me, firstName, projects, drafts = [] }: { me: stri
             );
           })}
         </ul>
+      )}
+
+      {items.length > 0 && (
+        <>
+          <section aria-label="Kapital" className="ni-rise mt-12 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-7" style={{ ["--i" as string]: 6 }}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-slate-900">Kapitalplan</h2>
+                <p className="mt-0.5 max-w-xl text-[13px] text-slate-500">Hvor mange af projekterne egenkapitalen rækker til, når de købes ét ad gangen, og kapitalen frigøres ved omlægning.</p>
+              </div>
+              <label className="text-[13px] font-medium text-slate-600">Egenkapital
+                <span className="mt-1 flex h-11 w-48 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
+                  <NumberInput aria-label="Egenkapital" value={equity} onValueChange={(v) => setEq(Math.max(0, v ?? 0))} className="h-full min-w-0 flex-1 bg-transparent px-3 text-right text-[15px] font-semibold tabular-nums text-slate-900 outline-none" />
+                  <span className="pr-3 text-[13px] text-slate-500">kr</span>
+                </span>
+              </label>
+            </div>
+
+            {/* Where the money goes: one segment per home it buys, the rest free. */}
+            <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${sim.bought.length} boliger binder ${fmtKr(equity - sim.free)}, ${fmtKr(Math.max(0, sim.free))} fri`}>
+              {sim.bought.map((b, i) => (
+                <span key={b.p.id} title={`${b.p.title}: ${fmtKr(b.tied)}`} className="h-full transition-[width] duration-700 ease-out" style={{ width: `${equity ? (b.tied / equity) * 100 : 0}%`, background: SEG[i % SEG.length] }} />
+              ))}
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+              <div><dt className="text-[12px] text-slate-500">Boliger I kan købe</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={sim.bought.length} format={(n) => String(Math.round(n))} /> <span className="text-[13px] font-normal text-slate-400">af {items.filter((p) => kind(p) !== "drop").length}</span></dd></div>
+              <div><dt className="text-[12px] text-slate-500">Samlet ejendomsværdi</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={sim.value} format={mio} /></dd></div>
+              <div><dt className="text-[12px] text-slate-500">Cash flow i alt</dt><dd className={clsx("figure text-[20px]", sim.cashflow >= 0 ? "text-emerald-700" : "text-rose-700")}><Ticker value={sim.cashflow} format={(n) => `${Math.round(n).toLocaleString("da-DK")} kr/md.`} /></dd></div>
+              <div><dt className="text-[12px] text-slate-500">Egenkapital tilbage</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={Math.max(0, sim.free)} format={tkr} /></dd></div>
+            </dl>
+            {sim.bought.length > 0 && <p className="mt-3 text-[12px] text-slate-500">Rækkefølge: {sim.bought.map((b) => b.p.title).join(" → ")}. Projekter uden færdig beregning regnes med 20 % udbetaling og omkostninger.</p>}
+          </section>
+
+        </>
       )}
 
       {/* Analyses not saved to the list: out of the way, gone by themselves after 14 days. */}
