@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Calculator, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { AppShell as AstryxShell } from "@astryxdesign/core/AppShell";
@@ -139,7 +138,7 @@ function QuickFind({ props }: { props: ShellProperty[] }) {
   };
 
   return (
-    <div ref={box} data-tour="quickfind" className="relative min-w-0 flex-1 sm:max-w-[520px]">
+    <div ref={box} data-tour="quickfind" className="relative w-[min(520px,52vw)] min-w-0">
       <label htmlFor="quickfind" className="sr-only">Indsæt et boliglink eller søg i projekterne</label>
       <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
         <Search size={16} className="shrink-0 text-slate-400" />

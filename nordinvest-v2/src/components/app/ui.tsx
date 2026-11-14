@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { Dialog as AxDialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Card as AxCard } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Divider } from "@astryxdesign/core/Divider";
 import { X } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 
@@ -26,46 +35,23 @@ export function Dialog({ open, onClose, title, sub, children, footer, wide, erro
   /** Shown right under the title, so it is seen however far the form is scrolled. */
   error?: string | null;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "Tab" && box.current) {
-        const f = Array.from(box.current.querySelectorAll<HTMLElement>("button, [href], input, select, textarea")).filter((el) => !el.hasAttribute("disabled"));
-        if (!f.length) return;
-        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-      }
-    };
-    window.addEventListener("keydown", k);
-    const o = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    setTimeout(() => box.current?.querySelector<HTMLElement>("[autofocus], input, select, textarea, button")?.focus(), 30);
-    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = o; prev?.focus?.(); };
-  }, [open, onClose]);
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[800] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={title}
-        className={clsx("flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_30px_80px_-20px_rgba(2,6,23,0.45)] sm:rounded-2xl", wide ? "sm:max-w-[720px]" : "sm:max-w-[520px]")}>
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <div className="min-w-0">
-            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
-            {sub && <p className="mt-0.5 text-[14px] text-slate-500">{sub}</p>}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Luk" className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
-        </div>
-        {error && <p role="alert" className="border-b border-rose-100 bg-rose-50 px-5 py-2.5 text-[14px] font-medium text-rose-700">{error}</p>}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">{footer}</div>}
-      </div>
-    </div>
+    <AxDialog isOpen={open} onOpenChange={(o) => { if (!o) onClose(); }} width={wide ? 720 : 520} maxHeight="92dvh" purpose="form" padding={0}>
+      <DialogHeader title={title} subtitle={sub} onOpenChange={(o) => { if (!o) onClose(); }} />
+      {error && <Banner status="error" title={error} container="section" collapsible={false} />}
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+      {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">{footer}</div>}
+    </AxDialog>
   );
 }
 
 export function Segmented<T extends string>({ value, onChange, options, size = "md", label: aria }: { value: T; onChange: (v: T) => void; options: { id: T; label: React.ReactNode }[]; size?: "sm" | "md"; label: string }) {
+  // Plain text labels use the Astryx control; labels with an icon or a count keep the hand-built one.
+  if (options.every((o) => typeof o.label === "string")) return (
+    <SegmentedControl label={aria} value={value} onChange={(v) => onChange(v as T)} size={size}>
+      {options.map((o) => <SegmentedControlItem key={o.id} value={o.id} label={o.label as string} />)}
+    </SegmentedControl>
+  );
   return (
     <div role="radiogroup" aria-label={aria} className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {options.map((o) => (
@@ -80,36 +66,25 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
 
 export function Card({ title, action, children, className, pad = true, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean; id?: string }) {
   return (
-    <section id={id} className={clsx("rounded-xl border border-slate-200 bg-white", className)}>
+    <AxCard id={id} padding={0} className={className}>
       {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-          <h2 className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{title}</h2>
+        <HStack justify="between" vAlign="center" gap={3} paddingInline={5} paddingBlock={3}>
+          <Heading level={4} accessibilityLevel={2}>{title}</Heading>
           {action}
-        </div>
+        </HStack>
       )}
+      {title && <Divider />}
       <div className={pad ? "p-5" : ""}>{children}</div>
-    </section>
+    </AxCard>
   );
 }
 
 export function Empty({ icon, title, text, action }: { icon?: React.ReactNode; title: string; text?: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center px-6 py-10 text-center">
-      {icon && <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">{icon}</span>}
-      <p className="mt-3 text-[15px] font-semibold text-slate-800">{title}</p>
-      {text && <p className="mt-1 max-w-sm text-[14px] leading-relaxed text-slate-500">{text}</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  );
+  return <EmptyState icon={icon} title={title} description={text} actions={action} headingLevel={3} />;
 }
 
 export function Toggle({ on, onChange, label: aria, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={aria} disabled={disabled} onClick={() => onChange(!on)}
-      className={clsx("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50", on ? "bg-blue-600" : "bg-slate-300")}>
-      <span className={clsx("inline-block h-5 w-5 rounded-full bg-white shadow transition-transform", on ? "translate-x-[22px]" : "translate-x-0.5")} />
-    </button>
-  );
+  return <Switch label={aria} isLabelHidden value={on} onChange={(v) => onChange(v)} isDisabled={disabled} />;
 }
 
 export function Toast({ text, onClose, tone = "ok", action }: { text: string; onClose: () => void; tone?: "ok" | "bad"; action?: React.ReactNode }) {

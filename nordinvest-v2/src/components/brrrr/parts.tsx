@@ -1,6 +1,11 @@
 "use client";
 
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Banner } from "@astryxdesign/core/Banner";
 import { clsx } from "@/lib/clsx";
 import { NumberInput } from "@/components/ui/NumberInput";
 
@@ -22,15 +27,15 @@ export function Panel({ title, action, children, className, id, fold, meta, defa
     </details>
   );
   return (
-    <section id={id} className={clsx("rounded-2xl border border-slate-200 bg-white shadow-card", className)}>
+    <Card id={id} padding={0} elevation="low" className={className}>
       {title && (
-        <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
-          <h2 className="text-[16px] font-semibold text-slate-900">{title}</h2>
+        <HStack justify="between" vAlign="center" gap={3} paddingInline={6} paddingBlockStart={5}>
+          <Heading level={4} accessibilityLevel={2}>{title}</Heading>
           {action}
-        </div>
+        </HStack>
       )}
       <div className={clsx("px-5 pb-5 sm:px-6", title ? "pt-3" : "pt-5")}>{children}</div>
-    </section>
+    </Card>
   );
 }
 
@@ -38,19 +43,19 @@ export function Panel({ title, action, children, className, id, fold, meta, defa
 export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <div>
-      {title && <h2 className="mb-2.5 text-[14px] font-semibold text-slate-900">{title}</h2>}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">{children}</div>
+      {title && <div className="mb-2.5"><Heading level={5} accessibilityLevel={2}>{title}</Heading></div>}
+      <Card padding={0} elevation="low" className="overflow-hidden">{children}</Card>
     </div>
   );
 }
 
 /** Where a number comes from. Every figure on the page carries one. */
 export function Source({ text }: { text: string }) {
-  return <p className="mt-4 text-[12px] leading-relaxed text-slate-500">Kilde: {text}</p>;
+  return <div className="mt-4"><Text type="supporting" as="p">Kilde: {text}</Text></div>;
 }
 
 export function Missing({ text }: { text: string }) {
-  return <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-950"><AlertTriangle size={15} strokeWidth={1.8} className="mt-px shrink-0 text-amber-600" />{text}</p>;
+  return <Banner status="warning" title={text} collapsible={false} />;
 }
 
 export function NumField({ label, value, onChange, suffix, step = 1, min = 0, hint, id }: { label: string; value: number; onChange: (n: number) => void; suffix?: string; step?: number; min?: number; hint?: string; id: string }) {

@@ -4,8 +4,22 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FolderOpen, Plus, Trash2, Users } from "lucide-react";
-import { Empty, Segmented, btn } from "@/components/app/ui";
-import { NumberInput } from "@/components/ui/NumberInput";
+import { Segmented } from "@/components/app/ui";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Icon } from "@astryxdesign/core/Icon";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { NumberInput as AxNumberInput } from "@astryxdesign/core/NumberInput";
 import { clsx } from "@/lib/clsx";
 import type { ProjectSummary } from "@/lib/brrrr/project";
 import { Ticker, fmtKr } from "./Ticker";
@@ -16,11 +30,7 @@ const mio = (n: number) => `${(n / 1e6).toLocaleString("da-DK", { minimumFractio
 const when = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short" });
 const EQ_KEY = "ni_equity";
 
-const VERDICT_TONE: Record<string, string> = {
-  koeb: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  forhandl: "bg-amber-50 text-amber-900 ring-amber-200",
-  drop: "bg-rose-50 text-rose-800 ring-rose-200",
-};
+const VERDICT_TONE: Record<string, "success" | "warning" | "error"> = { koeb: "success", forhandl: "warning", drop: "error" };
 const SEG = ["#2F5D50", "#4F7F6F", "#7AA394", "#A6C4B8", "#C9DCD4"];
 
 const kind = (p: ProjectSummary) => p.verdict?.split(":")[0] ?? null;
@@ -90,111 +100,95 @@ export function ProjectList({ me, projects, drafts = [] }: { me: string; firstNa
     });
   };
 
+  const asked = items.find((x) => x.id === ask) ?? null;
   return (
-    <div className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.028em] text-slate-900 sm:text-[30px]">Projekter</h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-slate-500">
+    <VStack gap={6} padding={6} maxWidth={1080} className="mx-auto w-full">
+      <HStack justify="between" vAlign="end" gap={4} wrap="wrap">
+        <VStack gap={1} maxWidth={672}>
+          <Heading level={1}>Projekter</Heading>
+          <Text type="body" color="secondary" as="p">
             {items.length ? `${items.length} ${items.length === 1 ? "projekt" : "projekter"}${qualified ? `, ${qualified} med anbefalingen køb eller forhandl` : ""}${pipeline ? `. Samlet udbudspris ${mio(pipeline)}` : ""}.` : "Et projekt er én bolig, fra link til konklusion."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          </Text>
+        </VStack>
+        <HStack gap={2} vAlign="center" wrap="wrap">
           <Segmented label="Visning" size="sm" value={view} onChange={setView} options={[{ id: "kort", label: "Kort" }, { id: "ark", label: "Regneark" }]} />
-          <Link href="/app/projekter/ny" className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}><Plus size={16} /> Nyt projekt</Link>
-        </div>
-      </div>
+          <Button label="Nyt projekt" variant="primary" href="/app/projekter/ny" icon={<Icon icon={Plus} />} />
+        </HStack>
+      </HStack>
 
       {view === "ark" && <AnalysisSheet projects={items} drafts={draftItems} />}
       {view === "kort" && <>
 
       {items.length > 0 && (
-        <>
-          <div className="mt-7">
-            <Segmented label="Vis projekter" value={tab} onChange={setTab} size="sm"
-              options={[{ id: "alle", label: `Alle (${items.length})` }, { id: "raad", label: `Råd til (${items.filter((p) => affordable(p) && kind(p) !== "drop").length})` }, { id: "mine", label: "Kun mine" }, { id: "faelles", label: "Fælles" }]} />
-          </div>
-        </>
+        <Segmented label="Vis projekter" value={tab} onChange={setTab} size="sm"
+          options={[{ id: "alle", label: `Alle (${items.length})` }, { id: "raad", label: `Råd til (${items.filter((p) => affordable(p) && kind(p) !== "drop").length})` }, { id: "mine", label: "Kun mine" }, { id: "faelles", label: "Fælles" }]} />
       )}
 
       {list.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white">
-          <Empty icon={<FolderOpen size={22} strokeWidth={1.8} />} title={items.length ? "Ingen projekter her" : "Ingen projekter endnu"}
-            text={tab === "raad" ? "Ingen af projekterne passer til egenkapitalen. Hæv beløbet eller find billigere boliger." : "Indsæt et link til en bolig fra Boligsiden eller mæglerens side. Værdi, BBR og handler i området hentes med det samme."}
-            action={<Link href="/app/projekter/ny" className={btn.primary}><Plus size={16} /> Nyt projekt</Link>} />
-        </div>
+        <Card>
+          <EmptyState icon={<Icon icon={FolderOpen} size="lg" />} title={items.length ? "Ingen projekter her" : "Ingen projekter endnu"}
+            description={tab === "raad" ? "Ingen af projekterne passer til egenkapitalen. Hæv beløbet eller find billigere boliger." : "Indsæt et link til en bolig fra Boligsiden eller mæglerens side. Værdi, BBR og handler i området hentes med det samme."}
+            actions={<Button label="Nyt projekt" variant="primary" href="/app/projekter/ny" icon={<Icon icon={Plus} />} />} />
+        </Card>
       ) : (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Grid columns={{ minWidth: 280, max: 3 }} gap={4}>
           {list.map((p, i) => {
             const need = cashNeed(p);
             const ok = need != null && need <= equity;
             const mine = p.owner === me;
+            const k = kind(p);
             return (
-              <li key={p.id} className="ni-rise relative" style={{ ["--i" as string]: Math.min(i, 8) }}>
-                <Link href={`/app/projekter/${p.id}`} aria-label={`Åbn ${p.address}`}
-                  className="card-open group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
-                  <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
-                    {p.image ? <img src={p.image} alt="" className="card-photo photo-in h-full w-full object-cover" loading="lazy" /> : null}
-                    {p.shared && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 text-[12px] font-semibold text-slate-700 ring-1 ring-slate-200"><Users size={12} strokeWidth={1.8} /> Fælles</span>}
-                    {need != null && kind(p) !== "drop" && (
-                      <span className={clsx("absolute bottom-3 left-3 rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1", ok ? "bg-emerald-600 text-white ring-emerald-700" : "bg-white/95 text-slate-700 ring-slate-200")}>
-                        {ok ? "Råd til" : `Mangler ${tkr(need - equity)}`}
-                      </span>
-                    )}
+              <div key={p.id} className="ni-rise relative" style={{ ["--i" as string]: Math.min(i, 8) }}>
+                <ClickableCard label={`Åbn ${p.address}`} href={`/app/projekter/${p.id}`} padding={0} height="100%" className="card-open overflow-hidden">
+                  <AspectRatio ratio={16 / 9} fit="cover">
+                    {p.image ? <img src={p.image} alt="" className="card-photo photo-in" loading="lazy" /> : <span />}
+                  </AspectRatio>
+                  <VStack gap={3} padding={4}>
+                    <VStack gap={0.5}>
+                      <Text type="label" maxLines={1}>{p.title}</Text>
+                      <Text type="supporting" maxLines={1}>{p.address}</Text>
+                    </VStack>
+                    <Grid columns={3} gap={2}>
+                      <Stat label="Pris" value={p.price ? tkr(p.price) : "–"} />
+                      <Stat label="Værdi efter" value={p.stats?.value ? tkr(p.stats.value) : "–"} />
+                      <Stat label="Cash flow" value={p.stats?.cashflow != null ? `${Math.round(p.stats.cashflow).toLocaleString("da-DK")} kr` : "–"} />
+                    </Grid>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      {p.verdict
+                        ? <Badge variant={VERDICT_TONE[k ?? ""] ?? "neutral"} label={p.verdict.split(":").slice(1).join(":") || p.verdict} />
+                        : <Badge variant="neutral" label="Ikke regnet færdig" />}
+                      {need != null && k !== "drop" && <Badge variant={ok ? "success" : "neutral"} label={ok ? "Råd til" : `Mangler ${tkr(need - equity)}`} />}
+                      {p.shared && <Badge variant="neutral" label="Fælles" icon={<Icon icon={Users} size="xsm" />} />}
+                    </HStack>
+                    <Text type="supporting">{p.updatedBy.split(" ")[0]} · {when(p.updatedAt)}</Text>
+                  </VStack>
+                </ClickableCard>
+                {mine && (
+                  <div className="absolute right-3 top-3 z-10 opacity-0 transition-opacity focus-within:opacity-100 [div:hover>&]:opacity-100 [@media(hover:none)]:opacity-100">
+                    <IconButton label={`Slet ${p.title}`} icon={<Icon icon={Trash2} />} variant="secondary" size="sm" onClick={() => setAsk(p.id)} />
                   </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="truncate text-[15px] font-semibold text-slate-900">{p.title}</p>
-                    <p className="truncate text-[13px] text-slate-500">{p.address}</p>
-                    <dl className="mt-2 grid grid-cols-3 gap-2 text-[12px]">
-                      <div className="min-w-0"><dt className="text-slate-400">Pris</dt><dd className="truncate font-semibold tabular-nums text-slate-900">{p.price ? tkr(p.price) : "–"}</dd></div>
-                      <div className="min-w-0"><dt className="text-slate-400">Værdi efter</dt><dd className="truncate font-semibold tabular-nums text-slate-900">{p.stats?.value ? tkr(p.stats.value) : "–"}</dd></div>
-                      <div className="min-w-0"><dt className="text-slate-400">Cash flow</dt><dd className={clsx("truncate font-semibold tabular-nums", p.stats?.cashflow == null ? "text-slate-900" : p.stats.cashflow >= 0 ? "text-emerald-700" : "text-rose-700")}>{p.stats?.cashflow != null ? `${Math.round(p.stats.cashflow).toLocaleString("da-DK")} kr` : "–"}</dd></div>
-                    </dl>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                      {p.verdict ? (
-                        <span className={clsx("truncate rounded-md px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset", VERDICT_TONE[kind(p) ?? ""] ?? "bg-slate-50 text-slate-700 ring-slate-200")}>{p.verdict.split(":").slice(1).join(":") || p.verdict}</span>
-                      ) : <span className="text-[12px] text-slate-400">Ikke regnet færdig</span>}
-                      <span className="shrink-0 text-[12px] text-slate-400">{p.updatedBy.split(" ")[0]} · {when(p.updatedAt)}</span>
-                    </div>
-                  </div>
-                </Link>
-
-                {mine && (ask === p.id ? (
-                  <div role="alertdialog" aria-label={`Slet ${p.title}?`} className="ni-pop absolute inset-x-3 top-3 z-10 rounded-xl border border-rose-200 bg-white p-3 shadow-card-lift">
-                    <p className="text-[13px] font-semibold text-slate-900">Slet projektet?</p>
-                    <p className="text-[12px] text-slate-500">Plantegning, renovering og beregninger forsvinder. Det kan ikke fortrydes.</p>
-                    <div className="mt-2 flex gap-2">
-                      <button type="button" onClick={() => remove(p.id)} className={btn.danger}>Slet</button>
-                      <button type="button" onClick={() => setAsk(null)} className={btn.ghost}>Fortryd</button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" aria-label={`Slet ${p.title}`} onClick={() => setAsk(p.id)}
-                    className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/95 text-slate-500 opacity-0 ring-1 ring-slate-200 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 active:scale-95 [li:hover_&]:opacity-100 [@media(hover:none)]:opacity-100">
-                    <Trash2 size={15} />
-                  </button>
-                ))}
-              </li>
+                )}
+              </div>
             );
           })}
-        </ul>
+        </Grid>
       )}
+
+      <AlertDialog isOpen={!!asked} onOpenChange={(o) => { if (!o) setAsk(null); }} title="Slet projektet?"
+        description={`${asked?.title ?? "Projektet"}: plantegning, renovering og beregninger forsvinder. Det kan ikke fortrydes.`}
+        actionLabel="Slet" cancelLabel="Fortryd" onAction={() => { if (asked) remove(asked.id); }} />
 
       {items.length > 0 && (
         <>
-          <section aria-label="Kapital" className="ni-rise mt-12 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-7" style={{ ["--i" as string]: 6 }}>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-slate-900">Kapitalplan</h2>
-                <p className="mt-0.5 max-w-xl text-[13px] text-slate-500">Hvor mange af projekterne egenkapitalen rækker til, når de købes ét ad gangen, og kapitalen frigøres ved omlægning.</p>
-              </div>
-              <label className="text-[13px] font-medium text-slate-600">Egenkapital
-                <span className="mt-1 flex h-11 w-48 items-center rounded-lg border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
-                  <NumberInput aria-label="Egenkapital" value={equity} onValueChange={(v) => setEq(Math.max(0, v ?? 0))} className="h-full min-w-0 flex-1 bg-transparent px-3 text-right text-[15px] font-semibold tabular-nums text-slate-900 outline-none" />
-                  <span className="pr-3 text-[13px] text-slate-500">kr</span>
-                </span>
-              </label>
-            </div>
+          <Card padding={6} aria-label="Kapital" className="ni-rise" style={{ ["--i" as string]: 6 }}>
+            <HStack justify="between" vAlign="end" gap={4} wrap="wrap">
+              <VStack gap={1} maxWidth={576}>
+                <Heading level={3} accessibilityLevel={2}>Kapitalplan</Heading>
+                <Text type="supporting" as="p">Hvor mange af projekterne egenkapitalen rækker til, når de købes ét ad gangen, og kapitalen frigøres ved omlægning.</Text>
+              </VStack>
+              <AxNumberInput label="Egenkapital" value={equity} onChange={(v) => setEq(Math.max(0, v ?? 0))} units="kr" min={0} step={10000} isIntegerOnly width={200}
+                formatValue={(n) => Math.round(n).toLocaleString("da-DK")} />
+            </HStack>
 
             {/* Where the money goes: one segment per home it buys, the rest free. */}
             <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${sim.bought.length} boliger binder ${fmtKr(equity - sim.free)}, ${fmtKr(Math.max(0, sim.free))} fri`}>
@@ -209,7 +203,7 @@ export function ProjectList({ me, projects, drafts = [] }: { me: string; firstNa
               <div><dt className="text-[12px] text-slate-500">Egenkapital tilbage</dt><dd className="figure text-[20px] text-slate-900"><Ticker value={Math.max(0, sim.free)} format={tkr} /></dd></div>
             </dl>
             {sim.bought.length > 0 && <p className="mt-3 text-[12px] text-slate-500">Rækkefølge: {sim.bought.map((b) => b.p.title).join(" → ")}. Projekter uden færdig beregning regnes med 20 % udbetaling og omkostninger.</p>}
-          </section>
+          </Card>
 
         </>
       )}
@@ -237,6 +231,15 @@ export function ProjectList({ me, projects, drafts = [] }: { me: string; firstNa
           </ul>
         </details>
       )}
-    </div>
+    </VStack>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <VStack gap={0}>
+      <Text type="supporting" size="xsm">{label}</Text>
+      <Text type="label" hasTabularNumbers maxLines={1}>{value}</Text>
+    </VStack>
   );
 }
