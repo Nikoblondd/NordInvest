@@ -7,12 +7,12 @@ import type { Derived } from "@/lib/brrrr/model";
 import type { Assumptions, Project } from "@/lib/brrrr/project";
 import type { Line } from "@/lib/brrrr/finance";
 import type { Update } from "./ProjectApp";
-import { Missing, NumField, Panel, Source } from "./parts";
+import { Missing, NumField, Panel, Source, Group } from "./parts";
 import { kr, krMd, pct, signed } from "./fmt";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { Negotiation } from "./Negotiation";
 import { Pitfalls } from "./Pitfalls";
-import { EquityHouse, RehabValue } from "./EquityHouse";
+import { EquityHouse } from "./EquityHouse";
 import type { PitfallStep } from "@/lib/brrrr/pitfalls";
 
 export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update: Update; go: (s: PitfallStep) => void }) {
@@ -24,7 +24,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
   const own = !!(a.offerPrice && a.offerPrice > 0 && a.offerPrice !== p.listing.price);
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-[880px] space-y-7">
       {/* Conclusion first: it is what the page is for. */}
       {v && r && i ? (
         <section className={clsx("rounded-2xl border border-slate-200 border-l-[3px] bg-white p-5 sm:p-6", v.kind === "koeb" ? "border-l-emerald-600" : v.kind === "forhandl" ? "border-l-amber-600" : "border-l-rose-600")}>
@@ -54,34 +54,29 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
         </Panel>
       )}
 
-      <Pitfalls p={p} d={d} go={go} />
+      <Group title="Før I byder">
+        <Pitfalls p={p} d={d} go={go} />
+        {p.listing.price && d.value && <Negotiation p={p} d={d} update={update} />}
+      </Group>
 
-      <RehabValue p={p} d={d} />
-
-      <EquityHouse p={p} d={d} />
-
-      {p.listing.price && d.value && <Negotiation p={p} d={d} update={update} />}
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-4">
           {r && i && (
-            <>
-              <Panel title="1. Køb">
+            <Group title="Regnestykket">
+              <Panel fold title="1. Køb" meta={`${kr(r.buy.cashNeeded)} selv`}>
                 <Rows rows={[{ label: "Købspris", amount: i.price }, ...r.buy.costs]} />
                 <Total label="Lån ved køb" amount={r.buy.loan} note={`${a.buyLtvPct} % belåning`} />
                 <Total label="Egen betaling ved køb" amount={r.buy.cashNeeded} strong />
               </Panel>
-              <Panel title="2. Renovering">
+              <Panel fold title="2. Renovering" meta={kr(r.rehab.total)}>
                 <Rows rows={[{ label: "Renovering (jeres plan)", amount: r.rehab.renovation }, { label: `Uforudset (${a.contingencyPct} %)`, amount: r.rehab.contingency }, ...r.rehab.holdingLines]} />
                 <Total label="Renovering i alt" amount={r.rehab.total} strong />
                 <Total label="Alt i alt (køb + renovering)" amount={r.allIn} />
               </Panel>
-              <Panel title="3. Omlægning">
+              <Panel fold title="3. Omlægning" meta={`${kr(r.cashLeft)} bundet`}>
                 <Rows rows={[{ label: `Ny værdi (${a.arvCase === "low" ? "bunden" : "midten"} af markedsværdien)`, amount: i.arv }, { label: `Nyt lån (${a.refiLtvPct} %)`, amount: r.refi.loan }, { label: "Indfri købslånet", amount: -r.refi.payoff }, ...r.refi.costs.map((c) => ({ ...c, amount: -c.amount }))]} />
                 <Total label={r.refi.cashOut >= 0 ? "Penge ud ved omlægning" : "I skal betale ind ved omlægning"} amount={r.refi.cashOut} strong />
                 <Total label="Penge tilbage i boligen" amount={r.cashLeft} note={`Toppen før omlægning: ${kr(r.peakCash)}`} />
               </Panel>
-              <Panel title="4. Hver måned som udlejet">
+              <Panel fold title="4. Hver måned som udlejet" meta={krMd(r.monthly.cashflowExPrincipal)}>
                 <Rows rows={[
                   { label: "Leje", amount: r.monthly.rent },
                   { label: `Tomgang (${a.vacancyPct} %)`, amount: -r.monthly.vacancy },
@@ -95,7 +90,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
                 <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">Stresstest: stiger renten til {pct(r.stress.ratePct)}, bliver cash flow før afdrag <b className="tabular-nums">{krMd(r.stress.cashflow)}</b>, og den samlede ydelse {krMd(r.stress.payment)}</p>
                 <Source text="Leje fra trin 4, faste udgifter fra listen til højre, lån fra jeres antagelser. Afdrag er vist for sig, fordi det er opsparing, ikke en udgift." />
               </Panel>
-              <Panel title="5. Om 5, 10 og 20 år">
+              <Panel fold title="5. Om 5, 10 og 20 år">
                 <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[180px_1fr] sm:items-center">
                   <NumField id="inf" label="Inflation om året" value={a.inflationPct} onChange={(n) => set("inflationPct", Math.min(15, Math.max(0, n)))} suffix="%" step={0.1} />
                   <div>
@@ -127,12 +122,12 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
                 </div>
                 <p className="mt-3 text-[13px] text-slate-600">Gevinst = friværdi + samlet cash flow − de penge, der stadig står i boligen. &quot;I dagens kroner&quot; trækker inflationen ud. Det er en fremskrivning med jeres satser, ikke en prognose: ret dem til højre og se, hvor følsom den er.</p>
               </Panel>
-            </>
+              <EquityHouse p={p} d={d} />
+            </Group>
           )}
-        </div>
 
-        <aside className="min-w-0 space-y-4">
-          <Panel title="Jeres antagelser">
+        <Group title="Forudsætninger">
+          <Panel fold title="Lån og egenkapital" meta={`${kr(a.equity)} · ${pct(a.refiRatePct)}`}>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2"><NumField id="eq" label="Egenkapital" value={a.equity} onChange={(n) => set("equity", n)} suffix="kr" step={10000} /></div>
               <NumField id="bl" label="Belåning ved køb" value={a.buyLtvPct} onChange={(n) => set("buyLtvPct", n)} suffix="%" />
@@ -152,7 +147,7 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
             <p className="mt-1 text-[12px] text-slate-500">Banken vurderer selv. Bunden er det forsigtige valg.</p>
           </Panel>
 
-          <Panel title="Faste udgifter pr. måned" action={<button type="button" onClick={() => set("costs", [...a.costs, { label: "Ny udgift", amount: 0, source: "Jeres tal" }])} className={btn.ghost}><Plus size={14} /> Tilføj</button>}>
+          <Panel fold title="Faste udgifter" meta={krMd(d.monthlyCosts)} action={<button type="button" onClick={() => set("costs", [...a.costs, { label: "Ny udgift", amount: 0, source: "Jeres tal" }])} className={btn.ghost}><Plus size={14} /> Tilføj</button>}>
             <ul className="space-y-2">
               {a.costs.map((c, idx) => (
                 <li key={idx} className="rounded-lg border border-slate-200 p-2">
@@ -168,15 +163,14 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
             <p className="mt-3 flex justify-between text-[14px] font-semibold text-slate-900"><span>I alt</span><span className="tabular-nums">{krMd(d.monthlyCosts)}</span></p>
           </Panel>
 
-          <Panel title="Fremskrivning">
+          <Panel fold title="Fremskrivning" meta={`${pct(a.appreciationPct)} om året`}>
             <div className="grid grid-cols-2 gap-2">
               <NumField id="app" label="Prisstigning" value={a.appreciationPct} onChange={(n) => set("appreciationPct", n)} suffix="%" step={0.1} />
               <NumField id="rg" label="Lejestigning" value={a.rentGrowthPct} onChange={(n) => set("rentGrowthPct", n)} suffix="%" step={0.1} />
             </div>
             <p className="mt-2 text-[12px] text-slate-500">Om året. Reguleret leje stiger typisk kun med nettoprisindekset. Inflationen sættes under &quot;Om 5, 10 og 20 år&quot;.</p>
           </Panel>
-        </aside>
-      </div>
+        </Group>
     </div>
   );
 }

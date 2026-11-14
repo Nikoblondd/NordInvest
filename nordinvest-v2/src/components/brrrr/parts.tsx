@@ -6,7 +6,21 @@ import { NumberInput } from "@/components/ui/NumberInput";
 
 /* Small shared parts for the project steps. */
 
-export function Panel({ title, action, children, className, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
+export function Panel({ title, action, children, className, id, fold, meta, defaultOpen }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string; fold?: boolean; meta?: React.ReactNode; defaultOpen?: boolean }) {
+  // Folded: one row with the title and its key figure. The step shows the answer; the working is one click away.
+  if (fold) return (
+    <details id={id} open={defaultOpen} className={clsx("group border-b border-slate-200 last:border-b-0", className)}>
+      <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-2 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 className="min-w-0 flex-1 truncate text-[15px] font-medium text-slate-900">{title}</h2>
+        {meta && <span className="shrink-0 text-[14px] tabular-nums text-slate-500">{meta}</span>}
+        <ChevronDown size={17} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-4 pb-5 pt-1 sm:px-5">
+        {action && <div className="mb-3 flex flex-wrap justify-end gap-2">{action}</div>}
+        {children}
+      </div>
+    </details>
+  );
   return (
     <section id={id} className={clsx("rounded-xl border border-slate-200 bg-white", className)}>
       {title && (
@@ -17,6 +31,16 @@ export function Panel({ title, action, children, className, id }: { title?: Reac
       )}
       <div className="p-4 sm:p-5">{children}</div>
     </section>
+  );
+}
+
+/** A list of folded panels under one plain heading. */
+export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      {title && <h2 className="mb-2 px-1 text-[13px] font-medium text-slate-500">{title}</h2>}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">{children}</div>
+    </div>
   );
 }
 

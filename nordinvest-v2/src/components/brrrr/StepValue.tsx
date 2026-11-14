@@ -11,7 +11,7 @@ import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { date, kr, m2, pct, range } from "./fmt";
-import { Panel, Source, Missing } from "./parts";
+import { Panel, Source, Missing, Group } from "./parts";
 
 const TYPE_LABEL: Record<string, string> = { lejlighed: "Ejerlejlighed", hus: "Villa/hus", raekkehus: "Rækkehus", fritidshus: "Fritidshus", andet: "Anden type" };
 
@@ -50,11 +50,7 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
   const vsMid = ok && L.price ? ((L.price - ok.value.mid) / ok.value.mid) * 100 : null;
 
   return (
-    <div className="space-y-4">
-    <AppraisalPanel p={p} d={d} update={update} />
-    <PropertyProfile p={p} d={d} update={update} />
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-w-0 space-y-4">
+    <div className="max-w-[880px] space-y-7">
         {L.images.length > 0 && (
           <div className="grid grid-cols-3 gap-2 overflow-hidden rounded-2xl sm:grid-cols-4">
             {L.images.slice(0, 4).map((src, i) => (
@@ -63,7 +59,20 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
           </div>
         )}
 
-        <Panel title="Markedsværdi" action={
+    <AppraisalPanel p={p} d={d} update={update} />
+
+      <Group title="Bag vurderingen">
+        <Panel fold title="Stand lige nu" meta={CONDITION_LABEL[p.condition]}>
+          <p className="text-[14px] text-slate-600">Standen afgør, hvor i områdets priser boligen ligger i dag, og hvor meget en renovering kan hæve værdien.</p>
+          <div className="mt-3 overflow-x-auto">
+            <Segmented label="Stand" value={p.condition} onChange={(c: Condition) => update((x) => ({ ...x, condition: c }))}
+              options={(Object.keys(CONDITION_LABEL) as Condition[]).map((c) => ({ id: c, label: CONDITION_LABEL[c] }))} />
+          </div>
+          {d.value && (
+            <p className="mt-3 text-[14px] text-slate-700">Som den står: <b className="tabular-nums">{range(d.value.asIs.low, d.value.asIs.high)}</b>. Fuldt renoveret i området: <b className="tabular-nums">{range(d.value.full.low, d.value.full.high)}</b>.</p>
+          )}
+        </Panel>
+        <Panel fold title="Sådan er værdien beregnet" meta={ok ? (ok.nUsed > 0 ? `${ok.nUsed} handler` : "Gennemsnit i området") : "Mangler"} action={
           <button type="button" onClick={refresh} disabled={refreshing} className={btn.ghost}>{refreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Hent igen</button>
         }>
           {!v && <Missing text="Markedsværdien er ikke hentet. Tryk &apos;Hent igen&apos;." />}
@@ -149,21 +158,8 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
           {v && <Source text={`${v.sources.join(" og ")} · postnumre ${v.zips.join(", ")} · hentet ${date(v.fetchedAt)}`} />}
         </Panel>
 
-        <Panel title="Stand lige nu">
-          <p className="text-[14px] text-slate-600">Hvor god er boligen i dag? Standen afgør, hvor i områdets priser boligen ligger i dag, og hvor meget en renovering kan hæve værdien.</p>
-          <div className="mt-3 overflow-x-auto">
-            <Segmented label="Stand" value={p.condition} onChange={(c: Condition) => update((x) => ({ ...x, condition: c }))}
-              options={(Object.keys(CONDITION_LABEL) as Condition[]).map((c) => ({ id: c, label: CONDITION_LABEL[c] }))} />
-          </div>
-          {d.value && (
-            <p className="mt-3 text-[14px] text-slate-700">Som den står: <b className="tabular-nums">{range(d.value.asIs.low, d.value.asIs.high)}</b>. Fuldt renoveret i området: <b className="tabular-nums">{range(d.value.full.low, d.value.full.high)}</b>.</p>
-          )}
-          {d.value && <p className="mt-1 text-[13px] text-slate-500">{d.value.note}</p>}
-        </Panel>
-      </div>
-
-      <aside className="min-w-0 space-y-4">
-        <Panel title="Fakta om boligen">
+        <PropertyProfile p={p} d={d} update={update} />
+        <Panel fold title="Fakta om boligen" meta={[d.area ? m2(d.area) : null, b?.yearBuilt ?? L.yearBuilt].filter(Boolean).join(" · ")}>
           <dl className="divide-y divide-slate-100 text-[14px]">
             {facts.map((f) => (
               <div key={f.k} className="flex items-start justify-between gap-3 py-2">
@@ -178,13 +174,12 @@ export function StepValue({ p, d, update, refresh, refreshing, next }: { p: Proj
           </div>
         </Panel>
         {d.missing.length > 0 && (
-          <Panel title="Mangler">
+          <Panel fold title="Mangler" meta={String(d.missing.length)}>
             <ul className="space-y-2">{d.missing.map((m) => <li key={m}><Missing text={m} /></li>)}</ul>
           </Panel>
         )}
-        <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til plantegning <ArrowRight size={16} /></button>
-      </aside>
-    </div>
+      </Group>
+      <div className="flex justify-end"><button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til plantegning <ArrowRight size={16} /></button></div>
     </div>
   );
 }

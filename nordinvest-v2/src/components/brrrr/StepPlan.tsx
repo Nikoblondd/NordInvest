@@ -43,6 +43,7 @@ async function compress(file: Blob): Promise<{ blob: Blob; aspect: number } | nu
 }
 
 export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Derived; update: Update; aiReady: boolean; next: () => void }) {
+  const [draw, setDraw] = useState(false);
   const before = p.plan.before ?? EMPTY_PLAN;
   const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
   const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
@@ -184,9 +185,15 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
     <LayoutChoice p={p} d={d} update={update} next={next} />
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    {p.plan.keep === true && !draw && (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => setDraw(true)} className="text-[14px] font-medium text-blue-700 hover:underline">Se eller ret plantegningen</button>
+        <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
+      </div>
+    )}
+    <div className={clsx("grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]", p.plan.keep === true && !draw && "hidden")}>
       <div className="min-w-0 space-y-4">
         <Panel title="Plantegning som den er i dag" action={
           <div className="flex items-center gap-1">

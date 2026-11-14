@@ -59,7 +59,7 @@ export function EquityHouse({ p, d }: { p: Project; d: Derived }) {
   const gained = equity - (first.value - first.loan);
 
   return (
-    <Panel title="Friværdi" action={<span className="text-[12px] text-slate-500">Værdi − lån = det, I ejer</span>}>
+    <Panel fold title="Friværdi" meta="Værdi − lån">
       {/* Walk-in equity: what you own the day you get the keys, only because you paid less than the home is worth. */}
       <div className="grid gap-4 border-b border-slate-100 pb-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">

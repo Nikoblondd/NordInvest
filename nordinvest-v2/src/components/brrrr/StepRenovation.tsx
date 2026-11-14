@@ -1,10 +1,9 @@
 "use client";
 
-import { RehabValue } from "./EquityHouse";
 import { DescribeWork } from "./DescribeWork";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Combine, FileUp, ImageIcon, Loader2, MousePointer2, Plus, Scissors, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { EMPTY_PLAN, FLOOR_LABEL, adjacent, floorsIn, onFloor, withFloor, diffPlans, innerWalls, mergeRooms, resolveOverlaps, roomArea, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
@@ -66,6 +65,22 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
     return { ...x, selection: { ...sel, rooms: { ...sel.rooms, [roomId]: on ? Array.from(new Set([...base, key])) : cur.filter((k) => k !== key) } } };
   });
 
+  const keepRooms = before.rooms.filter((r) => r.kind !== "altan");
+  // One kind of work in every room at once. A new floor and a sanded floor exclude each other; a new bath already has its floor.
+  const setAll = (key: string, on: boolean) => update((x) => {
+    const sel = normalizeSelection(x.selection, x.plan.before ?? EMPTY_PLAN, x.plan.after ?? x.plan.before ?? EMPTY_PLAN);
+    const rooms = { ...sel.rooms };
+    for (const r of (x.plan.before ?? EMPTY_PLAN).rooms) {
+      if (r.kind === "altan") continue;
+      const cur = rooms[r.id] ?? [];
+      if (!on) { rooms[r.id] = cur.filter((k) => k !== key); continue; }
+      if ((key === "gulv" || key === "gulvslib") && cur.includes("bad")) continue;
+      const other = key === "gulv" ? "gulvslib" : key === "gulvslib" ? "gulv" : null;
+      rooms[r.id] = Array.from(new Set([...cur.filter((k) => k !== other), key]));
+    }
+    return { ...x, selection: { ...sel, rooms } };
+  });
+
   const doMerge = (a: string, b: string) => {
     if (!adjacent(after, a, b)) { setMsg("Rummene skal ligge op ad hinanden for at kunne slås sammen."); return; }
     const ka = after.rooms.find((r) => r.id === a)?.kind, kb = after.rooms.find((r) => r.id === b)?.kind;
@@ -124,22 +139,37 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
       {!hasPlan && <p className="text-[13px] text-slate-500">Vil I ændre rummene, så tegn plantegningen i trin 2 først.</p>}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
 
-      {hasPlan && <RehabValue p={p} d={d} />}
-
-      {hasPlan && <DescribeWork p={p} d={d} update={update} />}
-
-      {hasPlan && d.value && <RenoAdvisor p={p} d={d} update={update} prices={prices} />}
-
       {hasPlan && keep && (
         <Section id="tegn" title="Arbejde rum for rum" defaultOpen meta="Planløsningen beholdes" action={
           <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, keep: false } }))} className={btn.ghost}>Tegn ændringer i stedet</button>
         }>
           {before.note && before.rooms.every((r) => r.id.startsWith("s")) && <p className="mb-3 text-[13px] text-slate-500">{before.note}</p>}
-          <ul className="divide-y divide-slate-100">
-            {before.rooms.filter((r) => r.kind !== "altan").map((r) => (
-              <li key={r.id} className="py-3">
-                <p className="text-[14px] font-semibold text-slate-900">{r.name} <span className="font-normal text-slate-500">· {m2(Math.round(roomArea(r) * 10) / 10)}{floors.length > 1 ? ` · ${FLOOR_LABEL(r.floor ?? 0)}` : ""}</span></p>
-                <div className="mt-2 flex flex-wrap gap-2">
+          {/* The usual job is the same in every room: set it once here, then adjust a single room if it differs. */}
+          <p className="text-[14px] font-medium text-slate-900">I alle rum</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ROOM_WORK.filter((x) => !x.kinds).map((x) => {
+              const on = keepRooms.length > 0 && keepRooms.every((r) => { const c = d.selection.rooms[r.id] ?? []; return c.includes(x.key) || (x.key.startsWith("gulv") && c.includes("bad")); });
+              return (
+                <button key={x.key} type="button" aria-pressed={on} onClick={() => setAll(x.key, !on)}
+                  className={clsx("flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-[14px] font-medium transition-colors active:translate-y-px", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                  {on && <Check size={15} />}{x.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-6 text-[14px] font-medium text-slate-900">Rum for rum</p>
+          <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {keepRooms.map((r) => {
+              const chosen = ROOM_WORK.filter((x) => (d.selection.rooms[r.id] ?? []).includes(x.key));
+              return (
+              <li key={r.id}>
+                <details className="group">
+                  <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 px-3 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                    <span className="w-[38%] min-w-0 truncate text-[14px] text-slate-900">{r.name} <span className="text-slate-500">· {m2(Math.round(roomArea(r)))}{floors.length > 1 ? ` · ${FLOOR_LABEL(r.floor ?? 0)}` : ""}</span></span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-slate-500">{chosen.length ? chosen.map((x) => x.label).join(", ") : "Intet arbejde"}</span>
+                    <ChevronDown size={16} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+                  </summary>
+                <div className="flex flex-wrap gap-2 px-3 pb-3 pt-1">
                   {ROOM_WORK.filter((x) => !x.kinds || x.kinds.includes(r.kind)).map((x) => {
                     const on = (d.selection.rooms[r.id] ?? []).includes(x.key);
                     const pr = prices[x.key];
@@ -151,8 +181,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
                     );
                   })}
                 </div>
+                </details>
               </li>
-            ))}
+              );
+            })}
           </ul>
           <HomeWork p={p} update={update} />
         </Section>
@@ -262,6 +294,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           <HomeWork p={p} update={update} />
         </Section>
       )}
+
+      {hasPlan && <DescribeWork p={p} d={d} update={update} />}
+
+      {hasPlan && d.value && <RenoAdvisor p={p} d={d} update={update} prices={prices} />}
 
       <ConditionReport p={p} update={update} />
 

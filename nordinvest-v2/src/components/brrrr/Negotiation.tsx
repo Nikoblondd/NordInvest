@@ -22,7 +22,7 @@ export function Negotiation({ p, d, update }: { p: Project; d: Derived; update: 
     try { await navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* clipboard blocked */ }
   };
   return (
-    <Panel title="Forhandling" action={n.args.length > 0 ? <button type="button" onClick={copy} className={btn.ghost}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopieret" : "Kopiér til mægleren"}</button> : undefined}>
+    <Panel fold title="Forhandling" action={n.args.length > 0 ? <button type="button" onClick={copy} className={btn.ghost}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Kopieret" : "Kopiér til mægleren"}</button> : undefined}>
       <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-slate-900/5">
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Første bud</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.bid)}</dd><dd className="text-[12px] text-slate-500">{Math.round(n.bidPct).toLocaleString("da-DK")} % under udbudsprisen</dd></div>
         <div className="bg-white p-3 sm:p-4"><dt className="text-[13px] text-slate-500">Mål</dt><dd className="figure mt-1 text-[20px] text-slate-900 sm:text-[24px]">{kr(n.target)}</dd><dd className="text-[12px] text-slate-500">Vurderet værdi og jeres krav</dd></div>

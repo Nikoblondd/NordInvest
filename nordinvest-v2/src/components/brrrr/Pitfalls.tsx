@@ -34,7 +34,7 @@ export function Pitfalls({ p, d, go }: { p: Project; d: Derived; go: (s: Pitfall
     );
   };
   return (
-    <Panel title="Fejltjek" action={<span className="text-[13px] text-slate-500">{sc.ok} af {sc.total} i orden</span>}>
+    <Panel fold title="Fejltjek" meta={`${sc.ok} af ${sc.total} i orden`}>
       <div className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
         <span className="bg-emerald-600" style={{ width: `${(sc.ok / sc.total) * 100}%` }} />
         <span className="bg-amber-500" style={{ width: `${(sc.advarsel / sc.total) * 100}%` }} />

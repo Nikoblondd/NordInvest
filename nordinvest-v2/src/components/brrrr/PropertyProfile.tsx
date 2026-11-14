@@ -52,7 +52,7 @@ export function PropertyProfile({ p, d, update }: { p: Project; d: Derived; upda
   ].filter((x): x is [string, string] => !!x[1])) : [];
 
   return (
-    <Panel title="Ejendommen og jeres plan">
+    <Panel fold title="Lejemål og jeres egen plan" meta={pr.units.length ? `${pr.units.length} lejemål` : "Valgfrit"}>
       {F && brokerFacts.length > 0 && (
         <div className="mb-5">
           <h3 className="text-[14px] font-semibold text-slate-900">Mæglerens nøgletal</h3>
