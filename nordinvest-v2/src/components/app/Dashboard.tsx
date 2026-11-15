@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, Calculator, Link2, ListChecks, Map as MapIcon, Radar, TrendingDown, Users } from "lucide-react";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { StackItem } from "@astryxdesign/core/Stack";
@@ -99,7 +101,7 @@ export function Dashboard({ me, firstName, projects, hits, freshCount, agentCoun
                     <VStack gap={2} padding={4}>
                       <HStack justify="between" vAlign="start" gap={3}>
                         <Text type="label" maxLines={1}>{p.title}</Text>
-                        <Text type="label" hasTabularNumbers textWrap="nowrap">{kr(p.price)}</Text>
+                        <Text type="label" textWrap="nowrap">{kr(p.price)}</Text>
                       </HStack>
                       <HStack gap={2} vAlign="center" wrap="wrap">
                         {p.verdict && <Badge variant={tone ?? "neutral"} label={p.verdict.split(":").slice(1).join(":") || p.verdict} />}
@@ -140,7 +142,7 @@ export function Dashboard({ me, firstName, projects, hits, freshCount, agentCoun
 
       <VStack gap={3} as="nav" aria-label="Værktøjer">
         <Heading level={3} accessibilityLevel={2}>Værktøjer</Heading>
-        <Grid columns={{ minWidth: 220, max: 5 }} gap={3}>
+        <Grid columns={{ minWidth: 190, max: 5 }} gap={3}>
           {TOOLS.map(({ href, label, text, Icon: I }) => (
             <ClickableCard key={href} label={label} href={href} padding={4}>
               <VStack gap={2}>
@@ -168,10 +170,11 @@ function StartFromLink() {
     router.push(`/app/projekter/ny?url=${encodeURIComponent(u)}`);
   };
   return (
-    <Card padding={6} elevation="low" className="rise-in" style={{ "--i": 1 } as React.CSSProperties} data-tour="start">
+    <Theme theme={themes[defaultThemeSlug]} mode="dark">
+    <Card padding={8} className="rise-in" style={{ "--i": 1 } as React.CSSProperties} data-tour="start">
       <VStack gap={4}>
         <VStack gap={1}>
-          <Heading level={2}>Regn en ny bolig</Heading>
+          <Heading level={2} type="display-3">Regn en ny bolig</Heading>
           <Text type="body" color="secondary" as="p">Indsæt linket fra Boligsiden eller mæglerens side. Værdi, BBR, plantegning og leje hentes på under et minut.</Text>
         </VStack>
         <HStack gap={2} vAlign="start" wrap="wrap">
@@ -184,6 +187,7 @@ function StartFromLink() {
         </HStack>
       </VStack>
     </Card>
+    </Theme>
   );
 }
 
@@ -213,7 +217,7 @@ function Figure({ label, value, href }: { label: string; value: number; href: st
     <Link href={href} className="block min-w-0 no-underline">
       <VStack gap={1}>
         <Text type="supporting">{label}</Text>
-        <Text type="display-3" hasTabularNumbers><Ticker value={value} format={(n) => String(Math.round(n))} /></Text>
+        <Text type="display-3"><Ticker value={value} format={(n) => String(Math.round(n))} /></Text>
       </VStack>
     </Link>
   );

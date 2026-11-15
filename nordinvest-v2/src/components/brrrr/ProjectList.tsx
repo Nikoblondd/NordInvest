@@ -239,7 +239,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <VStack gap={0}>
       <Text type="supporting" size="xsm">{label}</Text>
-      <Text type="label" hasTabularNumbers maxLines={1}>{value}</Text>
+      <Text type="label" maxLines={1}>{value}</Text>
     </VStack>
   );
 }

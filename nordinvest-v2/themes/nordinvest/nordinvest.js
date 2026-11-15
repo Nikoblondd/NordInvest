@@ -32,22 +32,22 @@ export const nordinvestTheme = {
     "--font-size-4xl": "2.1875rem",
     "--font-size-5xl": "2.625rem",
     "--text-heading-1-size": "var(--font-size-2xl)",
-    "--text-heading-1-weight": "var(--font-weight-semibold)",
+    "--text-heading-1-weight": "700",
     "--text-heading-1-leading": "1.3333",
     "--text-heading-2-size": "var(--font-size-xl)",
-    "--text-heading-2-weight": "var(--font-weight-semibold)",
+    "--text-heading-2-weight": "700",
     "--text-heading-2-leading": "1.4",
     "--text-heading-3-size": "var(--font-size-lg)",
-    "--text-heading-3-weight": "var(--font-weight-bold)",
+    "--text-heading-3-weight": "700",
     "--text-heading-3-leading": "1.4118",
     "--text-heading-4-size": "var(--font-size-base)",
-    "--text-heading-4-weight": "var(--font-weight-bold)",
+    "--text-heading-4-weight": "700",
     "--text-heading-4-leading": "1.4286",
     "--text-heading-5-size": "var(--font-size-sm)",
-    "--text-heading-5-weight": "var(--font-weight-semibold)",
+    "--text-heading-5-weight": "700",
     "--text-heading-5-leading": "1.6667",
     "--text-heading-6-size": "var(--font-size-xs)",
-    "--text-heading-6-weight": "var(--font-weight-semibold)",
+    "--text-heading-6-weight": "700",
     "--text-heading-6-leading": "1.6",
     "--text-body-size": "var(--font-size-base)",
     "--text-body-weight": "var(--font-weight-normal)",
@@ -65,13 +65,13 @@ export const nordinvestTheme = {
     "--text-supporting-weight": "var(--font-weight-normal)",
     "--text-supporting-leading": "1.6667",
     "--text-display-1-size": "var(--font-size-5xl)",
-    "--text-display-1-weight": "var(--font-weight-normal)",
+    "--text-display-1-weight": "700",
     "--text-display-1-leading": "1.2381",
     "--text-display-2-size": "var(--font-size-4xl)",
-    "--text-display-2-weight": "var(--font-weight-normal)",
+    "--text-display-2-weight": "700",
     "--text-display-2-leading": "1.2571",
     "--text-display-3-size": "var(--font-size-3xl)",
-    "--text-display-3-weight": "var(--font-weight-normal)",
+    "--text-display-3-weight": "700",
     "--text-display-3-leading": "1.3793",
     "--duration-fast-min": "95ms",
     "--duration-fast": "125ms",
@@ -92,8 +92,8 @@ export const nordinvestTheme = {
     "--_astryx-pre-tempo-duration-slow": "700ms",
     "--_astryx-pre-tempo-duration-slow-max": "935ms",
     "--_astryx-motion-tempo": "1",
-    "--font-family-body": "Figtree, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
-    "--font-family-heading": "Figtree, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+    "--font-family-body": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
+    "--font-family-heading": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
     "--font-family-code": "ui-monospace, \"SF Mono\", Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
     "--color-syntax-keyword": "light-dark(#6b187c, #efa8ff)",
     "--color-syntax-string": "light-dark(#0b5615, #a4d6a3)",
@@ -114,51 +114,51 @@ export const nordinvestTheme = {
     "--color-syntax-diff-header": "transparent",
     "--color-syntax-added-marker": "var(--color-syntax-punctuation)",
     "--color-syntax-removed-marker": "var(--color-syntax-punctuation)",
-    "--color-background-surface": "light-dark(#ffffff, #262626)",
-    "--color-background-body": "light-dark(#f1f1f1, #1b1b1b)",
-    "--color-background-card": "light-dark(#ffffff, #1b1b1b)",
-    "--color-background-popover": "light-dark(#ffffff, #1b1b1b)",
-    "--color-background-muted": "light-dark(#f1f1f1, #1b1b1b)",
-    "--color-accent": "light-dark(#2f5d50, #75bca7)",
-    "--color-accent-muted": "light-dark(#ace2d1, #005443)",
+    "--color-background-surface": "light-dark(#FFFDF8, #142019)",
+    "--color-background-body": "light-dark(#F4F1E8, #0C1511)",
+    "--color-background-card": "light-dark(#ffffff, #17261D)",
+    "--color-background-popover": "light-dark(#ffffff, #17261D)",
+    "--color-background-muted": "light-dark(#f3f0ea, #1B2C22)",
+    "--color-accent": "light-dark(#0f3d2e, #C9F56A)",
+    "--color-accent-muted": "light-dark(#afe2cc, #00543e)",
     "--color-neutral": "light-dark(#0000000F, #ffffff1A)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
-    "--color-overlay-hover": "light-dark(#0000000D, #ffffff0D)",
-    "--color-overlay-pressed": "light-dark(#0000001A, #ffffff1A)",
+    "--color-overlay-hover": "light-dark(#0000000d, #ffffff0d)",
+    "--color-overlay-pressed": "light-dark(#0000001a, #ffffff1a)",
     "--color-text-primary": "light-dark(#000000, #ffffff)",
-    "--color-text-secondary": "light-dark(#474747, #9e9e9e)",
-    "--color-text-disabled": "light-dark(#919191, #525252)",
-    "--color-text-accent": "light-dark(#2f5d50, #9ed4c3)",
+    "--color-text-secondary": "light-dark(#4a463d, #a29e93)",
+    "--color-text-disabled": "light-dark(#958f84, #565249)",
+    "--color-text-accent": "light-dark(#0a634a, #C9F56A)",
     "--color-on-dark": "#ffffff",
     "--color-on-light": "#111111",
-    "--color-on-accent": "light-dark(#ffffff, #000000)",
-    "--color-on-success": "light-dark(#ffffff, #111111)",
-    "--color-on-error": "light-dark(#ffffff, #111111)",
-    "--color-on-warning": "#111111",
+    "--color-on-accent": "light-dark(#ffffff, #0F3D2E)",
+    "--color-on-success": "light-dark(#13110c, #12110d)",
+    "--color-on-error": "light-dark(#ffffff, #ffffff)",
+    "--color-on-warning": "light-dark(#13110c, #12110d)",
     "--color-info": "light-dark(#0074e2, #6d9cfe)",
     "--color-info-muted": "light-dark(#b9d7ff, #88bcff3D)",
     "--color-on-info": "light-dark(#ffffff, #111111)",
     "--color-text-info": "light-dark(#0067ce, #a1caff)",
-    "--color-text-success": "light-dark(#2f7d33, #90ca90)",
-    "--color-text-warning": "light-dark(#836700, #eec448)",
-    "--color-text-error": "light-dark(#c0262c, #ffaea7)",
+    "--color-text-success": "light-dark(#00652d, #a2d5ad)",
+    "--color-text-warning": "light-dark(#7e5500, #fabf61)",
+    "--color-text-error": "light-dark(#a20002, #ffafa3)",
     "--color-on-info-muted": "light-dark(#003978, #a1caff)",
-    "--color-on-success-muted": "light-dark(#00490b, #90ca90)",
-    "--color-on-warning-muted": "light-dark(#4b3900, #eec448)",
-    "--color-on-error-muted": "light-dark(#76000c, #ffaea7)",
-    "--color-icon-accent": "light-dark(#2f5d50, #9ed4c3)",
+    "--color-on-success-muted": "light-dark(#00491f, #a2d5ad)",
+    "--color-on-warning-muted": "light-dark(#513500, #fabf61)",
+    "--color-on-error-muted": "light-dark(#760000, #ffafa3)",
+    "--color-icon-accent": "light-dark(#0a634a, #C9F56A)",
     "--color-icon-primary": "light-dark(#000000, #ffffff)",
-    "--color-icon-secondary": "light-dark(#6a6a6a, #9e9e9e)",
-    "--color-icon-disabled": "light-dark(#919191, #525252)",
-    "--color-success": "light-dark(#198100, #64af4c)",
-    "--color-warning": "#ffce2f",
-    "--color-error": "light-dark(#c9303a, #ff705d)",
-    "--color-success-muted": "light-dark(#bce0bb, #90ca903D)",
-    "--color-error-muted": "light-dark(#ffc4be, #ff98903D)",
-    "--color-warning-muted": "light-dark(#fae19e, #e2b6233D)",
-    "--color-border": "light-dark(#00000014, #ffffff1A)",
-    "--color-border-emphasized": "light-dark(#d4d4d4, #525252)",
-    "--color-skeleton": "light-dark(#f1f1f1, #525252)",
+    "--color-icon-secondary": "light-dark(#6f695e, #a29e93)",
+    "--color-icon-disabled": "light-dark(#958f84, #565249)",
+    "--color-success": "light-dark(#12a150, #12a150)",
+    "--color-warning": "light-dark(#e8a317, #e8a317)",
+    "--color-error": "light-dark(#d9382c, #d9382c)",
+    "--color-success-muted": "light-dark(#b0e4bb, #8ccb9b3d)",
+    "--color-error-muted": "light-dark(#ffc4ba, #ff998a3d)",
+    "--color-warning-muted": "light-dark(#ffce82, #f3b2403d)",
+    "--color-border": "light-dark(#00000014, #ffffff1a)",
+    "--color-border-emphasized": "light-dark(#d8d4cb, #565249)",
+    "--color-skeleton": "light-dark(#f3f0ea, #565249)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
     "--color-tint-hover": "light-dark(#000000, #ffffff)",
     "--color-background-red": "light-dark(#ffc4be, #5b2b28)",
@@ -202,10 +202,10 @@ export const nordinvestTheme = {
     "--color-icon-gray": "light-dark(#474747, #9e9e9e)",
     "--color-text-gray": "light-dark(#1b1b1b, #d4d4d4)",
     "--radius-none": "0px",
-    "--radius-inner": "0.375rem",
-    "--radius-element": "0.625rem",
-    "--radius-container": "0.75rem",
-    "--radius-page": "1.75rem",
+    "--radius-inner": "10px",
+    "--radius-element": "16px",
+    "--radius-container": "19px",
+    "--radius-page": "45px",
     "--radius-full": "9999px",
     "--shadow-low": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%))",
     "--shadow-med": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 35%)), 0 4px 12px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 12%))",
@@ -215,7 +215,12 @@ export const nordinvestTheme = {
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
     "--shadow-inset-warning": "inset 0px 0px 0px 2px #f8d36a4D",
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
-    "--focus-outline-color": "light-dark(#2f5d50, #75bca7)"
+    "--color-icon-success": "light-dark(#00652d, #a2d5ad)",
+    "--color-border-success": "light-dark(#9bd8a9, #54b872)",
+    "--color-icon-warning": "light-dark(#7e5500, #fabf61)",
+    "--color-border-warning": "light-dark(#fcbf5b, #d89500)",
+    "--color-icon-error": "light-dark(#a20002, #ffafa3)",
+    "--color-border-error": "light-dark(#ffafa3, #f57161)"
   },
   localTokens: {
     "--astryx-theme-neutral-color-status-fill-accent": "light-dark(#0074e2, #6d9cfe)"
@@ -276,6 +281,9 @@ export const nordinvestTheme = {
         "fontFamily": "var(--font-family-heading)",
         "fontSize": "var(--text-display-3-size)",
         "lineHeight": "var(--text-display-3-leading)"
+      },
+      "base": {
+        "letterSpacing": "-0.02em"
       }
     },
     "text": {
@@ -322,28 +330,34 @@ export const nordinvestTheme = {
     },
     "item": {
       "selected": {
-        "--color-text-secondary": "light-dark(#474747, #c6c6c6)"
+        "--color-text-secondary": "light-dark(#4a463d, #cac6be)"
       }
     },
     "tree-list-item": {
       "selected": {
-        "--color-text-secondary": "light-dark(#474747, #c6c6c6)"
+        "--color-text-secondary": "light-dark(#4a463d, #cac6be)"
       }
     },
     "file-input": {
       "mode:dropzone": {
-        "--color-text-secondary": "light-dark(#474747, #c6c6c6)"
+        "--color-text-secondary": "light-dark(#4a463d, #cac6be)"
       }
     },
     "citation": {
       "variant:number": {
-        "--color-text-secondary": "light-dark(#474747, #c6c6c6)"
+        "--color-text-secondary": "light-dark(#4a463d, #cac6be)"
       }
     },
     "button": {
       "variant:destructive": {
         "backgroundColor": "var(--color-error-muted)",
         "color": "var(--color-on-error-muted)"
+      },
+      "base": {
+        "borderRadius": "9999px"
+      },
+      "variant:primary": {
+        "color": "light-dark(#C9F56A, var(--color-on-accent))"
       }
     },
     "badge": {
@@ -399,7 +413,7 @@ export const nordinvestTheme = {
     },
     "segmented-control-item": {
       "base": {
-        "--color-text-secondary": "light-dark(#474747, #c6c6c6)"
+        "--color-text-secondary": "light-dark(#4a463d, #cac6be)"
       },
       "size:sm": {
         "height": "calc(var(--size-element-sm) - 8px)"
@@ -426,12 +440,79 @@ export const nordinvestTheme = {
     },
     "card": {
       "base": {
-        "padding": "var(--spacing-3)"
+        "padding": "var(--spacing-3)",
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
       }
     },
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "dialog": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "popover": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "drawer": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "hover-card": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "dropdown-menu": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "selector-popup": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "banner-frame": {
+      "base": {
+        "borderStyle": "solid",
+        "borderWidth": "1px",
+        "borderColor": "var(--color-border)",
+        "boxShadow": "none"
+      }
+    },
+    "side-nav-item": {
+      "base": {},
+      "selected": {
+        "background": "#C9F56A",
+        "color": "#0F3D2E"
       }
     }
   },
@@ -473,6 +554,29 @@ export const nordinvestTheme = {
               "base": 16,
               "ratio": 1.1736
             }
+          }
+        }
+      },
+      {
+        "when": {
+          "pointer": "coarse",
+          "width": {
+            "below": "lg"
+          }
+        },
+        "value": {
+          "tokens": {
+            "--font-family-heading": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
+            "--font-family-body": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
+            "--text-heading-1-weight": "700",
+            "--text-heading-2-weight": "700",
+            "--text-heading-3-weight": "700",
+            "--text-heading-4-weight": "700",
+            "--text-heading-5-weight": "700",
+            "--text-heading-6-weight": "700",
+            "--text-display-1-weight": "700",
+            "--text-display-2-weight": "700",
+            "--text-display-3-weight": "700"
           }
         }
       }

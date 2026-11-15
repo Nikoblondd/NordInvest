@@ -3,10 +3,24 @@
 // theme ships no shade it does not use.
 // prettier-ignore
 export const nordinvestPaletteRefs = {
-  accent: {
-    light: {35: '#2f5d50', 85: '#ace2d1'},
-    dark: {30: '#005443', 70: '#75bca7', 80: '#9ed4c3'},
+  neutral: {
+    light: {0: '#000000', 5: '#13110c', 30: '#4a463d', 45: '#6f695e', 60: '#958f84', 85: '#d8d4cb', 95: '#f3f0ea', 100: '#ffffff'},
+    dark: {5: '#12110d', 35: '#565249', 65: '#a29e93', 80: '#cac6be', 100: '#ffffff'},
   },
-  white: '#ffffff',
-  black: '#000000',
+  accent: {
+    light: {85: '#afe2cc'},
+    dark: {30: '#00543e'},
+  },
+  success: {
+    light: {25: '#00491f', 35: '#00652d', 55: '#12a150', 80: '#9bd8a9', 85: '#b0e4bb'},
+    dark: {55: '#12a150', 65: '#54b872', 75: '#8ccb9b', 80: '#a2d5ad'},
+  },
+  warning: {
+    light: {25: '#513500', 40: '#7e5500', 70: '#e8a317', 80: '#fcbf5b', 85: '#ffce82'},
+    dark: {65: '#d89500', 70: '#e8a317', 75: '#f3b240', 80: '#fabf61'},
+  },
+  danger: {
+    light: {25: '#760000', 35: '#a20002', 50: '#d9382c', 80: '#ffafa3', 85: '#ffc4ba'},
+    dark: {50: '#d9382c', 65: '#f57161', 75: '#ff998a', 80: '#ffafa3'},
+  },
 };

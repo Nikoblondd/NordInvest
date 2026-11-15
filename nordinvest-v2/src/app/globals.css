@@ -701,8 +701,42 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
    Figures are proportional in running text and tabular only where a column needs it. */
 [data-app-root] { font-family: var(--font-schibsted), var(--font-inter), -apple-system, system-ui, sans-serif; font-variant-numeric: proportional-nums; letter-spacing: -0.006em; }
 /* Schibsted's tabular figures widen the punctuation ("2 . 539 . 122"), so figures stay proportional in the app. */
-[data-app-root] .tabular-nums, [data-app-root] { font-variant-numeric: proportional-nums lining-nums; }
+[data-app-root] .tabular-nums, [data-app-root] .tnum, [data-app-root] { font-variant-numeric: proportional-nums lining-nums; }
 [data-app-root] input, [data-app-root] textarea, [data-app-root] select, [data-app-root] button { font-family: inherit; letter-spacing: inherit; }
 /* Letter-spacing is inherited as a fixed pixel value. Inside a drawing whose units are metres
    that fraction of a pixel is wider than a letter, so the letters pile up: drawings get none. */
 [data-app-root] svg { letter-spacing: normal; }
+
+/* ── App brand (2026-11-15): forest green, lime and warm paper. Scoped to the member app, so the
+   public site keeps its own tokens. The Astryx theme (themes/nordinvest) carries the same colours. ── */
+[data-app-root]:not(.theme-dark) {
+  --slate-50: 250 248 243; --slate-100: 243 240 232; --slate-200: 229 225 214; --slate-300: 209 204 190;
+  --slate-400: 158 153 140; --slate-500: 112 107 96; --slate-600: 82 78 69; --slate-700: 61 58 51;
+  --slate-800: 34 40 35; --slate-900: 16 28 22; --slate-950: 8 15 11;
+  --blue-50: 242 251 222; --blue-100: 229 247 190; --blue-200: 201 245 106; --blue-300: 158 212 92;
+  --blue-400: 84 148 104; --blue-500: 30 98 72; --blue-600: 15 61 46; --blue-700: 11 48 36;
+  --blue-800: 9 38 29; --blue-900: 7 30 23; --blue-950: 4 18 14;
+  --white: 255 255 255; --ink: 14 30 23; --page: 244 241 232; --band: 236 232 221;
+  --radius-lg: 0.625rem; --radius-xl: 0.875rem; --radius-2xl: 1.125rem;
+}
+[data-app-root].theme-dark {
+  --slate-50: 22 34 27; --slate-100: 27 42 33; --slate-200: 40 57 46; --slate-300: 57 76 63;
+  --slate-400: 120 138 126; --slate-500: 150 166 155; --slate-600: 180 194 184; --slate-700: 205 215 207;
+  --slate-800: 226 233 227; --slate-900: 240 246 238; --slate-950: 250 252 248;
+  --blue-50: 28 46 30; --blue-100: 38 62 36; --blue-200: 58 92 46; --blue-300: 98 140 60;
+  --blue-400: 150 196 84; --blue-500: 182 228 96; --blue-600: 201 245 106; --blue-700: 214 249 142;
+  --blue-800: 226 251 174; --blue-900: 236 253 204; --blue-950: 245 254 228;
+  --white: 23 38 29; --ink: 240 246 238; --page: 12 21 17; --band: 16 27 21;
+  --radius-lg: 0.625rem; --radius-xl: 0.875rem; --radius-2xl: 1.125rem;
+}
+@media (prefers-color-scheme: dark) {
+  [data-app-root].theme-auto {
+    --slate-50: 22 34 27; --slate-100: 27 42 33; --slate-200: 40 57 46; --slate-300: 57 76 63;
+    --slate-400: 120 138 126; --slate-500: 150 166 155; --slate-600: 180 194 184; --slate-700: 205 215 207;
+    --slate-800: 226 233 227; --slate-900: 240 246 238; --slate-950: 250 252 248;
+    --blue-50: 28 46 30; --blue-100: 38 62 36; --blue-200: 58 92 46; --blue-300: 98 140 60;
+    --blue-400: 150 196 84; --blue-500: 182 228 96; --blue-600: 201 245 106; --blue-700: 214 249 142;
+    --blue-800: 226 251 174; --blue-900: 236 253 204; --blue-950: 245 254 228;
+    --white: 23 38 29; --ink: 240 246 238; --page: 12 21 17; --band: 16 27 21;
+  }
+}
