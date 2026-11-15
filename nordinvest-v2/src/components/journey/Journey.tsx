@@ -77,6 +77,7 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
   const [answers, setAnswers] = useState<Answers>({});
   const [qi, setQi] = useState(0);
   const [num, setNum] = useState("");
+  const [numErr, setNumErr] = useState<string | null>(null);
   const fetched = useRef<string | null>(null);
 
   const fetchListing = useCallback((u: string) => {
@@ -104,10 +105,15 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
   const total = linkStep + 1 + Math.max(path.length, 6);
   const progress = step === "link" ? 0 : step === "goal" ? linkStep : step === "questions" ? linkStep + 1 + qi : total;
 
-  // Prefill number questions with our estimate.
+  // Prefill number questions with our estimate, once per question: a listing that
+  // loads while the investor types must not overwrite what they wrote.
+  const qKey = step === "questions" && q?.kind === "number" ? `${answers.goal}-${q.key}` : null;
   useEffect(() => {
-    if (q?.kind === "number") setNum(answers[q.key] ?? (q.suggest ? String(q.suggest) : ""));
-  }, [q, answers]);
+    if (!qKey || q?.kind !== "number") return;
+    setNumErr(null);
+    setNum(answers[q.key] ?? (q.suggest ? String(Math.round(q.suggest)) : ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qKey]);
 
   const finish = (a: Answers) => {
     setStep("building");
@@ -211,7 +217,7 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
 
       {step === "link" && (
         <motion.form key="link" onSubmit={submitLink} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="mt-12">
-          <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-0.035em] [text-wrap:balance] sm:text-[52px]">Indsæt link til boligen</h1>
+          <h1 className="text-[36px] font-semibold text-slate-900 leading-[1.05] tracking-[-0.035em] [text-wrap:balance] sm:text-[52px]">Indsæt link til boligen</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-slate-600">Indsæt linket fra Boligsiden, EDC, home, Nybolig eller en anden mægler. Analysen tilpasses din strategi.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <label className="relative flex-1">
@@ -229,7 +235,7 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
 
       {step === "goal" && (
         <motion.div key="goal" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="mt-8">
-          <h2 className={clsx("font-semibold leading-[1.08] tracking-[-0.03em] [text-wrap:balance]", h1)}>Hvad vil du med boligen?</h2>
+          <h2 className={clsx("font-semibold text-slate-900 leading-[1.08] tracking-[-0.03em] [text-wrap:balance]", h1)}>Hvad vil du med boligen?</h2>
           <p className="mt-2.5 text-[15px] text-slate-600">Hver strategi har sine egne spørgsmål og sin egen analyse.</p>
           <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
             {GOALS.map((s, i) => {
@@ -260,7 +266,7 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
       {step === "questions" && q && (
         <motion.div key={`q-${answers.goal}-${q.key}`} initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: EASE }} className="mt-8">
           <p className="text-sm font-medium text-blue-700">Spørgsmål {qi + 1} af {path.length}</p>
-          <h2 className={clsx("mt-1.5 font-semibold leading-[1.1] tracking-[-0.03em] [text-wrap:balance]", h1)}>{q.title}</h2>
+          <h2 className={clsx("mt-1.5 font-semibold text-slate-900 leading-[1.1] tracking-[-0.03em] [text-wrap:balance]", h1)}>{q.title}</h2>
           {q.hint && <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-slate-600">{q.hint}</p>}
 
           {q.kind === "choice" ? (
@@ -299,8 +305,11 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
               className="mt-6"
               onSubmit={(e) => {
                 e.preventDefault();
-                const v = Math.round(Number(num.replace(/\./g, "").replace(",", ".")));
-                if (!Number.isFinite(v) || v < q.min || v > q.max) return;
+                const v = num === "" ? NaN : Math.round(Number(num));
+                if (!Number.isFinite(v)) return setNumErr("Skriv et beløb for at fortsætte.");
+                if (v < q.min) return setNumErr(`Beløbet skal være mindst ${kr(q.min)}.`);
+                if (v > q.max) return setNumErr(`Beløbet kan højst være ${kr(q.max)}.`);
+                setNumErr(null);
                 answer(q.key, String(v));
               }}
             >
@@ -308,13 +317,16 @@ export function JourneyFlow({ initialUrl, variant, onClose }: { initialUrl?: str
                 <span className="sr-only">{q.title}</span>
                 <input
                   value={num ? Number(num.replace(/\./g, "")).toLocaleString("da-DK") : ""}
-                  onChange={(e) => setNum(e.target.value.replace(/[^\d]/g, ""))}
+                  onChange={(e) => { setNum(e.target.value.replace(/[^\d]/g, "")); setNumErr(null); }}
                   inputMode="numeric"
+                  aria-invalid={!!numErr}
+                  aria-describedby={numErr ? "journey-num-err" : undefined}
                   className="h-16 w-full rounded-2xl border border-slate-200 bg-white pl-5 pr-24 text-[24px] font-semibold tabular-nums shadow-card outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                 />
                 <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[15px] text-slate-500">{q.unit}</span>
               </label>
-              {q.suggest ? <p className="mt-2 text-[13px] text-slate-500">Estimat ud fra boligens størrelse og område: {kr(q.suggest)} om måneden.</p> : null}
+              {numErr && <p id="journey-num-err" role="alert" className="mt-2 text-[14px] font-medium text-rose-600">{numErr}</p>}
+              {q.suggest ? <p className="mt-2 text-[13px] text-slate-500">{listing?.monthlyRent ? "Lejen ifølge annoncen" : "Estimat ud fra boligens størrelse og område"}: {kr(q.suggest)} om måneden.</p> : null}
               <button type="submit" className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[15px] font-semibold text-white shadow-btn ring-1 ring-inset ring-white/10 hover:bg-blue-700 active:translate-y-px sm:w-auto sm:px-7">
                 Fortsæt <ArrowRight size={16} />
               </button>
