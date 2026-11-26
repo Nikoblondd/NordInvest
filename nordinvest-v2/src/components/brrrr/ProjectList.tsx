@@ -9,15 +9,12 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
-import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Icon } from "@astryxdesign/core/Icon";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { NumberInput as AxNumberInput } from "@astryxdesign/core/NumberInput";
 import { clsx } from "@/lib/clsx";
@@ -30,8 +27,7 @@ const mio = (n: number) => `${(n / 1e6).toLocaleString("da-DK", { minimumFractio
 const when = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short" });
 const EQ_KEY = "ni_equity";
 
-const VERDICT_TONE: Record<string, "success" | "warning" | "error"> = { koeb: "success", forhandl: "warning", drop: "error" };
-const SEG = ["#2F5D50", "#4F7F6F", "#7AA394", "#A6C4B8", "#C9DCD4"];
+const SEG = ["#17603A", "#2C9460", "#4CC283", "#9AD9B4", "#CDEBD8"];
 
 const kind = (p: ProjectSummary) => p.verdict?.split(":")[0] ?? null;
 /** Own money needed: the saved figure, or 20 % down + about 3 % costs when the project is not calculated yet. */
@@ -138,33 +134,37 @@ export function ProjectList({ me, projects, drafts = [] }: { me: string; firstNa
             const mine = p.owner === me;
             const k = kind(p);
             return (
-              <div key={p.id} className="ni-rise relative" style={{ ["--i" as string]: Math.min(i, 8) }}>
-                <ClickableCard label={`Åbn ${p.address}`} href={`/app/projekter/${p.id}`} padding={0} height="100%" className="card-open overflow-hidden">
-                  <AspectRatio ratio={16 / 9} fit="cover">
-                    {p.image ? <img src={p.image} alt="" className="card-photo photo-in" loading="lazy" /> : <span />}
-                  </AspectRatio>
-                  <VStack gap={3} padding={4}>
-                    <VStack gap={0.5}>
-                      <Text type="label" maxLines={1}>{p.title}</Text>
-                      <Text type="supporting" maxLines={1}>{p.address}</Text>
-                    </VStack>
-                    <Grid columns={3} gap={2}>
+              <div key={p.id} className="ni-rise group relative" style={{ ["--i" as string]: Math.min(i, 8) }}>
+                <Link href={`/app/projekter/${p.id}`} aria-label={`Åbn ${p.address}`} className="ni-gcard flex h-full flex-col rounded-[26px] p-2">
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-slate-100">
+                    {p.image
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={p.image} alt="" className="photo-in h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.23,1,.32,1)] group-hover:scale-[1.04]" loading="lazy" />
+                      : <span className="flex h-full items-center justify-center text-slate-400"><FolderOpen size={28} strokeWidth={1.5} /></span>}
+                    <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+                      <span className={clsx("ni-chip-glass", k && `ni-tone-${k}`)}>{p.verdict ? (p.verdict.split(":").slice(1).join(":") || p.verdict) : "Ikke regnet færdig"}</span>
+                      {p.shared && <span className="ni-chip-glass"><Users size={12} strokeWidth={2.2} />Fælles</span>}
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col px-2.5 pb-1.5 pt-3.5">
+                    <h3 className="truncate font-[family-name:var(--font-display)] text-[19px] font-semibold tracking-[-0.02em] text-slate-900">{p.title}</h3>
+                    <p className="truncate text-[14px] text-slate-500">{p.address}</p>
+                    <dl className="ni-well mt-3.5 grid grid-cols-3 gap-2 rounded-[16px] px-3 py-2.5">
                       <Stat label="Pris" value={p.price ? tkr(p.price) : "–"} />
                       <Stat label="Værdi efter" value={p.stats?.value ? tkr(p.stats.value) : "–"} />
-                      <Stat label="Cash flow" value={p.stats?.cashflow != null ? `${Math.round(p.stats.cashflow).toLocaleString("da-DK")} kr` : "–"} />
-                    </Grid>
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      {p.verdict
-                        ? <Badge variant={VERDICT_TONE[k ?? ""] ?? "neutral"} label={p.verdict.split(":").slice(1).join(":") || p.verdict} />
-                        : <Badge variant="neutral" label="Ikke regnet færdig" />}
-                      {need != null && k !== "drop" && <Badge variant={ok ? "success" : "neutral"} label={ok ? "Råd til" : `Mangler ${tkr(need - equity)}`} />}
-                      {p.shared && <Badge variant="neutral" label="Fælles" icon={<Icon icon={Users} size="xsm" />} />}
-                    </HStack>
-                    <Text type="supporting">{p.updatedBy.split(" ")[0]} · {when(p.updatedAt)}</Text>
-                  </VStack>
-                </ClickableCard>
+                      <Stat label="Cash flow/md." value={p.stats?.cashflow != null ? `${p.stats.cashflow > 0 ? "+" : ""}${Math.round(p.stats.cashflow).toLocaleString("da-DK")} kr` : "–"}
+                        tone={p.stats?.cashflow == null ? undefined : p.stats.cashflow >= 0 ? "up" : "down"} />
+                    </dl>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                      {need != null && k !== "drop"
+                        ? <span className={clsx("ni-pill", ok ? "ni-pill-ok" : "")}>{ok ? "Råd til" : `Mangler ${tkr(need - equity)}`}</span>
+                        : <span />}
+                      <span className="truncate text-[12px] text-slate-500">{p.updatedBy.split(" ")[0]} · {when(p.updatedAt)}</span>
+                    </div>
+                  </div>
+                </Link>
                 {mine && (
-                  <div className="absolute right-3 top-3 z-10 opacity-0 transition-opacity focus-within:opacity-100 [div:hover>&]:opacity-100 [@media(hover:none)]:opacity-100">
+                  <div className="absolute right-4 top-4 z-10 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                     <IconButton label={`Slet ${p.title}`} icon={<Icon icon={Trash2} />} variant="secondary" size="sm" onClick={() => setAsk(p.id)} />
                   </div>
                 )}
@@ -235,11 +235,11 @@ export function ProjectList({ me, projects, drafts = [] }: { me: string; firstNa
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
   return (
-    <VStack gap={0}>
-      <Text type="supporting" size="xsm">{label}</Text>
-      <Text type="label" maxLines={1}>{value}</Text>
-    </VStack>
+    <div className="min-w-0">
+      <dt className="text-[12px] text-slate-500">{label}</dt>
+      <dd className={clsx("truncate text-[15px] font-semibold tabular-nums", tone === "up" ? "text-emerald-700" : tone === "down" ? "text-rose-700" : "text-slate-900")}>{value}</dd>
+    </div>
   );
 }

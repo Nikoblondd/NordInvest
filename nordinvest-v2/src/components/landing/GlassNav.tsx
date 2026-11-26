@@ -6,6 +6,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import { hasAuthCookie } from "@/lib/supabase/lazy";
 import { BrandMark } from "./BrandMark";
+import { LangToggle } from "@/components/i18n/LangToggle";
 
 const LINKS = [
   { href: "/funktioner", label: "Funktioner" },
@@ -27,7 +28,12 @@ export function Wordmark({ className }: { className?: string }) {
  * A floating glass bar: mint glass over the green hero, white glass once the page scrolls on.
  * On phones the links open in a glass panel under the bar.
  */
-export function GlassNav() {
+/** For pages without the green hero: the same bar in white glass, with a spacer so content starts below it. */
+export function GlassNavSolid({ lang = false }: { lang?: boolean } = {}) {
+  return (<><GlassNav solid lang={lang} /><div aria-hidden="true" className="h-[76px] sm:h-[88px]" /></>);
+}
+
+export function GlassNav({ solid = false, lang = false }: { solid?: boolean; lang?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [member, setMember] = useState(false);
@@ -52,7 +58,7 @@ export function GlassNav() {
         aria-label="Hovedmenu"
         className={clsx(
           "ni-glass mx-auto flex h-[60px] max-w-[1392px] items-center justify-between gap-3 rounded-full pl-5 pr-2 transition-[background-color,box-shadow,border-color] duration-300 sm:h-[64px] sm:pl-6",
-          scrolled || open ? "ni-glass-light" : "ni-glass-mint",
+          solid || scrolled || open ? "ni-glass-light" : "ni-glass-mint",
         )}
       >
         <Link href="/?forside" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1311]" aria-label="NordInvest, forside"><Wordmark /></Link>
@@ -62,6 +68,7 @@ export function GlassNav() {
           ))}
         </div>
         <div className="flex items-center gap-1.5">
+          {lang && <span className="hidden xl:block"><LangToggle /></span>}
           <Link href={member ? "/app" : "/auth/login?next=/app"} prefetch={false} className="hidden min-h-[44px] items-center rounded-full px-4 text-[15px] font-semibold text-[#0F1311] transition-colors hover:bg-[#0F1311]/[0.06] sm:inline-flex">{member ? "Åbn NordInvest" : "Log ind"}</Link>
           <Link href="/adgang" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0F1311] px-4 text-[15px] font-semibold text-white transition-[transform,background-color] hover:bg-[#232826] active:scale-[0.98] sm:min-h-[48px] sm:px-5">
             <span className="sm:hidden">Få adgang</span><span className="hidden sm:inline">Anmod om adgang</span>

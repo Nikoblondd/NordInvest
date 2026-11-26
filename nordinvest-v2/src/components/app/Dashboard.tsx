@@ -10,15 +10,12 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
-import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 import { Ticker } from "@/components/brrrr/Ticker";
 import type { ProjectSummary } from "@/lib/brrrr/project";
 
@@ -46,7 +43,6 @@ const greeting = () => {
 };
 const today = () => { const t = new Intl.DateTimeFormat("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date()); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-const VERDICT_TONE: Record<string, "success" | "warning" | "error"> = { koeb: "success", forhandl: "warning", drop: "error" };
 
 const TOOLS = [
   { href: "/app/find/under", label: "Under markedsværdi", text: "Boliger til salg, værdisat ud fra handler", Icon: TrendingDown },
@@ -89,25 +85,24 @@ export function Dashboard({ me, firstName, projects, hits, freshCount, agentCoun
           ) : (
             <Grid columns={{ minWidth: 240, max: 2 }} gap={4}>
               {recent.map((p, i) => {
-                const tone = p.verdict ? VERDICT_TONE[p.verdict.split(":")[0]] : undefined;
                 return (
-                  <ClickableCard key={p.id} label={p.title} href={`/app/projekter/${p.id}`} padding={0} className="rise-in card-open overflow-hidden" style={{ "--i": 2 + i } as React.CSSProperties}>
-                    <AspectRatio ratio={16 / 9} fit="cover">
+                  <Link key={p.id} href={`/app/projekter/${p.id}`} aria-label={p.title} className="ni-gcard rise-in group flex flex-col rounded-[24px] p-1.5" style={{ "--i": 2 + i } as React.CSSProperties}>
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-[19px] bg-slate-100">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.image ? <img src={p.image} alt="" loading="lazy" className="card-photo photo-in" /> : <span />}
-                    </AspectRatio>
-                    <VStack gap={2} padding={4}>
-                      <HStack justify="between" vAlign="start" gap={3}>
-                        <Text type="label" maxLines={1}>{p.title}</Text>
-                        <Text type="label" textWrap="nowrap">{kr(p.price)}</Text>
-                      </HStack>
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        {p.verdict && <Badge variant={tone ?? "neutral"} label={p.verdict.split(":").slice(1).join(":") || p.verdict} />}
-                        {p.shared && <Badge variant="neutral" label="Fælles" icon={<Icon icon={Users} size="xsm" />} />}
-                        <Text type="supporting"><span suppressHydrationWarning>{p.owner === me ? "" : `${p.updatedBy.split(" ")[0]} · `}Rettet {ago(p.updatedAt)}</span></Text>
-                      </HStack>
-                    </VStack>
-                  </ClickableCard>
+                      {p.image ? <img src={p.image} alt="" loading="lazy" className="photo-in h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.23,1,.32,1)] group-hover:scale-[1.04]" /> : <span />}
+                      <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
+                        {p.verdict && <span className={`ni-chip-glass ni-tone-${p.verdict.split(":")[0]}`}>{p.verdict.split(":").slice(1).join(":") || p.verdict}</span>}
+                        {p.shared && <span className="ni-chip-glass"><Users size={12} strokeWidth={2.2} />Fælles</span>}
+                      </div>
+                    </div>
+                    <div className="px-2.5 pb-2 pt-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h3 className="truncate font-[family-name:var(--font-display)] text-[17px] font-semibold tracking-[-0.02em] text-slate-900">{p.title}</h3>
+                        <span className="shrink-0 text-[15px] font-semibold tabular-nums text-slate-900">{kr(p.price)}</span>
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-slate-500" suppressHydrationWarning>{p.owner === me ? "" : `${p.updatedBy.split(" ")[0]} · `}Rettet {ago(p.updatedAt)}</p>
+                    </div>
+                  </Link>
                 );
               })}
             </Grid>
@@ -142,13 +137,11 @@ export function Dashboard({ me, firstName, projects, hits, freshCount, agentCoun
         <Heading level={3} accessibilityLevel={2}>Værktøjer</Heading>
         <Grid columns={{ minWidth: 190, max: 5 }} gap={3}>
           {TOOLS.map(({ href, label, text, Icon: I }) => (
-            <ClickableCard key={href} label={label} href={href} padding={4}>
-              <VStack gap={2}>
-                <Icon icon={I} color="accent" />
-                <Text type="label">{label}</Text>
-                <Text type="supporting">{text}</Text>
-              </VStack>
-            </ClickableCard>
+            <Link key={href} href={href} className="ni-gcard group flex flex-col rounded-[22px] p-4">
+              <span className="ni-iconchip"><I size={18} strokeWidth={1.9} /></span>
+              <span className="mt-4 text-[15px] font-semibold text-slate-900">{label}</span>
+              <span className="mt-1 text-[13px] leading-snug text-slate-500">{text}</span>
+            </Link>
           ))}
         </Grid>
       </VStack>

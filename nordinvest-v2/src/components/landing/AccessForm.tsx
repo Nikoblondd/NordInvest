@@ -64,24 +64,24 @@ export function AccessForm({ source = "adgang", role: initialRole }: { source?: 
 
   if (state === "sent") {
     return (
-      <div ref={doneRef} tabIndex={-1} className="rounded-2xl bg-white p-6 text-slate-900 shadow-[0_30px_80px_-30px_rgba(11,27,51,0.5)] outline-none sm:p-8">
+      <div ref={doneRef} tabIndex={-1} className="ni-form-card rounded-[28px] p-6 text-[#0F1311] outline-none sm:p-8">
         <CheckCircle2 className="text-emerald-600" size={32} />
         <h2 className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">Tak. Din anmodning er modtaget.</h2>
         <p className="mt-2 text-[16px] leading-relaxed text-slate-600">Du hører fra os inden for en arbejdsdag. Du har også fået en bekræftelse på mail.</p>
-        <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-4 text-[15px] font-semibold hover:border-slate-400">Tilbage til forsiden</Link>
+        <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center rounded-full border border-slate-300 px-5 text-[15px] font-semibold hover:border-slate-400">Tilbage til forsiden</Link>
       </div>
     );
   }
 
-  const input = (bad?: string) => `h-12 w-full rounded-lg border bg-white px-3.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${bad ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100" : "border-slate-300 focus:border-blue-600 focus:ring-blue-100"}`;
-  const chip = (on: boolean) => `min-h-[44px] rounded-lg border px-3.5 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${on ? "border-ink bg-ink text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`;
+  const input = (bad?: string) => `h-12 w-full rounded-xl border bg-white/90 px-3.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${bad ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100" : "border-slate-300 focus:border-[#17603A] focus:ring-[#2C9460]/20"}`;
+  const chip = (on: boolean) => `min-h-[44px] rounded-full border px-4 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C9460]/40 ${on ? "border-[#0F1311] bg-[#0F1311] text-white" : "border-slate-300 bg-white/90 text-slate-700 hover:border-slate-400"}`;
   const Err = ({ k }: { k: keyof FieldErrors }) => (errors[k] ? <p id={`af-${k}-err`} className="mt-1.5 text-[13px] font-medium text-rose-600">{errors[k]}</p> : null);
   const label = "text-[14px] font-medium text-slate-700";
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="rounded-2xl bg-white p-5 text-slate-900 shadow-[0_30px_80px_-30px_rgba(11,27,51,0.5)] sm:p-8">
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Anmod om adgang</h2>
-      <p className="mt-1 text-[15px] text-slate-500">Tager 2 minutter. Har du allerede en konto? <Link href="/auth/login?next=%2Fapp" prefetch={false} className="font-semibold text-blue-700 underline underline-offset-2">Log ind</Link></p>
+    <form ref={formRef} onSubmit={submit} noValidate className="ni-form-card rounded-[28px] p-5 text-[#0F1311] sm:p-8">
+      <h2 className="font-[family-name:var(--font-display)] text-[26px] font-bold tracking-[-0.03em]">Anmod om adgang</h2>
+      <p className="mt-1 text-[15px] text-slate-500">Tager 2 minutter. Har du allerede en konto? <Link href="/auth/login?next=%2Fapp" prefetch={false} className="font-semibold text-[#17603A] underline underline-offset-2">Log ind</Link></p>
 
       {/* Hidden from people; bots fill it in. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden"><label>Hjemmeside<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
@@ -92,7 +92,7 @@ export function AccessForm({ source = "adgang", role: initialRole }: { source?: 
           {ROLES.map((r, i) => (
             <button key={r.id} type="button" role="radio" aria-checked={role === r.id} data-field={i === 0 ? "role" : undefined}
               onClick={() => { setRole(r.id); setGoals([]); setErrors((e) => ({ ...e, role: undefined })); }}
-              className={`min-h-[44px] rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${role === r.id ? "border-ink bg-ink text-white" : "border-slate-300 bg-white text-slate-800 hover:border-slate-400"}`}>
+              className={`min-h-[44px] rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C9460]/40 ${role === r.id ? "border-[#0F1311] bg-[#0F1311] text-white" : "border-slate-300 bg-white/90 text-slate-800 hover:border-slate-400"}`}>
               <span className="block text-[15px] font-semibold">{r.label}</span>
               <span className={`mt-0.5 block text-[13px] leading-snug ${role === r.id ? "text-white/70" : "text-slate-500"}`}>{r.lead}</span>
             </button>
@@ -139,10 +139,10 @@ export function AccessForm({ source = "adgang", role: initialRole }: { source?: 
       </div>
 
       {state === "error" && (
-        <p role="alert" className="mt-5 rounded-lg bg-rose-50 px-4 py-3 text-[15px] text-rose-800">Anmodningen kunne ikke sendes. Prøv igen, eller skriv til contact@nordinvest.io.</p>
+        <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-[15px] text-rose-800">Anmodningen kunne ikke sendes. Prøv igen, eller skriv til contact@nordinvest.io.</p>
       )}
 
-      <button type="submit" disabled={state === "sending"} className="mt-6 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-[16px] font-semibold text-white transition-colors hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 active:translate-y-px disabled:opacity-70">
+      <button type="submit" disabled={state === "sending"} className="mt-6 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0F1311] px-5 text-[16px] font-semibold text-white transition-[transform,background-color] hover:bg-[#232826] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F1311]/20 active:scale-[0.99] disabled:opacity-70">
         {state === "sending" ? <><Loader2 size={18} className="animate-spin" /> Sender</> : "Send anmodning"}
       </button>
       <p className="mt-3 text-[13px] leading-relaxed text-slate-500">

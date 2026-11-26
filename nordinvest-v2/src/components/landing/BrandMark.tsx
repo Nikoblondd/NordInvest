@@ -1,10 +1,14 @@
-/** The NordInvest mark: an N on a rounded square with a green dot. Plain SVG, safe in server components. */
-export function BrandMark({ size = 26, tone = "ink" }: { size?: number; tone?: "ink" | "green" }) {
+/**
+ * NordInvest's own logo mark (the N with the leaf and the dot), traced from public/bimi-logo.svg.
+ * It takes the text colour, so it is ink on light surfaces and white on dark ones.
+ * Plain SVG, safe in server components.
+ */
+export function BrandMark({ size = 26, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" className="shrink-0">
-      <rect width="120" height="120" rx="32" fill={tone === "ink" ? "#0F1311" : "#17603A"} />
-      <path d="M30 92V36h11l36 37V36h11v56H77L41 55v37H30z" fill="#FBF7EE" />
-      <circle cx="90" cy="28" r="9" fill={tone === "ink" ? "#4CC283" : "#B9EFCD"} />
+    <svg width={size} height={size} viewBox="140 150 990 990" aria-hidden="true" className={className ? `shrink-0 ${className}` : "shrink-0"} fill="currentColor">
+      <g transform="translate(0,1276) scale(0.1,-0.1)">
+        <path d="M9635 10985 c-488 -72 -909 -445 -1050 -929 -39 -135 -49 -217 -49 -376 2 -317 106 -595 312 -834 381 -440 1018 -577 1537 -332 296 140 525 378 651 677 171 405 128 864 -115 1225 -153 228 -374 404 -627 499 -206 77 -438 102 -659 70z M3811 7912 c-18 -9 -39 -28 -47 -42 -7 -14 -507 -1325 -1111 -2915 -703 -1853 -1099 -2906 -1101 -2935 -3 -37 1 -50 21 -72 44 -48 80 -51 472 -45 368 6 491 16 694 58 590 120 1159 477 1567 984 268 333 407 599 645 1235 40 107 75 198 79 202 3 4 213 -537 465 -1203 265 -696 469 -1221 481 -1234 12 -13 39 -28 60 -34 42 -12 2335 -16 2393 -5 17 4 41 17 54 30 30 30 2237 5833 2237 5882 0 46 -25 78 -76 98 -40 15 -82 16 -417 11 -492 -8 -667 -32 -976 -134 -560 -184 -1071 -578 -1433 -1103 -182 -264 -284 -471 -461 -940 -119 -315 -119 -314 -128 -299 -4 8 -210 550 -458 1204 -249 655 -456 1200 -461 1213 -6 13 -29 32 -53 42 -41 19 -78 20 -1227 20 -1109 0 -1187 -1 -1219 -18z m578 -1819 c287 -755 521 -1375 521 -1378 0 -11 -302 -800 -342 -895 -392 -922 -1156 -1541 -2058 -1666 -122 -17 -680 -32 -680 -18 0 21 2026 5342 2031 5336 4 -4 241 -625 528 -1379z m5201 -640 c0 -5 -284 -753 -630 -1663 l-629 -1655 -1052 -3 c-1026 -2 -1051 -2 -1046 17 2 10 282 749 621 1642 l617 1624 992 0 c989 0 992 0 1052 22 70 24 75 26 75 16z" />
+      </g>
     </svg>
   );
 }

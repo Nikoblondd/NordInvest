@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Wordmark } from "@/components/landing/GlassNav";
 import { useRouter } from "next/navigation";
 import { pendingDest } from "@/lib/checkout-intent";
 import { useEffect, useState } from "react";
@@ -20,10 +21,10 @@ function LoginLink() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="mt-4 w-full text-center text-sm font-medium text-slate-500 hover:text-slate-800">Glemt adgangskode? Få et login-link på mail</button>;
-  if (state === "sent") return <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-2.5 text-center text-sm text-emerald-800">Har du en konto med adgang, får du et login-link om lidt. Tjek også spam.</p>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-[44px] w-full text-center text-sm font-semibold text-[#0F1311] underline-offset-2 hover:underline">Glemt adgangskode? Få et login-link på mail</button>;
+  if (state === "sent") return <p role="status" className="mt-4 rounded-2xl bg-white/90 px-3 py-2.5 text-center text-sm text-emerald-800">Har du en konto med adgang, får du et login-link om lidt. Tjek også spam.</p>;
   return (
-    <form className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3" onSubmit={async (e) => {
+    <form className="ni-form-card mt-4 space-y-2 rounded-2xl p-3" onSubmit={async (e) => {
       e.preventDefault();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return;
       setState("sending");
@@ -141,16 +142,17 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-16">
+    <div className="min-h-[100dvh] bg-white p-2 sm:p-3">
+    <div className="ni-grain relative isolate flex min-h-[calc(100dvh-16px)] items-center justify-center overflow-hidden rounded-[28px] bg-[#2C9460] px-5 py-16 sm:min-h-[calc(100dvh-24px)] sm:rounded-[32px]">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
-          <Link href="/" className="text-2xl font-bold tracking-tight text-slate-900">
-            NordInvest
+          <Link href="/" aria-label="NordInvest, forside" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1311]">
+            <Wordmark className="text-[26px]" />
           </Link>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50">
-          <h1 className="text-center text-2xl font-bold tracking-tight text-slate-900">
+        <div className="ni-form-card rounded-[28px] p-8">
+          <h1 className="text-center font-[family-name:var(--font-display)] text-[28px] font-bold tracking-[-0.03em] text-[#0F1311]">
             {isSignup ? "Opret din gratis konto" : "Log ind på NordInvest"}
           </h1>
           <p className="mt-2 text-center text-sm text-slate-500">
@@ -191,7 +193,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
             <button
               onClick={() => oauth("linkedin_oidc")}
               disabled={!!loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#0A66C2] px-4 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {loading === "linkedin" ? <Loader2 size={18} className="animate-spin" /> : <LinkedInIcon />}
               Fortsæt med LinkedIn
@@ -199,7 +201,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
             <button
               onClick={() => oauth("google")}
               disabled={!!loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-60"
             >
               {loading === "google" ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
               Fortsæt med Google
@@ -215,7 +217,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
           {!showEmail ? (
             <button
               onClick={() => setShowEmail(true)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="w-full rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               Fortsæt med email
             </button>
@@ -237,7 +239,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
               <button
                 type="submit"
                 disabled={!!loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-btn ring-1 ring-inset ring-white/10 transition-colors hover:bg-blue-700 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0F1311] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#232826] disabled:opacity-60"
               >
                 {loading === "email" && <Loader2 size={18} className="animate-spin" />}
                 {isSignup ? "Opret konto" : "Log ind"}
@@ -245,7 +247,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
             </form>
           )}
 
-          <p className="mt-6 text-center text-xs text-slate-400">
+          <p className="mt-6 text-center text-xs text-slate-500">
             Ved at fortsætte accepterer du vores{" "}
             <Link href="/juridisk/vilkaar" className="underline hover:text-slate-600">vilkår</Link> og{" "}
             <Link href="/juridisk/privatlivspolitik" className="underline hover:text-slate-600">privatlivspolitik</Link>.
@@ -253,14 +255,15 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
         </div>
 
         {!isSignup && <LoginLink />}
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="mt-4 text-center text-sm text-[#0F1311]">
           {isSignup ? (
-            <>Har du allerede en konto? <Link href="/auth/login" className="font-medium text-blue-600 hover:text-blue-700">Log ind</Link></>
+            <>Har du allerede en konto? <Link href="/auth/login" className="font-semibold underline underline-offset-2">Log ind</Link></>
           ) : (
-            <>Ny hos NordInvest? <Link href="/adgang" className="font-medium text-blue-600 hover:text-blue-700">Anmod om adgang</Link></>
+            <>Ny hos NordInvest? <Link href="/adgang" className="font-semibold underline underline-offset-2">Anmod om adgang</Link></>
           )}
         </p>
       </div>
+    </div>
     </div>
   );
 }
