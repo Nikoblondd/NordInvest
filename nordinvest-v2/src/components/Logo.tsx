@@ -1,10 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
+import { BrandMark } from "./landing/BrandMark";
 import { clsx } from "@/lib/clsx";
 
-// Server component — no client JS, no runtime "does this file exist?" probe.
-// Statically references /public/nordinvest-logo.png so Next optimizes it once
-// (AVIF/WebP) and inlines the correct <img> markup on every page.
+// Server component: the brand mark as inline SVG, no image request.
 
 function Mark({ size, variant }: { size: number; variant: "dark" | "light" }) {
   // Only the dark mark exists as a PNG today. The light variant falls back to
@@ -17,16 +15,7 @@ function Mark({ size, variant }: { size: number; variant: "dark" | "light" }) {
       </svg>
     );
   }
-  return (
-    <Image
-      src="/nordinvest-logo.png"
-      alt="NordInvest"
-      width={size}
-      height={size}
-      priority
-      className="object-contain mix-blend-multiply"
-    />
-  );
+  return <BrandMark size={size} />;
 }
 
 export function Logo({
@@ -45,8 +34,8 @@ export function Logo({
       <Mark size={size} variant={variant} />
       <span
         className={clsx(
-          "text-xl font-bold tracking-tight",
-          variant === "light" ? "text-white" : "text-slate-900",
+          "font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.03em]",
+          variant === "light" ? "text-white" : "text-[#0F1311]",
         )}
       >
         NordInvest

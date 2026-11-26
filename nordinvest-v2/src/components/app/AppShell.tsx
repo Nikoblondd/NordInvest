@@ -6,7 +6,7 @@ import { Calculator, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid
 import { AppShell as AstryxShell } from "@astryxdesign/core/AppShell";
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { TopNav } from "@astryxdesign/core/TopNav";
-import { BrandMark } from "@/components/landing/GlassNav";
+import { BrandMark } from "@/components/landing/BrandMark";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
