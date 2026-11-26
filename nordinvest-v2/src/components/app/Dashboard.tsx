@@ -168,7 +168,7 @@ function StartFromLink() {
         <p className="mt-2 max-w-[30rem] text-[16px] leading-relaxed text-[#0F1311]">Indsæt linket fra Boligsiden eller mæglerens side. Værdi, BBR, plantegning og leje hentes på under et minut.</p>
         <form className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <label htmlFor="start-link" className="sr-only">Link til boligen</label>
-          <div className={`ni-glass flex h-[52px] min-w-0 items-center gap-2 rounded-full bg-[#FFFFFF]/90 px-5 sm:flex-1 ${err ? "ring-2 ring-[#B3261E]" : ""}`}>
+          <div className={`flex h-[52px] min-w-0 items-center gap-2 rounded-full bg-[#FFFFFF]/90 px-5 shadow-[inset_0_1px_0_#fff,0_8px_24px_-12px_rgba(11,45,28,0.4)] sm:flex-1 ${err ? "ring-2 ring-[#B3261E]" : ""}`}>
             <Link2 size={17} className="shrink-0 text-[#0F1311]" aria-hidden />
             <input id="start-link" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => { setUrl(e.target.value); setErr(null); }}
               placeholder={typed || "https://"} aria-invalid={!!err} aria-describedby={err ? "start-err" : undefined}

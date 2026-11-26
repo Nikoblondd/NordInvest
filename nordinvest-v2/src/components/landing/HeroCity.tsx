@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import { House, Pin, Prism, projector, pts, type Shade } from "./iso";
 
 /*
@@ -30,7 +30,8 @@ for (let i = -3; i <= 5; i++) for (let j = -3; j <= 5; j++) blocks.push({ bx: i 
 // The block the plate sits in.
 const HERO = { bx: 2 * PITCH, by: 1 * PITCH };
 
-export function HeroCity({ className, anchor = "xMidYMid slice", chips = false }: { className?: string; anchor?: string; chips?: boolean }) {
+/** Memoised: the picture is static, so a parent that re-renders often (a typed placeholder) never redraws it. */
+export const HeroCity = memo(function HeroCity({ className, anchor = "xMidYMid slice", chips = false }: { className?: string; anchor?: string; chips?: boolean }) {
   const fid = `hc-soft-${useId().replace(/:/g, "")}`;
   return (
     <div className={className}>
@@ -101,7 +102,7 @@ export function HeroCity({ className, anchor = "xMidYMid slice", chips = false }
       </svg>
     </div>
   );
-}
+});
 
 /** A glass label drawn in the picture, centred above `at`. */
 function Chip({ fid, at, label, value, i, place }: { fid: string; at: [number, number]; label: string; value: string; i: number; place: "above" | "below" | "left" }) {

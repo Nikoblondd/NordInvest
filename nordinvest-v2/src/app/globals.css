@@ -752,12 +752,12 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
   .ni-glass-light { background-color: rgb(255, 255, 255); }
 }
 /* Film grain: a fixed noise layer over a coloured surface. */
-.ni-grain::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.42; mix-blend-mode: soft-light;
+.ni-grain::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.1; transform: translateZ(0);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .ni-grain > * { position: relative; z-index: 2; }
 .ni-grain > .absolute { position: absolute; }
-@keyframes niBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-.ni-bob { animation: niBob 3.6s cubic-bezier(.45,0,.55,1) infinite; animation-delay: var(--d, 0s); transform-box: fill-box; }
+@keyframes niBob { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.ni-bob { animation: niBob 700ms cubic-bezier(.23,1,.32,1) both; animation-delay: calc(var(--d, 0s) + 300ms); transform-box: fill-box; }
 @keyframes niTile { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .ni-tile { animation: niTile 700ms cubic-bezier(.23,1,.32,1) both; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
 @media (prefers-reduced-motion: reduce) { .ni-bob, .ni-tile { animation: none; } }
@@ -830,12 +830,11 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
   }
 }
 
-.ni-app-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--g-wash), var(--g-bg); }
-.ni-app-bg::after { content: ""; position: absolute; inset: 0; opacity: 0.35; mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E"); }
+.ni-app-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--g-wash), var(--g-bg); transform: translateZ(0); contain: strict; }
+/* (no grain layer here: a full-screen blended layer costs a repaint on every scroll frame) */
 
 .ni-pane { background: var(--g-pane); border: 1px solid var(--g-edge); box-shadow: var(--g-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+  -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
 .ni-pane-strong { background: var(--g-pane-strong); }
 .ni-well { background: var(--g-well); box-shadow: inset 0 0 0 1px var(--g-line); }
 .ni-scrim { background: rgba(10, 14, 12, 0.28); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: niFade 200ms ease-out both; }
@@ -896,7 +895,6 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 [data-app-root] #indhold .astryx-card:not(.ni-grain),
 [data-app-root] #indhold :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-\[20px\], .rounded-\[22px\], .rounded-\[24px\], .rounded-\[28px\]).border.bg-white {
   background: var(--g-card); border-color: var(--g-edge); box-shadow: var(--g-card-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
 }
 [data-app-root] #indhold :is(a, button).astryx-card:hover,
 [data-app-root] #indhold a:is(.rounded-xl, .rounded-2xl, .rounded-3xl).border.bg-white:hover { background: var(--g-card-hover); }
@@ -906,13 +904,11 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 
 /* Glass cards built for the app (project cards and the like). */
 .ni-gcard { background: var(--g-card); border: 1px solid var(--g-edge); box-shadow: var(--g-card-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
-  transition: transform 320ms cubic-bezier(.23, 1, .32, 1), box-shadow 320ms, background-color 200ms; }
-.ni-gcard:hover { background: var(--g-card-hover); transform: translateY(-2px); box-shadow: var(--g-card-shadow), 0 24px 44px -26px rgba(23, 60, 40, 0.45); }
+  transition: transform 260ms cubic-bezier(.23, 1, .32, 1), background-color 200ms; }
+.ni-gcard:hover { background: var(--g-card-hover); transform: translateY(-2px); }
 .ni-gcard:focus-visible { outline: 2px solid #17603A; outline-offset: 3px; }
 .ni-chip-glass { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
-  color: #0F1311; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%); box-shadow: 0 4px 12px -6px rgba(15, 19, 17, 0.35); }
+  color: #0F1311; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 4px 12px -6px rgba(15, 19, 17, 0.35); }
 .ni-chip-glass.ni-tone-koeb::before, .ni-chip-glass.ni-tone-forhandl::before, .ni-chip-glass.ni-tone-drop::before { content: ""; width: 7px; height: 7px; border-radius: 99px; }
 .ni-tone-koeb::before { background: #17733F; }
 .ni-tone-forhandl::before { background: #D9962A; }
@@ -933,9 +929,8 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 .ni-step-num-on { background: #17603A; color: #FFFFFF; }
 [data-app-root].theme-dark .ni-step-num-on { background: #4CC283; color: #0F1311; }
 @media (prefers-color-scheme: dark) { [data-app-root].theme-auto .ni-step-num-on { background: #4CC283; color: #0F1311; } }
-.ni-form-card { background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: inset 0 1px 0 #fff, 0 30px 70px -30px rgba(11, 45, 28, 0.55), 0 2px 8px -2px rgba(11, 45, 28, 0.12);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); }
+.ni-form-card { background: rgba(250, 253, 251, 0.96); border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 #fff, 0 30px 70px -30px rgba(11, 45, 28, 0.55), 0 2px 8px -2px rgba(11, 45, 28, 0.12); }
 
 /* Public pages: headings in the display face, like the front page and the app. */
 :where(h1, h2) { font-family: var(--font-display, inherit); }
