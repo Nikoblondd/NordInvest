@@ -220,7 +220,7 @@ function Metric({ v, k, tone }: { v: string; k: string; tone?: string }) {
 }
 
 function DealCard({ d, dp, ir, saved, onSave }: { d: AnalyzedDeal; dp: string; ir: string; saved?: SaveState; onSave?: () => void }) {
-  const cfTone = d.cashFlow >= 0 ? "text-emerald-600" : "text-rose-500";
+  const cfTone = d.cashFlow >= 0 ? "text-emerald-700" : "text-rose-600";
   const href = inApp(dealHref(d, dp, ir));
   return (
     <article className="deal-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">
@@ -282,7 +282,7 @@ function CardActions({ href, saved, onSave }: { href: string; saved?: SaveState;
 
 
 function InvestmentCard({ d, dp, ir, saved, onSave }: { d: InvestmentDeal; dp: string; ir: string; saved?: SaveState; onSave?: () => void }) {
-  const cfTone = d.cashFlow >= 0 ? "text-emerald-600" : "text-rose-500";
+  const cfTone = d.cashFlow >= 0 ? "text-emerald-700" : "text-rose-600";
   const href = inApp(investHref(d, dp, ir));
   return (
     <article className="deal-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_10px_28px_-16px_rgba(15,23,42,0.22)] transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(15,23,42,0.06),0_16px_36px_-16px_rgba(15,23,42,0.3)]">

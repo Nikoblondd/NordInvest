@@ -171,8 +171,8 @@
     --_astryx-pre-tempo-duration-slow: 700ms;
     --_astryx-pre-tempo-duration-slow-max: 935ms;
     --_astryx-motion-tempo: 1;
-    --font-family-body: var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif;
-    --font-family-heading: var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif;
+    --font-family-body: var(--font-geist, system-ui), -apple-system, system-ui, sans-serif;
+    --font-family-heading: var(--font-display, system-ui), -apple-system, system-ui, sans-serif;
     --font-family-code: ui-monospace, "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --color-syntax-keyword: light-dark(#6b187c, #efa8ff);
     --color-syntax-string: light-dark(#0b5615, #a4d6a3);
@@ -193,51 +193,51 @@
     --color-syntax-diff-header: transparent;
     --color-syntax-added-marker: var(--color-syntax-punctuation);
     --color-syntax-removed-marker: var(--color-syntax-punctuation);
-    --color-background-surface: light-dark(#FFFDF8, #142019);
-    --color-background-body: light-dark(#F4F1E8, #0C1511);
-    --color-background-card: light-dark(#ffffff, #17261D);
-    --color-background-popover: light-dark(#ffffff, #17261D);
-    --color-background-muted: light-dark(#f3f0ea, #1B2C22);
-    --color-accent: light-dark(#0f3d2e, #C9F56A);
-    --color-accent-muted: light-dark(#afe2cc, #00543e);
+    --color-background-surface: light-dark(#FFFFFF, #141917);
+    --color-background-body: light-dark(#F5F6F4, #0D110F);
+    --color-background-card: light-dark(#ffffff, #181E1B);
+    --color-background-popover: light-dark(#ffffff, #181E1B);
+    --color-background-muted: light-dark(#eff1f0, #1E2521);
+    --color-accent: light-dark(#17603a, #4CC283);
+    --color-accent-muted: light-dark(#b2e2c2, #0b5531);
     --color-neutral: light-dark(#0000000F, #ffffff1A);
     --color-overlay: light-dark(#00000080, #000000CC);
     --color-overlay-hover: light-dark(#0000000d, #ffffff0d);
     --color-overlay-pressed: light-dark(#0000001a, #ffffff1a);
     --color-text-primary: light-dark(#000000, #ffffff);
-    --color-text-secondary: light-dark(#4a463d, #a29e93);
-    --color-text-disabled: light-dark(#958f84, #565249);
-    --color-text-accent: light-dark(#0a634a, #C9F56A);
+    --color-text-secondary: light-dark(#434844, #989d9a);
+    --color-text-disabled: light-dark(#8a8f8b, #4e514f);
+    --color-text-accent: light-dark(#17603a, #6FD39C);
     --color-on-dark: #ffffff;
     --color-on-light: #111111;
-    --color-on-accent: light-dark(#ffffff, #0F3D2E);
-    --color-on-success: light-dark(#13110c, #12110d);
+    --color-on-accent: light-dark(#ffffff, #0F1311);
+    --color-on-success: light-dark(#ffffff, #101110);
     --color-on-error: light-dark(#ffffff, #ffffff);
-    --color-on-warning: light-dark(#13110c, #12110d);
+    --color-on-warning: light-dark(#101110, #101110);
     --color-info: light-dark(#0074e2, #6d9cfe);
     --color-info-muted: light-dark(#b9d7ff, #88bcff3D);
     --color-on-info: light-dark(#ffffff, #111111);
     --color-text-info: light-dark(#0067ce, #a1caff);
-    --color-text-success: light-dark(#00652d, #a2d5ad);
-    --color-text-warning: light-dark(#7e5500, #fabf61);
-    --color-text-error: light-dark(#a20002, #ffafa3);
+    --color-text-success: light-dark(#0c6636, #a4d4b1);
+    --color-text-warning: light-dark(#714900, #f0b666);
+    --color-text-error: light-dark(#9a1e03, #ffb09d);
     --color-on-info-muted: light-dark(#003978, #a1caff);
-    --color-on-success-muted: light-dark(#00491f, #a2d5ad);
-    --color-on-warning-muted: light-dark(#513500, #fabf61);
-    --color-on-error-muted: light-dark(#760000, #ffafa3);
-    --color-icon-accent: light-dark(#0a634a, #C9F56A);
+    --color-on-success-muted: light-dark(#034a23, #a4d4b1);
+    --color-on-warning-muted: light-dark(#533400, #f0b666);
+    --color-on-error-muted: light-dark(#710f00, #ffb09d);
+    --color-icon-accent: light-dark(#17603a, #6FD39C);
     --color-icon-primary: light-dark(#000000, #ffffff);
-    --color-icon-secondary: light-dark(#6f695e, #a29e93);
-    --color-icon-disabled: light-dark(#958f84, #565249);
-    --color-success: light-dark(#12a150, #12a150);
-    --color-warning: light-dark(#e8a317, #e8a317);
-    --color-error: light-dark(#d9382c, #d9382c);
-    --color-success-muted: light-dark(#b0e4bb, #8ccb9b3d);
-    --color-error-muted: light-dark(#ffc4ba, #ff998a3d);
-    --color-warning-muted: light-dark(#ffce82, #f3b2403d);
+    --color-icon-secondary: light-dark(#636864, #989d9a);
+    --color-icon-disabled: light-dark(#8a8f8b, #4e514f);
+    --color-success: light-dark(#17733f, #7ebc90);
+    --color-warning: light-dark(#d9962a, #d9962a);
+    --color-error: light-dark(#d0472b, #d0472b);
+    --color-success-muted: light-dark(#b2e2bf, #91c8a03d);
+    --color-error-muted: light-dark(#ffc4b7, #ff99833d);
+    --color-warning-muted: light-dark(#fcc882, #e5a5483d);
     --color-border: light-dark(#00000014, #ffffff1a);
-    --color-border-emphasized: light-dark(#d8d4cb, #565249);
-    --color-skeleton: light-dark(#f3f0ea, #565249);
+    --color-border-emphasized: light-dark(#d3d5d3, #4e514f);
+    --color-skeleton: light-dark(#eff1f0, #4e514f);
     --color-shadow: light-dark(#0000001A, #0000004D);
     --color-tint-hover: light-dark(#000000, #ffffff);
     --color-background-red: light-dark(#ffc4be, #5b2b28);
@@ -294,12 +294,12 @@
     --shadow-inset-success: inset 0px 0px 0px 2px #2f7d334D;
     --shadow-inset-warning: inset 0px 0px 0px 2px #f8d36a4D;
     --shadow-inset-error: inset 0px 0px 0px 2px #de47454D;
-    --color-icon-success: light-dark(#00652d, #a2d5ad);
-    --color-border-success: light-dark(#9bd8a9, #54b872);
-    --color-icon-warning: light-dark(#7e5500, #fabf61);
-    --color-border-warning: light-dark(#fcbf5b, #d89500);
-    --color-icon-error: light-dark(#a20002, #ffafa3);
-    --color-border-error: light-dark(#ffafa3, #f57161);
+    --color-icon-success: light-dark(#0c6636, #a4d4b1);
+    --color-border-success: light-dark(#9dd7ad, #6cb081);
+    --color-icon-warning: light-dark(#714900, #f0b666);
+    --color-border-warning: light-dark(#f2b661, #cc8907);
+    --color-icon-error: light-dark(#9a1e03, #ffb09d);
+    --color-border-error: light-dark(#ffb09d, #f0775d);
     --color-icon-info: var(--color-text-info);
     --color-border-info: var(--color-text-info);
     --duration-exit: var(--duration-fast);
@@ -423,19 +423,19 @@
   }
 
   .astryx-item[data-selected="selected"] {
-    --color-text-secondary: light-dark(#4a463d, #cac6be);
+    --color-text-secondary: light-dark(#434844, #c5c7c5);
   }
 
   .astryx-tree-list-item[data-selected="selected"] {
-    --color-text-secondary: light-dark(#4a463d, #cac6be);
+    --color-text-secondary: light-dark(#434844, #c5c7c5);
   }
 
   .astryx-file-input[data-mode="dropzone"] {
-    --color-text-secondary: light-dark(#4a463d, #cac6be);
+    --color-text-secondary: light-dark(#434844, #c5c7c5);
   }
 
   .astryx-citation[data-variant="number"] {
-    --color-text-secondary: light-dark(#4a463d, #cac6be);
+    --color-text-secondary: light-dark(#434844, #c5c7c5);
   }
 
   .astryx-button[data-variant="destructive"] {
@@ -449,7 +449,7 @@
   }
 
   .astryx-button[data-variant="primary"] {
-    color: light-dark(#C9F56A, var(--color-on-accent));
+    color: light-dark(#FFFFFF, var(--color-on-accent));
   }
 
   .astryx-badge[data-variant="neutral"] {
@@ -513,7 +513,8 @@
   }
 
   .astryx-segmented-control-item {
-    --color-text-secondary: light-dark(#4a463d, #cac6be);
+    --color-text-secondary: light-dark(#434844, #c5c7c5);
+    color: light-dark(var(--color-text-secondary), #B4BCB7);
   }
 
   .astryx-segmented-control-item[data-size="sm"] {
@@ -602,8 +603,8 @@
   }
 
   .astryx-side-nav-item[data-selected="selected"] {
-    background: #C9F56A;
-    color: #0F3D2E;
+    background: light-dark(#DDF2E5, #1F3A2B);
+    color: light-dark(#0F1311, #E9F6EE);
   }
 
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }
@@ -742,8 +743,8 @@
 @media (width < 1024px) and (pointer: coarse) {
   @scope ([data-astryx-theme="nordinvest"]) to ([data-astryx-theme]) {
     :scope {
-    --font-family-heading: var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif;
-    --font-family-body: var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif;
+    --font-family-heading: var(--font-display, system-ui), -apple-system, system-ui, sans-serif;
+    --font-family-body: var(--font-geist, system-ui), -apple-system, system-ui, sans-serif;
     --text-heading-1-weight: 700;
     --text-heading-2-weight: 700;
     --text-heading-3-weight: 700;

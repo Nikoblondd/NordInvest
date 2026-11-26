@@ -1,14 +1,13 @@
 "use client";
 
+import { HeroCity } from "@/components/landing/HeroCity";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, Calculator, Link2, ListChecks, Map as MapIcon, Radar, TrendingDown, Users } from "lucide-react";
-import { Theme } from "@astryxdesign/core/theme";
-import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
-import { StackItem } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
@@ -20,7 +19,6 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { Ticker } from "@/components/brrrr/Ticker";
 import type { ProjectSummary } from "@/lib/brrrr/project";
 
@@ -170,24 +168,26 @@ function StartFromLink() {
     router.push(`/app/projekter/ny?url=${encodeURIComponent(u)}`);
   };
   return (
-    <Theme theme={themes[defaultThemeSlug]} mode="dark">
-    <Card padding={8} className="rise-in" style={{ "--i": 1 } as React.CSSProperties} data-tour="start">
-      <VStack gap={4}>
-        <VStack gap={1}>
-          <Heading level={2} type="display-3">Regn en ny bolig</Heading>
-          <Text type="body" color="secondary" as="p">Indsæt linket fra Boligsiden eller mæglerens side. Værdi, BBR, plantegning og leje hentes på under et minut.</Text>
-        </VStack>
-        <HStack gap={2} vAlign="start" wrap="wrap">
-          <StackItem size="fill" className="min-w-60">
-            <TextInput label="Link til boligen" isLabelHidden size="lg" type="url" inputMode="url" autoComplete="off" width="100%"
-              value={url} onChange={(v) => { setUrl(v); setErr(null); }} onEnter={submit} startIcon={Link2} placeholder={typed || "https://"}
-              status={err ? { type: "error", message: err } : undefined} statusVariant="detached" />
-          </StackItem>
-          <Button label="Opret projekt" variant="primary" size="lg" onClick={submit} endContent={<Icon icon={ArrowRight} />} />
-        </HStack>
-      </VStack>
-    </Card>
-    </Theme>
+    <section data-tour="start" aria-labelledby="start-h" className="ni-grain rise-in relative isolate overflow-hidden rounded-[28px] bg-[#2C9460] text-[#0F1311]" style={{ "--i": 1 } as React.CSSProperties}>
+      <HeroCity anchor="xMaxYMin slice" className="ni-fade-left pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] md:block" />
+      <div className="relative max-w-[640px] px-6 py-8 sm:px-9 sm:py-10">
+        <h2 id="start-h" className="text-[#0F1311] font-[family-name:var(--font-display)] text-[30px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[40px]">Regn en ny bolig</h2>
+        <p className="mt-2 max-w-[30rem] text-[16px] leading-relaxed text-[#0F1311]">Indsæt linket fra Boligsiden eller mæglerens side. Værdi, BBR, plantegning og leje hentes på under et minut.</p>
+        <form className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <label htmlFor="start-link" className="sr-only">Link til boligen</label>
+          <div className={`ni-glass flex h-[52px] min-w-0 items-center gap-2 rounded-full bg-[#FFFFFF]/90 px-5 sm:flex-1 ${err ? "ring-2 ring-[#B3261E]" : ""}`}>
+            <Link2 size={17} className="shrink-0 text-[#0F1311]" aria-hidden />
+            <input id="start-link" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => { setUrl(e.target.value); setErr(null); }}
+              placeholder={typed || "https://"} aria-invalid={!!err} aria-describedby={err ? "start-err" : undefined}
+              className="min-w-0 flex-1 bg-transparent text-[16px] text-[#0F1311] outline-none placeholder:text-[#0F1311]" />
+          </div>
+          <button type="submit" className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0F1311] px-6 text-[16px] font-semibold text-[#FFFFFF] transition-[transform,background-color] hover:bg-[#232826] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F1311]/25">
+            Opret projekt <ArrowRight size={17} aria-hidden />
+          </button>
+        </form>
+        {err && <p id="start-err" role="alert" className="mt-2 inline-block rounded-full bg-[#FFFFFF]/85 px-3 py-1 text-[14px] font-medium text-[#B3261E]">{err}</p>}
+      </div>
+    </section>
   );
 }
 

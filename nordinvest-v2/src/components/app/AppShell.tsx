@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Calculator, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { AppShell as AstryxShell } from "@astryxdesign/core/AppShell";
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { TopNav } from "@astryxdesign/core/TopNav";
+import { BrandMark } from "@/components/landing/GlassNav";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -74,7 +74,7 @@ export function AppShell({ user, props, counts, theme: initialTheme = "auto", ch
           <SideNav
             collapsible
             data-tour="nav"
-            header={<SideNavHeading heading="NordInvest" headingHref="/app" icon={<Image src="/nordinvest-logo.png" alt="" width={28} height={28} />} />}
+            header={<SideNavHeading heading="NordInvest" headingHref="/app" icon={<BrandMark size={28} tone="green" />} />}
             footer={
               <SideNavSection title="Hjælp" isHeaderHidden>
                 <SideNavItem label="Vis guiden igen" icon={CircleHelp} onClick={startTour} />

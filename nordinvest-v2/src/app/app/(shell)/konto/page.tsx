@@ -42,7 +42,7 @@ export default async function AccountPage(props: { searchParams: Promise<{ skift
       </section>
 
       <form action="/auth/signout" method="post" className="mt-8 border-t border-slate-200 pt-6">
-        <button className="min-h-[44px] text-[15px] font-medium text-rose-600 hover:text-rose-700">Log ud</button>
+        <button className="min-h-[44px] text-[15px] font-medium text-rose-700 hover:text-rose-800">Log ud</button>
       </form>
     </div>
   );

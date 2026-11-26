@@ -1,9 +1,11 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, LogIn } from "lucide-react";
+import { ArrowRight, Calculator, FileSearch, LayoutGrid } from "lucide-react";
 import type { Metadata } from "next";
-import { LandingNav } from "@/components/landing/LandingNav";
+import { GlassNav } from "@/components/landing/GlassNav";
+import { HeroCity } from "@/components/landing/HeroCity";
+import { TileDefs, TILES } from "@/components/landing/IsoTiles";
 import { Footer } from "@/components/Footer";
+import { geist } from "@/components/home/fonts";
 import { Faq } from "@/components/landing/Faq";
 import { site } from "@/lib/site";
 
@@ -25,9 +27,9 @@ export const metadata: Metadata = {
 };
 
 const POINTS = [
-  { n: "01", t: "Værdi fra tinglyste handler", d: "Markedsværdien som et spænd ud fra handler i området, med sikkerhed og kilde ved hvert tal." },
-  { n: "02", t: "Plantegning og renovering", d: "Tegn boligen op, vælg ombygninger med pris og effekt på værdi og leje, og se hvad der ikke kan betale sig." },
-  { n: "03", t: "BRRRR med stresstest", d: "Køb, renovering, leje og omlægning i ét regnestykke, med rentestigning og en konklusion, I kan handle på." },
+  { Icon: FileSearch, n: "01", t: "Værdi fra tinglyste handler", d: "Markedsværdien som et spænd ud fra handler i området, med sikkerhed og kilde ved hvert tal." },
+  { Icon: LayoutGrid, n: "02", t: "Plantegning og renovering", d: "Tegn boligen op, vælg ombygninger med pris og effekt på værdi og leje, og se hvad der ikke kan betale sig." },
+  { Icon: Calculator, n: "03", t: "BRRRR med stresstest", d: "Køb, renovering, leje og omlægning i ét regnestykke, med rentestigning og en konklusion, I kan handle på." },
 ];
 
 const FAQ = [
@@ -38,53 +40,76 @@ const FAQ = [
   { q: "Jeg har allerede en konto. Hvordan logger jeg ind?", a: "Tryk Log ind øverst. Du forbliver logget ind på enheden, og næste gang går nordinvest.io direkte til dine projekter." },
 ];
 
-const btnBase = "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-5 text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 active:translate-y-px max-sm:w-full";
+const pill = "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-[16px] font-semibold transition-[transform,background-color,border-color] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-page text-slate-900 antialiased">
-      <LandingNav minimal />
+    <div className={`${geist.variable} min-h-screen bg-white font-[family-name:var(--font-geist)] text-[#0F1311] antialiased`}>
+      <GlassNav />
 
       <main>
-        <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-4 pb-16 pt-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:pb-24 lg:pt-20">
-          <div>
-            <p className="text-[13px] font-medium tracking-[0.04em] text-slate-500">LUKKET VÆRKTØJ · FOR PRIVATE EJENDOMSINVESTORER</p>
-            <h1 className="mt-5 text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-ink [text-wrap:balance] sm:text-[56px]">
-              Hver bolig regnet til bunds, <span className="text-blue-600">før I byder.</span>
-            </h1>
-            <p className="mt-5 max-w-[32rem] text-[18px] leading-relaxed text-slate-600">
-              Værdi ud fra tinglyste handler, plantegning, renovering, leje og BRRRR med stresstest. Samlet på boligen, og delt med din partner.
-            </p>
-            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-              <Link href="/auth/login?next=/app" prefetch={false} className={`${btnBase} bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-200`}><LogIn size={17} /> Log ind</Link>
-              <Link href="/adgang" className={`${btnBase} border border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus-visible:ring-slate-200`}>Anmod om adgang <ArrowRight size={17} /></Link>
+        {/* Hero: a green card with grain, the town on the right */}
+        <section className="px-2 pt-2 sm:px-3 sm:pt-3">
+          <div className="ni-grain relative isolate overflow-hidden rounded-[28px] bg-[#2C9460] sm:rounded-[32px]">
+            <HeroCity chips anchor="xMinYMid slice" className="ni-fade-left absolute inset-y-0 right-0 hidden w-[74%] lg:block" />
+            <div className="relative mx-auto flex min-h-[600px] max-w-[1392px] flex-col justify-center px-5 pb-10 pt-28 sm:px-10 lg:min-h-[760px] lg:pb-20 lg:pt-32">
+              <div className="max-w-[560px]">
+                <p className="ni-rise text-[13px] font-semibold tracking-[0.02em] text-[#0F1311]">Lukket værktøj for private ejendomsinvestorer</p>
+                <h1 className="ni-rise mt-4 font-[family-name:var(--font-display)] text-[52px] font-bold leading-[0.95] tracking-[-0.045em] text-[#0F1311] [--i:1] sm:text-[84px]">Regn den til bunds.</h1>
+                <p className="ni-rise mt-6 max-w-[30rem] text-[18px] leading-[1.55] text-[#0F1311] [--i:2] sm:text-[19px]">
+                  Værdi ud fra tinglyste handler, plantegning, renovering, leje og BRRRR med stresstest. Hver bolig i Danmark, regnet før du byder.
+                </p>
+                <div className="ni-rise mt-8 flex flex-col gap-3 [--i:3] sm:flex-row sm:items-center">
+                  <Link href="/adgang" className={`${pill} bg-[#0F1311] text-white hover:bg-[#232826] focus-visible:ring-[#0F1311]/25`}>Anmod om adgang <ArrowRight size={17} /></Link>
+                  <Link href="/auth/login?next=/app" prefetch={false} className={`${pill} ni-glass ni-glass-mint text-[#0F1311] hover:bg-white/80 focus-visible:ring-white/60`}>Log ind</Link>
+                </div>
+                <p className="ni-rise mt-4 text-[14px] text-[#0F1311] [--i:4]">Adgang efter en personlig samtale. Ingen binding.</p>
+              </div>
             </div>
-            <p className="mt-4 text-[14px] text-slate-500">Adgang efter en personlig samtale. Du forbliver logget ind på din enhed.</p>
+            {/* the town under the text on phones and tablets */}
+            <HeroCity className="relative -mt-2 h-[320px] w-full sm:h-[440px] lg:hidden" />
+            <p className="absolute bottom-3 right-5 text-[12px] font-medium text-[#0F1311] sm:bottom-4 sm:right-8">Eksempeltal</p>
           </div>
-          <figure className="relative min-w-0">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_60px_-28px_rgb(var(--ink)/0.35)]">
-              <Image src="/landing/app-projekt.jpg" alt="NordInvest-projekt for en ejerlejlighed i Aarhus: udbudspris, værdi før og efter renovering, cash flow og konklusion" width={1440} height={900} priority sizes="(min-width: 1024px) 680px, 100vw" className="h-auto w-full" />
-            </div>
-          </figure>
         </section>
 
-        <section aria-label="Hvad NordInvest gør" className="border-t border-slate-200 bg-white">
-          <ol className="mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:px-8 md:grid-cols-3 md:gap-12 lg:py-20">
-            {POINTS.map((p) => (
-              <li key={p.n} className="maale-top pt-6">
-                <span className="figure text-[13px] text-blue-600">{p.n}</span>
-                <h2 className="mt-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">{p.t}</h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{p.d}</p>
+        {/* Six kinds of investment */}
+        <section aria-labelledby="strategier" className="mx-auto max-w-[1180px] px-5 pb-10 pt-20 sm:px-8 sm:pt-28">
+          <h2 id="strategier" className="max-w-[720px] font-[family-name:var(--font-display)] text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] [text-wrap:balance] sm:text-[44px]">Hver bolig er forskellig. Det skal regnestykket også være.</h2>
+          <p className="mt-4 max-w-[620px] text-[18px] leading-relaxed text-[#0F1311]/70">Udlejning, flip, BRRRR eller erhverv. NordInvest stiller de spørgsmål, der passer til planen, og regner resten.</p>
+          <TileDefs />
+          <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+            {TILES.map((t, i) => (
+              <li key={t.key} className="ni-tile group text-center" style={{ ["--i" as string]: i }}>
+                <div className="mx-auto w-[150px] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)] group-hover:-translate-y-1.5">{t.art}</div>
+                <h3 className="mt-3 text-[17px] font-semibold">{t.title}</h3>
+                <p className="mt-0.5 text-[14px] text-[#0F1311]/60">{t.sub}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
 
-        <section className="border-t border-slate-200">
-          <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:py-20">
+        {/* What it does */}
+        <section aria-label="Hvad NordInvest gør" className="mx-auto max-w-[1180px] px-5 pb-16 pt-10 sm:px-8 sm:pb-24">
+          <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
+            {POINTS.map(({ Icon, n, t, d }) => (
+              <li key={n} className="rounded-[24px] bg-[#F2F3F1] p-6 sm:p-7">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0F1311] shadow-[0_2px_8px_-2px_rgba(15,19,17,0.18)]"><Icon size={19} strokeWidth={1.8} /></span>
+                <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.015em]">{t}</h2>
+                <p className="mt-2 text-[16px] leading-relaxed text-[#0F1311]/70">{d}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex justify-center">
+            <Link href="/adgang" className={`${pill} bg-[#0F1311] text-white hover:bg-[#232826] focus-visible:ring-[#0F1311]/25`}>Anmod om adgang <ArrowRight size={17} /></Link>
+          </div>
+        </section>
+
+        {/* Questions */}
+        <section className="px-2 pb-2 sm:px-3 sm:pb-3">
+          <div className="mx-auto grid max-w-[1392px] gap-10 rounded-[28px] bg-[#F2F3F1] px-5 py-14 sm:rounded-[32px] sm:px-10 lg:grid-cols-[0.8fr_1.2fr] lg:py-20">
             <div>
-              <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[36px]">Spørgsmål</h2>
-              <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-slate-600">Noget andet? Skriv til <a href={`mailto:${site.email}`} className="font-medium text-blue-700 underline underline-offset-2">{site.email}</a>.</p>
+              <h2 className="font-[family-name:var(--font-display)] text-[34px] font-semibold leading-tight tracking-[-0.035em] sm:text-[40px]">Spørgsmål</h2>
+              <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#0F1311]/70">Noget andet? Skriv til <a href={`mailto:${site.email}`} className="font-semibold text-[#17603A] underline underline-offset-2">{site.email}</a>.</p>
             </div>
             <Faq items={FAQ} />
           </div>

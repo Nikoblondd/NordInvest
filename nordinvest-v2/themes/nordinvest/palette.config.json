@@ -4,12 +4,12 @@
     {
       "id": "accent",
       "name": "Accent",
-      "seed": "#0f3d2e",
+      "seed": "#17603a",
       "anchors": [
         {
           "mode": "light",
-          "stop": 20,
-          "color": "#0f3d2e",
+          "stop": 35,
+          "color": "#17603a",
           "policy": "exact"
         }
       ]
@@ -17,19 +17,19 @@
     {
       "id": "neutral",
       "name": "Neutral",
-      "seed": "#7b766a",
+      "seed": "#6e736f",
       "kind": "neutral",
       "anchors": [
         {
           "mode": "light",
           "stop": 50,
-          "color": "#7b766a",
+          "color": "#6e736f",
           "policy": "exact"
         },
         {
           "mode": "dark",
           "stop": 50,
-          "color": "#7b766a",
+          "color": "#6e736f",
           "policy": "exact"
         }
       ]
@@ -37,18 +37,12 @@
     {
       "id": "success",
       "name": "Success",
-      "seed": "#12a150",
+      "seed": "#17733f",
       "anchors": [
         {
           "mode": "light",
-          "stop": 55,
-          "color": "#12a150",
-          "policy": "exact"
-        },
-        {
-          "mode": "dark",
-          "stop": 55,
-          "color": "#12a150",
+          "stop": 40,
+          "color": "#17733f",
           "policy": "exact"
         }
       ]
@@ -56,18 +50,18 @@
     {
       "id": "warning",
       "name": "Warning",
-      "seed": "#e8a317",
+      "seed": "#d9962a",
       "anchors": [
         {
           "mode": "light",
           "stop": 70,
-          "color": "#e8a317",
+          "color": "#d9962a",
           "policy": "exact"
         },
         {
           "mode": "dark",
           "stop": 70,
-          "color": "#e8a317",
+          "color": "#d9962a",
           "policy": "exact"
         }
       ]
@@ -75,18 +69,18 @@
     {
       "id": "danger",
       "name": "Danger",
-      "seed": "#d9382c",
+      "seed": "#d0472b",
       "anchors": [
         {
           "mode": "light",
           "stop": 50,
-          "color": "#d9382c",
+          "color": "#d0472b",
           "policy": "exact"
         },
         {
           "mode": "dark",
           "stop": 50,
-          "color": "#d9382c",
+          "color": "#d0472b",
           "policy": "exact"
         }
       ]

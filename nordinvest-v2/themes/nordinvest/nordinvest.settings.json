@@ -4,16 +4,6 @@
   "mode": "both",
   "settings": [
     {
-      "thing": "accent",
-      "value": "#0F3D2E",
-      "source": "dial"
-    },
-    {
-      "thing": "neutral",
-      "value": "#7B766A",
-      "source": "dial"
-    },
-    {
       "thing": "corners",
       "value": "round",
       "source": "dial"
@@ -42,29 +32,40 @@
       "source": "dial"
     },
     {
-      "thing": "success",
-      "value": "#12A150",
+      "thing": "accent",
+      "value": "#17603A",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#6E736F",
       "source": "dial"
     },
     {
       "thing": "danger",
-      "value": "#D9382C",
+      "value": "#D0472B",
       "source": "dial"
     },
     {
       "thing": "warning",
-      "value": "#E8A317",
+      "value": "#D9962A",
       "source": "dial"
     },
     {
       "thing": "--color-background-body",
-      "value": "#F4F1E8",
+      "value": "#F5F6F4",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-surface",
+      "value": "#FFFFFF",
       "source": "token",
       "mode": "light"
     },
     {
       "thing": "color",
-      "value": "#C9F56A",
+      "value": "#FFFFFF",
       "source": "property",
       "on": "button",
       "when": "variant:primary",
@@ -72,90 +73,112 @@
     },
     {
       "thing": "background",
-      "value": "#C9F56A",
+      "value": "#DDF2E5",
       "source": "property",
       "on": "side-nav-item",
       "state": "selected"
     },
     {
       "thing": "color",
-      "value": "#0F3D2E",
+      "value": "#0F1311",
       "source": "property",
       "on": "side-nav-item",
       "state": "selected"
     },
     {
+      "thing": "success",
+      "value": "#17733F",
+      "source": "dial"
+    },
+    {
       "thing": "--color-background-body",
-      "value": "#0C1511",
+      "value": "#0D110F",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-accent",
-      "value": "#C9F56A",
+      "value": "#4CC283",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-on-accent",
-      "value": "#0F3D2E",
+      "value": "#0F1311",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-text-accent",
-      "value": "#C9F56A",
+      "value": "#6FD39C",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-icon-accent",
-      "value": "#C9F56A",
+      "value": "#6FD39C",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-background-surface",
-      "value": "#142019",
+      "value": "#141917",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-background-card",
-      "value": "#17261D",
+      "value": "#181E1B",
       "source": "token",
       "mode": "dark"
     },
     {
       "thing": "--color-background-popover",
-      "value": "#17261D",
+      "value": "#181E1B",
       "source": "token",
       "mode": "dark",
       "note": "no part of this Core reads --color-background-popover, and no token it feeds is read, so it changes nothing you see now; it is set as asked because a dial writes it too"
     },
     {
       "thing": "--color-background-muted",
-      "value": "#1B2C22",
+      "value": "#1E2521",
       "source": "token",
       "mode": "dark"
     },
     {
-      "thing": "--color-background-surface",
-      "value": "#FFFDF8",
-      "source": "token",
-      "mode": "light"
+      "thing": "background",
+      "value": "#1F3A2B",
+      "source": "property",
+      "on": "side-nav-item",
+      "state": "selected",
+      "mode": "dark"
+    },
+    {
+      "thing": "color",
+      "value": "#E9F6EE",
+      "source": "property",
+      "on": "side-nav-item",
+      "state": "selected",
+      "mode": "dark"
     },
     {
       "thing": "--font-family-heading",
-      "value": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
+      "value": "var(--font-display, system-ui), -apple-system, system-ui, sans-serif",
       "source": "token"
     },
     {
       "thing": "--font-family-body",
-      "value": "var(--font-schibsted, system-ui), -apple-system, system-ui, sans-serif",
+      "value": "var(--font-geist, system-ui), -apple-system, system-ui, sans-serif",
       "source": "token"
+    },
+    {
+      "thing": "color",
+      "value": "#B4BCB7",
+      "source": "property",
+      "on": "segmented-control-item",
+      "mode": "dark"
     }
   ],
   "lifted": [],
-  "palette": "61dfb198a92ee5ef19a4bb8e6c67d7931ed2493d45b5e0a1c6b3a8f6075d0be0"
+  "palette": "4323dffc0f994e9f4c02c791d065f371dc28529426ba2e039755e785ace8ea73"
 }

@@ -14,9 +14,9 @@
   --slate-100: 245 245 244;
   --slate-200: 229 229 227;
   --slate-300: 212 212 210;
-  --slate-400: 163 163 160;
-  --slate-500: 115 115 112;
-  --slate-600: 82 82 80;
+  --slate-400: 112 112 109;
+  --slate-500: 96 96 93;
+  --slate-600: 74 74 72;
   --slate-700: 64 64 62;
   --slate-800: 38 38 37;
   --slate-900: 23 23 22;
@@ -697,46 +697,71 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 .ni-rise { animation: niRise 480ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
 @media (prefers-reduced-motion: reduce) { .ni-pop, .ni-rise { animation: none; } }
 
-/* The member app is set in one family: Schibsted Grotesk for text as well as headings.
-   Figures are proportional in running text and tabular only where a column needs it. */
-[data-app-root] { font-family: var(--font-schibsted), var(--font-inter), -apple-system, system-ui, sans-serif; font-variant-numeric: proportional-nums; letter-spacing: -0.006em; }
-/* Schibsted's tabular figures widen the punctuation ("2 . 539 . 122"), so figures stay proportional in the app. */
-[data-app-root] .tabular-nums, [data-app-root] .tnum, [data-app-root] { font-variant-numeric: proportional-nums lining-nums; }
+/* The member app: Geist for text, Outfit for headings (the brand faces, as on the front page). */
+[data-app-root] { font-family: var(--font-geist), var(--font-inter), -apple-system, system-ui, sans-serif; letter-spacing: -0.003em; }
+[data-app-root] h1, [data-app-root] h2 { font-family: var(--font-display), var(--font-geist), system-ui, sans-serif; letter-spacing: -0.02em; }
 [data-app-root] input, [data-app-root] textarea, [data-app-root] select, [data-app-root] button { font-family: inherit; letter-spacing: inherit; }
 /* Letter-spacing is inherited as a fixed pixel value. Inside a drawing whose units are metres
    that fraction of a pixel is wider than a letter, so the letters pile up: drawings get none. */
 [data-app-root] svg { letter-spacing: normal; }
 
-/* ── App brand (2026-11-15): forest green, lime and warm paper. Scoped to the member app, so the
-   public site keeps its own tokens. The Astryx theme (themes/nordinvest) carries the same colours. ── */
+/* ── App brand (2026-11-26): ink, NordInvest green and mint, as on the front page. Scoped to the member
+   app; the Astryx theme (themes/nordinvest) carries the same colours. In dark mode --white is the card
+   surface, so `bg-blue-600 text-white` stays dark text on bright green. ── */
 [data-app-root]:not(.theme-dark) {
-  --slate-50: 250 248 243; --slate-100: 243 240 232; --slate-200: 229 225 214; --slate-300: 209 204 190;
-  --slate-400: 158 153 140; --slate-500: 112 107 96; --slate-600: 82 78 69; --slate-700: 61 58 51;
-  --slate-800: 34 40 35; --slate-900: 16 28 22; --slate-950: 8 15 11;
-  --blue-50: 242 251 222; --blue-100: 229 247 190; --blue-200: 201 245 106; --blue-300: 158 212 92;
-  --blue-400: 84 148 104; --blue-500: 30 98 72; --blue-600: 15 61 46; --blue-700: 11 48 36;
-  --blue-800: 9 38 29; --blue-900: 7 30 23; --blue-950: 4 18 14;
-  --white: 255 255 255; --ink: 14 30 23; --page: 244 241 232; --band: 236 232 221;
-  --radius-lg: 0.625rem; --radius-xl: 0.875rem; --radius-2xl: 1.125rem;
+  --slate-50: 248 249 247; --slate-100: 242 243 241; --slate-200: 228 230 227; --slate-300: 208 212 209;
+  --slate-400: 108 114 110; --slate-500: 90 96 92; --slate-600: 72 77 74; --slate-700: 61 65 62;
+  --slate-800: 36 40 38; --slate-900: 15 19 17; --slate-950: 8 10 9;
+  --blue-50: 234 247 239; --blue-100: 211 239 221; --blue-200: 169 223 191; --blue-300: 116 199 150;
+  --blue-400: 69 173 114; --blue-500: 44 148 96; --blue-600: 23 96 58; --blue-700: 18 77 47;
+  --blue-800: 14 59 36; --blue-900: 11 45 28; --blue-950: 6 24 15;
+  --white: 255 255 255; --ink: 15 19 17; --page: 245 246 244; --band: 238 240 237;
+  --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.375rem;
 }
 [data-app-root].theme-dark {
-  --slate-50: 22 34 27; --slate-100: 27 42 33; --slate-200: 40 57 46; --slate-300: 57 76 63;
-  --slate-400: 120 138 126; --slate-500: 150 166 155; --slate-600: 180 194 184; --slate-700: 205 215 207;
-  --slate-800: 226 233 227; --slate-900: 240 246 238; --slate-950: 250 252 248;
-  --blue-50: 28 46 30; --blue-100: 38 62 36; --blue-200: 58 92 46; --blue-300: 98 140 60;
-  --blue-400: 150 196 84; --blue-500: 182 228 96; --blue-600: 201 245 106; --blue-700: 214 249 142;
-  --blue-800: 226 251 174; --blue-900: 236 253 204; --blue-950: 245 254 228;
-  --white: 23 38 29; --ink: 240 246 238; --page: 12 21 17; --band: 16 27 21;
-  --radius-lg: 0.625rem; --radius-xl: 0.875rem; --radius-2xl: 1.125rem;
+  --slate-50: 22 27 24; --slate-100: 28 34 31; --slate-200: 40 47 43; --slate-300: 58 66 61;
+  --slate-400: 136 144 139; --slate-500: 156 164 159; --slate-600: 180 188 183; --slate-700: 205 211 207;
+  --slate-800: 226 231 228; --slate-900: 240 244 241; --slate-950: 250 252 250;
+  --blue-50: 20 40 29; --blue-100: 26 52 37; --blue-200: 38 78 54; --blue-300: 52 120 80;
+  --blue-400: 62 166 106; --blue-500: 70 186 121; --blue-600: 76 194 131; --blue-700: 111 211 156;
+  --blue-800: 150 225 184; --blue-900: 190 238 211; --blue-950: 225 247 234;
+  --white: 24 30 27; --ink: 240 244 241; --page: 13 17 15; --band: 18 23 20;
+  --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.375rem;
 }
 @media (prefers-color-scheme: dark) {
   [data-app-root].theme-auto {
-    --slate-50: 22 34 27; --slate-100: 27 42 33; --slate-200: 40 57 46; --slate-300: 57 76 63;
-    --slate-400: 120 138 126; --slate-500: 150 166 155; --slate-600: 180 194 184; --slate-700: 205 215 207;
-    --slate-800: 226 233 227; --slate-900: 240 246 238; --slate-950: 250 252 248;
-    --blue-50: 28 46 30; --blue-100: 38 62 36; --blue-200: 58 92 46; --blue-300: 98 140 60;
-    --blue-400: 150 196 84; --blue-500: 182 228 96; --blue-600: 201 245 106; --blue-700: 214 249 142;
-    --blue-800: 226 251 174; --blue-900: 236 253 204; --blue-950: 245 254 228;
-    --white: 23 38 29; --ink: 240 246 238; --page: 12 21 17; --band: 16 27 21;
+    --slate-50: 22 27 24; --slate-100: 28 34 31; --slate-200: 40 47 43; --slate-300: 58 66 61;
+    --slate-400: 136 144 139; --slate-500: 156 164 159; --slate-600: 180 188 183; --slate-700: 205 211 207;
+    --slate-800: 226 231 228; --slate-900: 240 244 241; --slate-950: 250 252 250;
+    --blue-50: 20 40 29; --blue-100: 26 52 37; --blue-200: 38 78 54; --blue-300: 52 120 80;
+    --blue-400: 62 166 106; --blue-500: 70 186 121; --blue-600: 76 194 131; --blue-700: 111 211 156;
+    --blue-800: 150 225 184; --blue-900: 190 238 211; --blue-950: 225 247 234;
+    --white: 24 30 27; --ink: 240 244 241; --page: 13 17 15; --band: 18 23 20;
+    --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.375rem;
   }
 }
+/* Glass top bar in the app. */
+[data-app-root] .ni-appbar { -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+
+/* ── Brand 2026-11-26: glass, grain and motion shared by the public site and the app. ── */
+.ni-glass { -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255,255,255,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 8px 30px -12px rgba(11,45,28,0.25); }
+.ni-glass-mint { background-color: rgba(214, 244, 226, 0.62); }
+.ni-glass-light { background-color: rgba(255, 255, 255, 0.74); border-color: rgba(15,19,17,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 10px 34px -14px rgba(15,19,17,0.22); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ni-glass-mint { background-color: rgb(214, 244, 226); }
+  .ni-glass-light { background-color: rgb(255, 255, 255); }
+}
+/* Film grain: a fixed noise layer over a coloured surface. */
+.ni-grain::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.42; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.ni-grain > * { position: relative; z-index: 2; }
+.ni-grain > .absolute { position: absolute; }
+@keyframes niBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.ni-bob { animation: niBob 3.6s cubic-bezier(.45,0,.55,1) infinite; animation-delay: var(--d, 0s); transform-box: fill-box; }
+@keyframes niTile { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.ni-tile { animation: niTile 700ms cubic-bezier(.23,1,.32,1) both; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
+@media (prefers-reduced-motion: reduce) { .ni-bob, .ni-tile { animation: none; } }
+.ni-fade-left { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%); mask-image: linear-gradient(to right, transparent 0%, #000 22%); }
+@keyframes niChip { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ni-chip { animation: niChip 700ms cubic-bezier(.23,1,.32,1) both; animation-delay: calc(var(--i, 0) * 180ms + 500ms); transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .ni-chip { animation: none; } }
