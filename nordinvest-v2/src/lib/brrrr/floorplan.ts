@@ -19,7 +19,7 @@ export const ROOM_LABEL: Record<RoomKind, string> = {
 
 /** `floor`: 0 = stueplan (default), 1 = 1. sal, -1 = kælder. Each floor is its own drawing on the same grid. */
 export type Room = { id: string; name: string; kind: RoomKind; rects: Rect[]; floor?: number };
-export type Opening = { id: string; roomId: string; kind: "dør" | "vindue"; side: "n" | "s" | "e" | "w"; rect: number; at: number; width: number };
+export type Opening = { id: string; roomId: string; kind: "dør" | "vindue" | "åbning"; side: "n" | "s" | "e" | "w"; rect: number; at: number; width: number };
 export type Bearing = "ja" | "nej" | "måske";
 export type Plan = { rooms: Room[]; openings: Opening[]; bearing: Record<string, Bearing>; source: "ai" | "tegnet" | "tom"; note?: string };
 

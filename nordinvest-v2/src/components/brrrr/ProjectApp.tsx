@@ -18,6 +18,7 @@ import { range, kr, krMd, m2 } from "./fmt";
 import { StepValue } from "./StepValue";
 import { StepPlan } from "./StepPlan";
 import { StepRenovation } from "./StepRenovation";
+import { StepDesign } from "./StepDesign";
 import { StepRent } from "./StepRent";
 import { appraisalFor } from "@/lib/brrrr/deal";
 import { StepPapers } from "./StepPapers";
@@ -30,10 +31,11 @@ export type Update = (fn: (p: Project) => Project) => void;
 const STEPS = [
   { id: "vaerdi", n: 1, label: "Bolig & værdi" },
   { id: "plan", n: 2, label: "Plantegning" },
-  { id: "renovering", n: 3, label: "Renovering" },
-  { id: "leje", n: 4, label: "Leje" },
-  { id: "papirer", n: 5, label: "Papirer" },
-  { id: "brrrr", n: 6, label: "Konklusion" },
+  { id: "arkitekt", n: 3, label: "Arkitekt" },
+  { id: "renovering", n: 4, label: "Renovering" },
+  { id: "leje", n: 5, label: "Leje" },
+  { id: "papirer", n: 6, label: "Papirer" },
+  { id: "brrrr", n: 7, label: "Konklusion" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
@@ -174,7 +176,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const vd = d.verdict;
   const drawn = planArea(p.plan.before ?? { rooms: [] } as never);
   const done: Record<StepId, boolean> = {
-    vaerdi: !!d.value, plan: drawn > 0, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, papirer: (p.papers?.docs.length ?? 0) > 0, brrrr: !!vd,
+    vaerdi: !!d.value, plan: drawn > 0, arkitekt: !!p.design?.approved, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, papirer: (p.papers?.docs.length ?? 0) > 0, brrrr: !!vd,
   };
   const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
   const ps = p.papers?.summary ?? null;
@@ -191,6 +193,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     : step === "plan" && p.plan.keep === true ? <Hero label="Planløsning" value={d.area ?? null} format={(n) => `${Math.round(n).toLocaleString("da-DK")} m²`} sub="Rummene beholdes, som de er." />
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
       progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `Tegnet af ${m2(d.area)}. Ca. 8 % af arealet er vægge.` : "Tegnet"} />
+    : step === "arkitekt" ? <Hero label="Arkitektforslag" value={p.design ? p.design.directions.filter((x) => x.report.ok).length : null} format={(n) => `${Math.round(n)} af ${p.design?.directions.length ?? 0} kan bygges`} fallback="Ikke lavet endnu"
+      sub={p.design?.approved ? `Godkendt: ${p.design.directions.find((x) => x.id === p.design?.approved?.id)?.title ?? "forslag"}` : "Arkitekten læser plantegning og fotos og foreslår løsninger, der kontrolleres i kode."} />
     : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created == null ? null : rk(created)} signed tone="auto"
       sub={d.value ? <>Værdi efter renovering {kr(rk(d.value.after.mid))}. Renoveringen koster {kr(rk(d.renovation * (1 + p.assumptions.contingencyPct / 100)))}.</> : "Kræver en markedsværdi i trin 1."} />
     : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"
@@ -269,7 +273,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       <div className="mt-6">
         <div key={step} className="mb-8">{hero}</div>
         {step === "vaerdi" && <StepValue p={p} d={d} update={update} refresh={refresh} refreshing={refreshing} next={() => go("plan")} />}
-        {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("renovering")} />}
+        {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("arkitekt")} />}
+        {step === "arkitekt" && <StepDesign p={p} d={d} update={update} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
         {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("papirer")} />}
         {step === "papirer" && <StepPapers p={p} update={update} next={() => go("brrrr")} />}

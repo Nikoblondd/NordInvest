@@ -223,7 +223,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
         </Panel>
         <div className="flex justify-end">
-          <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
+          <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til arkitekten <ArrowRight size={16} /></button>
         </div>
       </>
     )}
@@ -394,7 +394,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           </Panel>
         )}
 
-        <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til renovering <ArrowRight size={16} /></button>
+        <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til arkitekten <ArrowRight size={16} /></button>
       </aside>
     </div>
     )}

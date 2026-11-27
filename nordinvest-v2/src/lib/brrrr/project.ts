@@ -140,6 +140,8 @@ export type Project = {
   notes: string;
   /** Renovated / ordinary / run-down homes for sale in the postnummer (refreshed weekly). */
   market?: MarketSnapshot | null;
+  /** Arkitektforslag: the architect agent's validated directions, the approved one and its after pictures. */
+  design?: import("./design").Design | null;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
   /** Leases, extra work and costs that make this project its own (described by the member). */
