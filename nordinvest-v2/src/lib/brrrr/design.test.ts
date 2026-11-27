@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, evaluate, placeReadOpenings, validate, openingSeg, type Direction, type SourceReading } from "./design";
+import { applyOps, evaluate, hydrate, lean, planKey, placeReadOpenings, validate, openingSeg, type Direction, type SourceReading } from "./design";
 import type { Plan } from "./floorplan";
 
 // 10 × 7 m flat. Entré (2×4) and stue (8×4) on the street side, bad | køkken | værelse at the back.
@@ -111,5 +111,24 @@ describe("validation blocks what cannot be built", () => {
   it("validate refuses a plan that failed to apply", () => {
     const r = validate(before, applyOps(before, [{ op: "merge", a: "bad", b: "vae" }]), ctx);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("lean storage", () => {
+  it("a stored design rebuilds the same plans and checks, and is much smaller", () => {
+    const ds = [
+      dir([{ op: "split", roomId: "stue", axis: "x", at: 6, newKind: "vaerelse", newName: "Værelse 2", newId: "ny1" }, { op: "door", a: "stue", b: "ny1", at: 1.5, width: 0.9 }]),
+      { ...dir([{ op: "merge", a: "kok", b: "stue", kind: "koekken" }]), id: "y" },
+      { ...dir([]), id: "z" },
+    ];
+    const full = evaluate(base, ds, ctx);
+    const stored = full.map((e, i) => lean(e, i === 2 ? ["Ugyldig operation."] : []));
+    const design = { at: "", hash: planKey(base), model: "", reading, concept: { expression: "", palette: "", materials: "", light: "" }, directions: stored, ctx: { bbrArea: 75, isFlat: true, estimated: false }, recommendedId: null, status: "klar" as const, withheld: [], approved: null, visuals: [] };
+    const back = hydrate(design, base);
+    expect(back.map((e) => e.report.ok)).toEqual([full[0].report.ok, full[1].report.ok, false]);
+    expect(planKey(back[1].plan)).toBe(planKey(full[1].plan));
+    expect(back[2].report.blocking[0]).toBe("Ugyldig operation.");
+    expect(stored.map((d) => d.ok)).toEqual([full[0].report.ok, full[1].report.ok, false]);
+    expect(JSON.stringify(stored).length).toBeLessThan(JSON.stringify(full).length / 3);
   });
 });

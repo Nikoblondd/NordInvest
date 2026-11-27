@@ -76,6 +76,8 @@ export type Condition = { kind: "statik" | "vådrum" | "installationer" | "myndi
 export type Report = { ok: boolean; checks: Check[]; blocking: string[]; uncertain: string[]; conditions: Condition[] };
 export type Evaluated = Direction & { plan: Plan | null; report: Report; changed: string[] };
 
+export type StoredDirection = Direction & { ok?: boolean; bad?: string[] };
+
 export type Concept = { expression: string; palette: string; materials: string; light: string };
 
 export type Visual = {
@@ -101,7 +103,13 @@ export type Design = {
   model: string;
   reading: SourceReading;
   concept: Concept;
-  directions: Evaluated[];
+  /**
+   * Stored lean: only the operations and the texts. The plan and the checks are rebuilt in code with
+   * `hydrate` (deterministic), so the project row and every autosave stay small.
+   */
+  directions: StoredDirection[];
+  /** What the checks need besides the plans. */
+  ctx?: { bbrArea: number | null; isFlat: boolean; estimated: boolean };
   recommendedId: string | null;
   /** "tilbageholdt": no new layout could be shown safely; only ideas without wall changes. */
   status: "klar" | "tilbageholdt";
@@ -350,7 +358,7 @@ export function validate(before: Plan, applied: Applied, ctx: ValidateCtx): Repo
   const touched = new Set([...applied.changed, ...applied.newRooms]);
 
   // 0. The source itself.
-  if (ctx.estimated && geometryChanged) add({ key: "maal", label: "Mål og arealer", status: "fejl", text: "Planen er anslået ud fra areal og antal værelser, ikke aflæst af en plantegning. Vægge kan ikke flyttes på et skøn." });
+  if (ctx.estimated && geometryChanged) add({ key: "maal", label: "Mål og arealer", status: "fejl", text: "Planen er et skøn ud fra areal og antal værelser. Vægge flyttes ikke på et skøn." });
 
   // 1. Outline: same footprint, nothing built outside it.
   let outlineOk = true;
@@ -384,7 +392,7 @@ export function validate(before: Plan, applied: Applied, ctx: ValidateCtx): Repo
 
   // 4. Access: every room reachable, a new bedroom not through another bedroom or a bath.
   if (!geometryChanged) add({ key: "adgang", label: "Adgang", status: "ikke relevant", text: "Ingen vægge eller døre ændres." });
-  else if (!ctx.reading.doorsKnown) add({ key: "adgang", label: "Adgang", status: "fejl", text: "Dørene kan ikke aflæses sikkert på plantegningen. Derfor kan det ikke kontrolleres, at alle rum kan nås, og den nye planløsning vises ikke." });
+  else if (!ctx.reading.doorsKnown) add({ key: "adgang", label: "Adgang", status: "fejl", text: "Dørene kan ikke aflæses på tegningen, så adgangen til rummene kan ikke tjekkes." });
   else {
     const ra = reach(after), rb = reach(before);
     const issues: string[] = [], soft: string[] = [];
@@ -430,7 +438,7 @@ export function validate(before: Plan, applied: Applied, ctx: ValidateCtx): Repo
   const winB = new Set(before.openings.filter((x) => x.kind === "vindue").map((x) => openingSeg(before, x)).filter((s): s is Seg => !!s).map(segKey));
   const winA = new Set(after.openings.filter((x) => x.kind === "vindue").map((x) => openingSeg(after, x)).filter((s): s is Seg => !!s).map(segKey));
   const winIssues: string[] = [], winSoft: string[] = [];
-  if (winB.size !== winA.size || [...winA].some((k) => !winB.has(k))) winIssues.push("Forslaget flytter, fjerner eller tilføjer vinduer. Facaden ændres ikke i et forslag.");
+  if (winB.size !== winA.size || [...winA].some((k) => !winB.has(k))) winIssues.push("Forslaget ændrer vinduerne. Facaden røres ikke.");
   for (const id of touched) {
     const r = after.rooms.find((x) => x.id === id);
     if (!r || !HABITABLE.includes(r.kind)) continue;
@@ -497,6 +505,25 @@ export function evaluate(before: Plan, directions: Direction[], ctx: ValidateCtx
   });
 }
 
+/** Rebuild plans and checks for a stored design. Only valid while the plan is the one it was made for. */
+export function hydrate(design: Design, before: Plan): Evaluated[] {
+  const ctx = { bbrArea: design.ctx?.bbrArea ?? null, isFlat: design.ctx?.isFlat ?? false, estimated: design.ctx?.estimated ?? /anslået/i.test(before.note ?? ""), reading: design.reading };
+  return evaluate(before, design.directions, ctx).map((d) => {
+    const bad = (d as StoredDirection).bad ?? [];
+    return bad.length ? { ...d, plan: null, report: { ...d.report, ok: false, blocking: [...bad, ...d.report.blocking] } } : d;
+  });
+}
+
+/** Whether a stored direction passed the checks (older designs kept the whole report). */
+export const dirOk = (d: StoredDirection): boolean => d.ok ?? !!(d as Partial<Evaluated>).report?.ok;
+
+/** Strip what `hydrate` can rebuild. */
+export function lean(e: Evaluated, bad: string[] = []): StoredDirection {
+  const { plan: _p, report, changed: _c, ...d } = e;
+  void _p; void _c;
+  return { ...d, ok: report.ok && !bad.length, ...(bad.length ? { bad } : {}) };
+}
+
 /** The before plan together with the openings that were read (what the drawings show as "i dag"). */
 export const withOpenings = (before: Plan, reading: SourceReading): Plan => ({ ...before, openings: reading.openings });
 
@@ -545,7 +572,7 @@ export function placeReadOpenings(p: Plan, raw: { kind: string; room?: string; x
 
 /** Rooms of the approved plan that a photo can show, with what changed in each (for the visualisation agent). */
 export function roomBrief(design: Design, before: Plan, roomId: string): { room: Room | null; changes: string[]; finishes: Finish[]; keep: string[] } {
-  const d = design.directions.find((x) => x.id === design.approved?.id);
+  const d = hydrate(design, before).find((x) => x.id === design.approved?.id);
   if (!d?.plan) return { room: null, changes: [], finishes: [], keep: [] };
   const room = d.plan.rooms.find((r) => r.id === roomId) ?? null;
   const prev = before.rooms.find((r) => r.id === roomId);

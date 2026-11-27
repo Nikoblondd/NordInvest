@@ -24,6 +24,7 @@ import { appraisalFor } from "@/lib/brrrr/deal";
 import { StepPapers } from "./StepPapers";
 import { StepBrrrr } from "./StepBrrrr";
 import { Hero } from "./Ticker";
+import { dirOk } from "@/lib/brrrr/design";
 import { planArea } from "@/lib/brrrr/floorplan";
 
 export type Update = (fn: (p: Project) => Project) => void;
@@ -193,8 +194,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
     : step === "plan" && p.plan.keep === true ? <Hero label="Planløsning" value={d.area ?? null} format={(n) => `${Math.round(n).toLocaleString("da-DK")} m²`} sub="Rummene beholdes, som de er." />
     : step === "plan" ? <Hero label="Plantegning" value={drawn ? Math.round(drawn * 10) / 10 : null} format={(n) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 0 })} m²`} fallback="0 m²"
       progress={d.area ? drawn / (d.area * 0.92) : null} sub={d.area ? `Tegnet af ${m2(d.area)}. Ca. 8 % af arealet er vægge.` : "Tegnet"} />
-    : step === "arkitekt" ? <Hero label="Arkitektforslag" value={p.design ? p.design.directions.filter((x) => x.report.ok).length : null} format={(n) => `${Math.round(n)} af ${p.design?.directions.length ?? 0} kan bygges`} fallback="Ikke lavet endnu"
-      sub={p.design?.approved ? `Godkendt: ${p.design.directions.find((x) => x.id === p.design?.approved?.id)?.title ?? "forslag"}` : "Arkitekten læser plantegning og fotos og foreslår løsninger, der kontrolleres i kode."} />
+    : step === "arkitekt" ? <Hero label="Arkitektforslag" value={p.design ? p.design.directions.filter(dirOk).length : null} format={(n) => `${Math.round(n)} af ${p.design?.directions.length ?? 0} kan bygges`} fallback="Ikke lavet endnu"
+      sub={p.design?.approved ? `Godkendt: ${p.design.directions.find((x) => x.id === p.design?.approved?.id)?.title ?? "forslag"}` : "Bud på planløsning og indretning ud fra plantegningen og annoncens fotos."} />
     : step === "renovering" ? <Hero label="Gevinst ved renovering" value={created == null ? null : rk(created)} signed tone="auto"
       sub={d.value ? <>Værdi efter renovering {kr(rk(d.value.after.mid))}. Renoveringen koster {kr(rk(d.renovation * (1 + p.assumptions.contingencyPct / 100)))}.</> : "Kræver en markedsværdi i trin 1."} />
     : step === "leje" ? <Hero label="Cash flow pr. måned" value={d.result?.monthly.cashflowExPrincipal ?? null} format={(n) => krMd(n)} signed tone="auto"

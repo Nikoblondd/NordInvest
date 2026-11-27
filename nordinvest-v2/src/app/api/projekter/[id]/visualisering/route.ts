@@ -63,9 +63,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const prompt = `Edit this real photo of a ${kind} in a Danish ${p.listing.type === "lejlighed" ? "apartment" : "house"}${era ? ` built around ${era}` : ""} to show the same room after renovation. Keep EXACTLY the same camera position, lens and angle, the same room shape and ceiling height, every window (count, position, size, frames), every door position, radiators, beams, chimney and other fixed elements. ${brief.changes.length ? `Apply only these layout changes: ${brief.changes.join(" ")} ` : "Do not move, add or remove any wall, window or door. "}New finishes and furnishing: ${finishes || "fresh, coherent Scandinavian finishes"}. Overall: ${design.concept.expression} Palette: ${design.concept.palette}. Materials: ${design.concept.materials}. Light: ${design.concept.light}. Photorealistic real-estate photo, natural daylight, no people, no text, no watermark.`.slice(0, 3800);
 
   const access = higgsfieldAccess();
-  if (!access.ok) return NextResponse.json({ ok: true, visual: { ...base, prompt, url: null, status: "blokeret", reasons: [access.reason], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
+  if (!access.ok) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "blokeret", reasons: [access.reason], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
   const photo = await grab(shot.url);
-  if (!photo) return NextResponse.json({ ok: true, visual: { ...base, prompt, url: null, status: "fejl", reasons: ["Det originale foto kunne ikke hentes fra annoncen."], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
+  if (!photo) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "fejl", reasons: ["Det originale foto kunne ikke hentes fra annoncen."], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
   const aspect = nearestAspect(Number(body.aspect) > 0.2 && Number(body.aspect) < 5 ? Number(body.aspect) : 4 / 3);
   const beforeImg = { media_type: photo.type, data: photo.bytes.toString("base64") };
 
@@ -75,16 +75,16 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     attempts++;
     const r = await renderWithHiggsfield(photo, `${prompt}${extra}`, aspect, 120_000);
     provider = r.provider;
-    if (!r.url) return NextResponse.json({ ok: true, visual: { ...base, prompt, url: null, status: "fejl", reasons: [r.error ?? "Higgsfield gav intet billede."], attempts, provider, checkedBy } satisfies Visual });
+    if (!r.url) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "fejl", reasons: [r.error ?? "Higgsfield gav intet billede."], attempts, provider, checkedBy } satisfies Visual });
     const after = await grab(r.url);
     if (!after) { reasons = ["Efterbilledet kunne ikke hentes til kontrol."]; continue; }
     const c = await checkVisual(beforeImg, { media_type: after.type, data: after.bytes.toString("base64") }, spec);
     checkedBy = c.model;
     // Never shown unchecked: without the checker the picture is withheld and the page says why.
-    if (c.pass === null) return NextResponse.json({ ok: true, visual: { ...base, prompt, url: null, status: "ikke kontrolleret", reasons: [`Billedet blev lavet, men kunne ikke kontrolleres mod plan og foto (${(c.error ?? "ukendt fejl").replace(/\.$/, "")}). Derfor vises det ikke.`], attempts, provider, checkedBy } satisfies Visual });
-    if (c.pass) return NextResponse.json({ ok: true, visual: { ...base, prompt, url: r.url, status: "godkendt", reasons: c.reasons, attempts, provider, checkedBy } satisfies Visual });
+    if (c.pass === null) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "ikke kontrolleret", reasons: [`Billedet blev lavet, men kunne ikke kontrolleres mod plan og foto (${(c.error ?? "ukendt fejl").replace(/\.$/, "")}). Derfor vises det ikke.`], attempts, provider, checkedBy } satisfies Visual });
+    if (c.pass) return NextResponse.json({ ok: true, visual: { ...base, url: r.url, status: "godkendt", reasons: c.reasons, attempts, provider, checkedBy } satisfies Visual });
     reasons = c.reasons.length ? c.reasons : ["Billedet passede ikke med planen."];
     extra = ` Previous attempt was rejected because: ${reasons.join("; ")}. Fix exactly this.`;
   }
-  return NextResponse.json({ ok: true, visual: { ...base, prompt, url: null, status: "afvist", reasons, attempts, provider, checkedBy } satisfies Visual });
+  return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "afvist", reasons, attempts, provider, checkedBy } satisfies Visual });
 }

@@ -85,7 +85,11 @@ Svar KUN med ét JSON-objekt:
 "concept":{"expression":"…","palette":"…","materials":"…","light":"…"},
 "directions":[{"id":"a","title":"…","idea":"…","quality":"…","ops":[],"finishes":[],"buyerAppeal":"…","costWarning":null,"figures":[],"critique":null}],
 "recommended":"a"}
-Skriv på dansk, nøgternt og fagligt. Ingen udråbstegn.`;
+SPROG: Dansk, som en erfaren arkitekt skriver i en kort rapport til en investor. Konkret og nøgternt. Ingen superlativer, fyldord, udråbstegn eller salgssprog ("unik", "fantastisk", "drømmebolig", "løfter", "skaber en følelse af"). Hellere et tal eller et rum end et adjektiv.
+LÆNGDE (hold dig til det):
+- title: højst 6 ord. idea: højst 2 sætninger. quality: højst 2 sætninger. buyerAppeal: 1 sætning. costWarning og critique: højst 2 sætninger.
+- concept.expression: højst 2 sætninger. palette, materials, light: hver én kort sætning.
+- finishes: højst 6 pr. retning, hver højst 20 ord. missing: højst 6 punkter. camera og shows: højst 15 ord.`;
 
 const s = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : NaN);

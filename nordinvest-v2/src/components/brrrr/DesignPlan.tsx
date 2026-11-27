@@ -139,13 +139,10 @@ function Floor({ plan, before, mode, focus, label }: { plan: Plan; before?: Plan
 export function PlanLegend({ after }: { after?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-600">
-      <li className="flex items-center gap-1.5"><span className="h-[3px] w-5 rounded bg-[#0F1311]" /> Væg</li>
       <li className="flex items-center gap-1.5"><span className="h-[6px] w-5 border-y border-[#2F62D0]" /> Vindue</li>
-      <li className="flex items-center gap-1.5"><svg width="16" height="12" aria-hidden="true"><path d="M2 11 L2 1 A10 10 0 0 1 12 11" fill="none" stroke="#0F1311" strokeWidth="1.2" /></svg> Dør</li>
       {after && <>
-        <li className="flex items-center gap-1.5"><span className="h-0 w-5 border-t-2 border-dashed border-[#C2410C]" /> Væg fjernes</li>
-        <li className="flex items-center gap-1.5"><span className="h-[4px] w-5 rounded bg-[#C2410C]" /> Dør lukkes</li>
-        <li className="flex items-center gap-1.5"><span className="h-[3px] w-5 rounded bg-[#17603A]" /> Ny væg eller dør</li>
+        <li className="flex items-center gap-1.5"><span className="h-[3px] w-5 rounded bg-[#17603A]" /> Nyt</li>
+        <li className="flex items-center gap-1.5"><span className="h-0 w-5 border-t-2 border-dashed border-[#C2410C]" /> Fjernes</li>
         <li className="flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-[#DDF2E5] ring-1 ring-inset ring-[#17603A]/30" /> Ændret rum</li>
       </>}
     </ul>

@@ -5,7 +5,7 @@ import { readBlob } from "@/lib/app/store";
 import { fetchImageB64 } from "@/lib/vision-images";
 import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { ARCHITECT_SYSTEM, claudeJson, parseArchitect } from "@/lib/brrrr/design-ai";
-import { describeForAgent, evaluate, placeReadOpenings, planKey, type Design, type Evaluated, type SourceReading } from "@/lib/brrrr/design";
+import { describeForAgent, evaluate, lean, placeReadOpenings, planKey, type Design, type Evaluated, type SourceReading } from "@/lib/brrrr/design";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +28,8 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   const before = p.plan.before;
   if (!before?.rooms.length) return NextResponse.json({ ok: false, error: "Planen er ikke tegnet endnu. Læs eller tegn rummene i trinnet Plantegning først." }, { status: 422 });
   const estimated = /anslået/i.test(before.note ?? "");
+  // A double click or a second tab never pays for the same run twice.
+  if (p.design && p.design.hash === planKey(before) && Date.now() - Date.parse(p.design.at) < 120_000) return NextResponse.json({ ok: true, design: p.design });
 
   // The floor plan: the member's own upload from storage, else the listing's image.
   const own = `/api/projekter/${p.id}/plantegning/billede`;
@@ -73,11 +75,12 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
     missing: [...(planImg ? [] : ["Der er ingen plantegning, så døre og vinduer kan ikke aflæses."]), ...(photos.length ? [] : ["Annoncen har ingen indvendige fotos."]), ...parsed.missing],
   };
   const ctx = { bbrArea: p.bbr?.area ?? p.listing.area ?? null, reading, isFlat: p.listing.type === "lejlighed", estimated };
+  const bads = parsed.directions.map((d) => d.bad);
   const evaluated: Evaluated[] = evaluate(before, parsed.directions, ctx).map((d, i) => {
-    const bad = parsed.directions[i].bad;
-    if (!bad.length) return d;
-    return { ...d, plan: null, report: { ...d.report, ok: false, blocking: [...bad, ...d.report.blocking] } };
-  }).map((d) => { const x = { ...d } as Evaluated & { bad?: string[] }; delete x.bad; return x; });
+    const { bad: _b, ...x } = d as Evaluated & { bad?: string[] };
+    void _b;
+    return bads[i].length ? { ...x, plan: null, report: { ...x.report, ok: false, blocking: [...bads[i], ...x.report.blocking] } } : x;
+  });
 
   const geometric = (d: Evaluated) => d.ops.some((o) => o.op !== "use");
   const pick = evaluated.find((d) => d.id === parsed.recommended && d.report.ok) ?? evaluated.find((d) => d.report.ok && geometric(d)) ?? evaluated.find((d) => d.report.ok) ?? null;
@@ -87,7 +90,7 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   const withheld = geoOk ? [] : Array.from(new Set([...geoTried.flatMap((d) => d.report.blocking), ...reading.missing])).slice(0, 10);
   const design: Design = {
     at: new Date().toISOString(), hash: planKey(before), model: ai.model ?? "ukendt", reading, concept: parsed.concept,
-    directions: evaluated, recommendedId: pick?.id ?? null,
+    directions: evaluated.map((d, i) => lean(d, bads[i])), ctx: { bbrArea: ctx.bbrArea, isFlat: ctx.isFlat, estimated }, recommendedId: pick?.id ?? null,
     status: geoOk ? "klar" : geoTried.length || estimated || !reading.doorsKnown ? "tilbageholdt" : "klar",
     withheld, approved: null, visuals: [],
   };

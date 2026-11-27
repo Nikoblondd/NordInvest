@@ -934,3 +934,10 @@ html[data-lang="en"] body { transition: opacity 120ms ease-out; }
 
 /* Public pages: headings in the display face, like the front page and the app. */
 :where(h1, h2) { font-family: var(--font-display, inherit); }
+
+/* Arkitekt step: the mint buyer box (ink on mint in light, mint tint in dark). */
+.ni-dir { transition: background-color 200ms, box-shadow 200ms, transform 200ms cubic-bezier(.23, 1, .32, 1); }
+.ni-dir:hover { transform: translateY(-1px); }
+.ni-mint { background: #DDF2E5; color: #0F1311; }
+[data-app-root].theme-dark .ni-mint { background: rgba(76, 194, 131, 0.14); color: rgb(var(--ink)); }
+@media (prefers-color-scheme: dark) { [data-app-root].theme-auto .ni-mint { background: rgba(76, 194, 131, 0.14); color: rgb(var(--ink)); } }
