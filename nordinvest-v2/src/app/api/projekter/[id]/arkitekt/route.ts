@@ -61,7 +61,7 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   const names = new Map(before.rooms.map((r) => [r.id, r.name.toLowerCase()]));
   const named = (t: string) => t.replace(/\b[a-z]{1,3}[a-z0-9]{6,}\b/g, (w) => names.get(w) ?? w);
   parsed.missing = parsed.missing.map(named);
-  for (const d of parsed.directions) for (const k of ["idea", "quality", "buyerAppeal", "costWarning", "critique"] as const) if (typeof d[k] === "string") (d as any)[k] = named(d[k] as string);
+  for (const d of parsed.directions) for (const k of ["idea", "quality", "buyerAppeal", "costWarning", "critique"] as const) if (typeof d[k] === "string") (d as Record<string, unknown>)[k] = named(d[k] as string);
   const placed = planImg ? placeReadOpenings(before, parsed.readingRaw) : { openings: [], dropped: [] };
   const doors = placed.openings.filter((o) => o.kind !== "vindue").length, wins = placed.openings.filter((o) => o.kind === "vindue").length;
   const reading: SourceReading = {
