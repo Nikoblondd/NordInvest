@@ -19,14 +19,13 @@ type Step = { target: string | null; title: string; text: string };
 
 const STEPS: Step[] = [
   { target: null, title: "Velkommen til NordInvest", text: "En kort rundtur: fra et link til en bolig til en konklusion, I kan handle på." },
-  { target: "nav", title: "Menuen", text: "Overblik, projekter, søgning efter boliger, jeres prisliste, kortet og hurtig analyse." },
+  { target: "nav", title: "Menuen", text: "Overblik, projekter, søgning efter boliger, jeres prisliste og hurtig analyse." },
   { target: "start", title: "Regn en ny bolig", text: "Indsæt linket fra Boligsiden eller mæglerens side. Værdi ud fra tinglyste handler, BBR og leje hentes med det samme, og boligen bliver et projekt." },
   { target: "quickfind", title: "Hurtigsøgning", text: "Feltet øverst virker overalt: indsæt et link for at oprette et projekt, eller skriv en adresse for at finde et af jeres projekter. På computer åbner ⌘K feltet." },
   { target: "kpis", title: "Status", text: "Antal projekter, hvor mange der er fælles, og nye boliger fra søgeagenterne. Klik på et tal for at åbne det." },
   { target: "opportunities", title: "Nyt fra søgeagenterne", text: "Agenterne gennemgår markedet hver dag. Nye boliger, der passer til jeres kriterier, lægges her." },
   { target: "nav-projekter", title: "Projekter", text: "Hver bolig er et projekt med værdi, plantegning, renovering, leje og BRRRR. Fælles projekter kan I begge se og rette." },
-  { target: "nav-find", title: "Find boliger", text: "Søgeagenter og listen over boliger til salg under markedsværdi, værdisat ud fra handler." },
-  { target: "nav-kort", title: "Kort over byggeri", text: "Lokalplanforslag før vedtagelse. Vælg en plan og se præcis hvilke matrikler, den dækker, med adresse og ejertype." },
+  { target: "nav-find", title: "Find boliger", text: "Boliger til salg på kortet eller som liste, søgeagenter og boliger under markedsværdi, værdisat ud fra handler." },
   { target: "help", title: "Hjælp og udseende", text: "Her vælger du lys eller mørk app, starter guiden igen eller skriver til os. Vi svarer typisk inden for en arbejdsdag." },
 ];
 

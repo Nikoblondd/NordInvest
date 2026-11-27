@@ -17,16 +17,21 @@ export function NewProject({ initialUrl }: { initialUrl: string }) {
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
+  const running = useRef(false);
 
   const go = async (u = url) => {
+    // One request at a time: a second click while the first runs does nothing (the server also never makes a copy).
+    if (running.current) return;
     setError(null);
     if (!/^https?:\/\/\S+\.\S+/i.test(u.trim())) return setError("Indsæt et helt link til boligen, der starter med https://");
+    running.current = true;
     setBusy(true); setStep(0);
     const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 4500);
     const r = await fetch("/api/projekter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u.trim(), shared }) }).catch(() => null);
     clearInterval(t);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; id?: string; error?: string } | null;
     if (j?.ok && j.id) return router.push(`/app/projekter/${j.id}`);
+    running.current = false;
     setBusy(false);
     setError(j?.error ?? "Boligen kunne ikke hentes. Prøv igen, eller prøv linket fra Boligsiden.");
   };
@@ -54,7 +59,7 @@ export function NewProject({ initialUrl }: { initialUrl: string }) {
         </div>
         {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-[14px] font-medium text-rose-700">{error}</p>}
         <button type="submit" disabled={busy} className={clsx(btn.primary, "mt-5 w-full shadow-btn ring-1 ring-inset ring-white/10")}>
-          {busy ? <><Loader2 size={16} className="animate-spin" /> Henter boligen</> : "Opret projekt"}
+          {busy ? <><Loader2 size={16} className="animate-spin" /> Henter boligen</> : error ? "Prøv igen" : "Opret projekt"}
         </button>
         {busy && (
           <ol className="mt-4 space-y-2" aria-live="polite">

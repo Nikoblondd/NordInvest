@@ -3,6 +3,7 @@
  * produces, from the listing to the conclusion, as one JSON document. The
  * document lives in the private Storage bucket; only the server reads it.
  */
+import { drawingFloors, drawingFor } from "./plan-floors";
 import type { MarketSnapshot } from "./market";
 import type { Plan } from "./floorplan";
 import type { Condition, ConditionItem, Selection } from "./renovation";
@@ -30,6 +31,8 @@ export type Listing = {
   plansChecked?: boolean;
   /** Where on each plan picture the drawing is (shares x, y, w, h), so it can be shown large. */
   planCrops?: Record<string, [number, number, number, number]>;
+  /** The floor printed on each drawing ("1. sal" → 1, "Kælder" → -1); null when none could be read. */
+  planFloors?: Record<string, number | null>;
   monthlyExpense: number | null;
   energyLabel: string | null;
   bfe: number | null;
@@ -230,7 +233,7 @@ export function newProject(id: string, owner: { id: string; name: string }, list
     id, owner: owner.id, ownerName: owner.name, shared: false, createdAt: now, updatedAt: now, updatedBy: owner.name, version: 1,
     title: listing.address.split(",")[0] || "Ny bolig",
     listing, bbr: null, valuation: null, condition: "slidt",
-    plan: { before: null, after: null, imageUrl: listing.floorPlanImages[0] ?? null, note: null },
+    plan: { before: null, after: null, imageUrl: drawingFor(0, null, listing.floorPlanImages, drawingFloors(listing.floorPlanImages, listing.planFloors, listing.type)), note: null },
     selection: EMPTY_SELECTION, conditionReport: null, rent: null, rentObservations: [],
     assumptions: { ...DEFAULT_ASSUMPTIONS, costs: [] }, illustrations: [], notes: "",
   };

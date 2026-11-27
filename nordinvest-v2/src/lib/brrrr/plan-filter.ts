@@ -5,12 +5,15 @@
  * Server only. Without sharp every image that loads is kept, so nothing is ever lost.
  */
 import { planImageUrl } from "./plan-image";
+import { floorOfLabel } from "./plan-floors";
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
 /** The part of the picture with the drawing on it, as shares of width and height: x, y, w, h. */
 export type Crop = [number, number, number, number];
-type Checked = { url: string; flat: boolean | null; key: string; crop: Crop | null };
+type Checked = { url: string; flat: boolean | null; key: string; crop: Crop | null; bytes: Buffer | null };
+/** Reads the floor title printed on each drawing (text as printed, or null). Null when it could not read at all. */
+export type LabelReader = (imgs: { url: string; jpeg: Buffer }[]) => Promise<(string | null)[] | null>;
 
 async function inspect(raw: string): Promise<Checked | null> {
   const url = planImageUrl(raw);
@@ -33,9 +36,9 @@ async function inspect(raw: string): Promise<Checked | null> {
       tones.push(l >> 4);
     }
     // 2D plans: under ~12 % mid-tones (Kyndbyvej: 4–6 %), 3D renders ~21 %, photos far more.
-    return { url, flat: mid / n < 0.12 && colour / n < 0.06, key: `${info.width}x${info.height}:${tones.join("")}`, crop: await cropOfBytes(bytes) };
+    return { url, flat: mid / n < 0.12 && colour / n < 0.06, key: `${info.width}x${info.height}:${tones.join("")}`, crop: await cropOfBytes(bytes), bytes };
   } catch {
-    return { url, flat: null, key: url, crop: null };
+    return { url, flat: null, key: url, crop: null, bytes: null };
   }
 }
 
@@ -68,16 +71,49 @@ export async function cropOfBytes(bytes: Buffer): Promise<Crop | null> {
   } catch { return null; }
 }
 
-/** The usable plans with their crops, 2D drawings only when there are any; never more than 6. */
-export async function checkPlans(urls: string[]): Promise<{ urls: string[]; crops: Record<string, Crop> }> {
+const LABEL_SYSTEM = `Du får plantegninger fra en dansk boligannonce, i rækkefølge. Skriv for hver tegning den etagebetegnelse, der står trykt på selve tegningen (fx "Stueplan", "1. sal", "Kælder"), præcis som den står. Står der ingen etagebetegnelse, så null. Gæt aldrig ud fra rummene. Svar KUN med JSON: {"labels": [tekst eller null, ...]}`;
+
+/** Claude (small model) transcribes the printed floor titles. No key, an error or an odd answer → null. */
+export const claudeLabels: LabelReader = async (imgs) => {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key || !imgs.length) return null;
+  const content = imgs.flatMap((im, i) => [{ type: "text", text: `Tegning ${i + 1}:` }, { type: "image", source: { type: "base64", media_type: "image/jpeg", data: im.jpeg.toString("base64") } }]);
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 200, system: LABEL_SYSTEM, messages: [{ role: "user", content }] }),
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  const j = (await r?.json().catch(() => null)) as { content?: { text?: string }[] } | null;
+  const m = (j?.content ?? []).map((b) => b.text ?? "").join("").match(/\{[\s\S]*\}/);
+  try {
+    const labels = (JSON.parse(m?.[0] ?? "") as { labels?: unknown }).labels;
+    return Array.isArray(labels) && labels.length === imgs.length ? labels.map((x) => (typeof x === "string" ? x : null)) : null;
+  } catch { return null; }
+};
+
+/**
+ * The usable plans with their crops and the floor each shows, 2D drawings only when there are
+ * any; never more than 6. Floors are only read when there is more than one drawing (one drawing
+ * is the home's plan). A label that cannot be read gives no floor, never a guess.
+ */
+export async function checkPlans(urls: string[], opts: { readLabels?: LabelReader } = {}): Promise<{ urls: string[]; crops: Record<string, Crop>; floors: Record<string, number | null> }> {
   const got = (await Promise.all(urls.slice(0, 10).map(inspect))).filter((x): x is Checked => !!x);
   const seen = new Set<string>();
   const unique = got.filter((x) => (seen.has(x.key) ? false : (seen.add(x.key), true)));
   const flat = unique.filter((x) => x.flat === true);
   const use = (flat.length ? flat : unique).slice(0, 6);
-  return { urls: use.map((x) => x.url), crops: Object.fromEntries(use.filter((x) => x.crop).map((x) => [x.url, x.crop as Crop])) };
+  const floors: Record<string, number | null> = {};
+  if (use.length > 1) {
+    const sharp = (await import("sharp").catch(() => null))?.default;
+    const imgs = sharp ? (await Promise.all(use.map(async (x) => (x.bytes ? { url: x.url, jpeg: await sharp(x.bytes).flatten({ background: "#fff" }).resize(1000, 1000, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer().catch(() => null) } : null)))) : [];
+    const ok = imgs.flatMap((x) => (x?.jpeg ? [{ url: x.url, jpeg: x.jpeg as Buffer }] : []));
+    const labels = ok.length ? await (opts.readLabels ?? claudeLabels)(ok).catch(() => null) : null;
+    ok.forEach((x, i) => { floors[x.url] = floorOfLabel(labels?.[i] ?? null); });
+  }
+  return { urls: use.map((x) => x.url), crops: Object.fromEntries(use.filter((x) => x.crop).map((x) => [x.url, x.crop as Crop])), floors };
 }
 
 export async function usablePlans(urls: string[]): Promise<string[]> {
-  return (await checkPlans(urls)).urls;
+  return (await checkPlans(urls, { readLabels: async () => null })).urls;
 }

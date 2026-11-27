@@ -46,8 +46,8 @@ const today = () => { const t = new Intl.DateTimeFormat("da-DK", { weekday: "lon
 
 const TOOLS = [
   { href: "/app/find/under", label: "Under markedsværdi", text: "Boliger til salg, værdisat ud fra handler", Icon: TrendingDown },
+  { href: "/app/find", label: "Find boliger", text: "Boliger til salg, på kortet eller som liste", Icon: MapIcon },
   { href: "/app/find", label: "Søgeagenter", text: "Nye boliger, der passer til jeres kriterier", Icon: Radar },
-  { href: "/app/kort", label: "Kort over byggeri", text: "Lokalplanforslag og de matrikler, de dækker", Icon: MapIcon },
   { href: "/app/prisliste", label: "Prisliste", text: "Jeres egne priser på håndværk og materialer", Icon: ListChecks },
   { href: "/app/analyser", label: "Hurtig analyse", text: "Regn en bolig uden at oprette et projekt", Icon: Calculator },
 ];
@@ -137,7 +137,7 @@ export function Dashboard({ me, firstName, projects, hits, freshCount, agentCoun
         <Heading level={3} accessibilityLevel={2}>Værktøjer</Heading>
         <Grid columns={{ minWidth: 190, max: 5 }} gap={3}>
           {TOOLS.map(({ href, label, text, Icon: I }) => (
-            <Link key={href} href={href} className="ni-gcard group flex flex-col rounded-[22px] p-4">
+            <Link key={label} href={href} className="ni-gcard group flex flex-col rounded-[22px] p-4">
               <span className="ni-iconchip"><I size={18} strokeWidth={1.9} /></span>
               <span className="mt-4 text-[15px] font-semibold text-slate-900">{label}</span>
               <span className="mt-1 text-[13px] leading-snug text-slate-500">{text}</span>

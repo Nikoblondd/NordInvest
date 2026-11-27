@@ -20,11 +20,11 @@ import { saveHitToPipeline } from "@/lib/app/pipeline";
 import { PropertyImage } from "@/components/app/PropertyImage";
 import type { Hit } from "@/lib/app/agents";
 
-// Leaflet touches `window`, so the map is client-only (no SSR).
+// MapLibre touches `window`, so the map is client-only (no SSR).
 const DealMap = dynamic(() => import("./DealMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[600px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400">
+    <div className="flex h-[min(72dvh,680px)] min-h-[420px] items-center justify-center rounded-[26px] border border-slate-200 bg-slate-50 text-slate-400">
       <Loader2 className="animate-spin" />
     </div>
   ),
@@ -589,8 +589,9 @@ export function DealFinder({ initialCity }: { initialCity?: string } = {}) {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={openNationwideMap}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50">
-              <MapIcon size={13} /> Se hele markedet på kort
+              style={{ background: "var(--g-active)", boxShadow: "var(--g-active-shadow)", color: "var(--g-icon-on)" }}
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold">
+              <MapIcon size={15} /> Se boligerne på kortet
             </button>
             <button onClick={() => setAdvOpen((v) => !v)}
               className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50">
@@ -685,20 +686,22 @@ export function DealFinder({ initialCity }: { initialCity?: string } = {}) {
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 {/* Liste / Kort toggle */}
-                <div className="flex rounded-full border border-slate-200 bg-white p-0.5">
-                  <button
-                    onClick={() => setResultView("liste")}
-                    className={clsx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
-                      resultView === "liste" ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}
-                  >
-                    <LayoutGrid size={13} /> Liste
-                  </button>
+                <div role="group" aria-label="Visning" className="ni-pane flex rounded-full p-1">
                   <button
                     onClick={openMap}
-                    className={clsx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    aria-pressed={resultView === "kort"}
+                    className={clsx("flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors",
                       resultView === "kort" ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}
                   >
-                    <MapIcon size={13} /> Kort
+                    <MapIcon size={14} /> Kort
+                  </button>
+                  <button
+                    onClick={() => setResultView("liste")}
+                    aria-pressed={resultView === "liste"}
+                    className={clsx("flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors",
+                      resultView === "liste" ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}
+                  >
+                    <LayoutGrid size={14} /> Liste
                   </button>
                 </div>
                 {meta && meta.rentFactor !== 1 && (
@@ -719,21 +722,22 @@ export function DealFinder({ initialCity }: { initialCity?: string } = {}) {
                 {locked && access && access !== "paid" && <LockedDeals locked={locked} access={access} onUpgrade={() => setUpgrade("deals")} />}
               </div>
             ) : mapState.status === "loading" ? (
-              <div className="flex h-[600px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400">
+              <div className="flex h-[min(72dvh,680px)] min-h-[420px] items-center justify-center rounded-[26px] border border-slate-200 bg-slate-50 text-slate-400">
                 <Loader2 className="animate-spin" /> <span className="ml-2 text-sm">Henter kortet…</span>
               </div>
             ) : mapState.status === "error" ? (
-              <div className="flex h-[600px] items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-500">
-                Kunne ikke hente kortet. Prøv igen.
+              <div className="flex h-[min(72dvh,680px)] min-h-[420px] items-center justify-center rounded-[26px] border border-dashed border-slate-300 bg-white text-sm text-slate-500">
+                <span>Kortet kunne ikke hentes.</span>
+                <button onClick={openMap} className="ml-3 rounded-full border border-slate-300 px-3 py-1.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50">Prøv igen</button>
               </div>
             ) : mapState.points.length === 0 ? (
-              <div className="flex h-[600px] items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-500">
+              <div className="flex h-[min(72dvh,680px)] min-h-[420px] items-center justify-center rounded-[26px] border border-dashed border-slate-300 bg-white text-sm text-slate-500">
                 Ingen ejendomme med kortdata lige nu.
               </div>
             ) : (
               <>
-                <p className="mb-3 text-xs text-slate-400">
-                  {dk(mapState.points.length)} ejendomme på kortet. Klik på en markør for at se pris, cashflow og score. Tallene i cirklerne viser, hvor mange ejendomme der er samlet på ét område (zoom ind for at dele dem op).
+                <p className="mb-3 text-[13px] text-slate-500">
+                  Tryk på en prik for pris, cash flow og score. En mørk cirkel samler boliger, der ligger tæt. Tryk på den for at zoome ind.
                 </p>
                 <DealMap points={mapState.points} />
               </>

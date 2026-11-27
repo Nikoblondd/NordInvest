@@ -4,6 +4,8 @@ import { getProject, planImagePath } from "@/lib/brrrr/store";
 import { readBlob } from "@/lib/app/store";
 import { fetchImageB64 } from "@/lib/vision-images";
 import { planImageUrl } from "@/lib/brrrr/plan-image";
+import { chosenFor, drawingFloors, drawingFor } from "@/lib/brrrr/plan-floors";
+import { floorsIn } from "@/lib/brrrr/floorplan";
 import { ARCHITECT_SYSTEM, claudeJson, parseArchitect } from "@/lib/brrrr/design-ai";
 import { describeForAgent, evaluate, lean, placeReadOpenings, planKey, type Design, type Evaluated, type SourceReading } from "@/lib/brrrr/design";
 
@@ -33,7 +35,10 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
 
   // The floor plan: the member's own upload from storage, else the listing's image.
   const own = `/api/projekter/${p.id}/plantegning/billede`;
-  const planUrl = planImageUrl(p.plan.imageUrl);
+  // The drawing of the plan's lowest floor, and only a drawing of that floor.
+  const imgs = p.listing.floorPlanImages.map(planImageUrl).filter((u): u is string => !!u);
+  const planFloor = floorsIn(before)[0] ?? 0;
+  const planUrl = drawingFor(planFloor, planImageUrl(chosenFor(p.plan, planFloor)), imgs, drawingFloors(imgs, p.listing.planFloors, p.listing.type));
   let planImg: { media_type: string; data: string } | null = null;
   if (planUrl?.startsWith(own)) {
     const b = await readBlob(planImagePath(p.id));
@@ -50,7 +55,7 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
     marked: p.market ? { postnr: p.market.zip, renoveret_kr_m2: p.market.renovated.median, middel_kr_m2: p.market.standard.median, trænger_kr_m2: p.market.needsWork.median, kilde: "aktive annoncer på Boligsiden" } : null,
   };
   const content: unknown[] = [];
-  if (planImg) content.push({ type: "text", text: `Annoncens plantegning (billedets bredde = ${p.plan.imageWidthM ?? "ukendt"} m):` }, { type: "image", source: { type: "base64", ...planImg } });
+  if (planImg) content.push({ type: "text", text: `Annoncens plantegning (billedets bredde = ${(planFloor === 0 ? p.plan.imageWidthM : p.plan.floorImages?.[String(planFloor)]?.widthM) ?? "ukendt"} m):` }, { type: "image", source: { type: "base64", ...planImg } });
   photos.forEach((ph, i) => content.push({ type: "text", text: `Foto ${i + 1}:` }, { type: "image", source: { type: "base64", ...ph.img } }));
   content.push({ type: "text", text: `DATA OM BOLIGEN (kun disse tal må bruges i figures):\n${JSON.stringify(facts)}\n\nDAGENS PLAN (${before.source === "ai" ? "aflæst af plantegningen og rettet af brugeren" : estimated ? "ANSLÅET ud fra areal og antal værelser, ikke aflæst" : "tegnet af brugeren"}):\n${describeForAgent(before)}\n\n${planImg ? "" : "Der er INGEN plantegning at aflæse døre og vinduer fra.\n"}${photos.length ? "" : "Der er INGEN indvendige fotos.\n"}Løs opgave 1 og 2.` });
 

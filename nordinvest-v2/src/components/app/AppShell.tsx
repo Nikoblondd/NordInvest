@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, CircleHelp, Compass, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Map as MapIcon, Menu as MenuIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Calculator, CircleHelp, FolderOpen, Home, KeyRound, LayoutGrid, ListChecks, LogOut, Mail, Menu as MenuIcon, Monitor, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/landing/BrandMark";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -23,8 +23,6 @@ export const NAV: { href: string; label: string; short?: string; Icon: typeof Se
   { href: "/app", label: "Overblik", Icon: LayoutGrid, tour: "nav-overblik" },
   { href: "/app/projekter", label: "Projekter", Icon: FolderOpen, tour: "nav-projekter" },
   { href: "/app/find", label: "Find boliger", short: "Find", Icon: Search, tour: "nav-find" },
-  { href: "/app/kort", label: "Kort over byggeri", short: "Kort", Icon: MapIcon, tour: "nav-kort" },
-  { href: "/app/omraade", label: "Mit område", short: "Område", Icon: Compass, tour: "nav-omraade", phone: false },
   { href: "/app/prisliste", label: "Prisliste", Icon: ListChecks, tour: "nav-prisliste", phone: false },
   { href: "/app/analyser", label: "Hurtig analyse", short: "Analyse", Icon: Calculator, tour: "nav-analyser" },
 ];

@@ -1,6 +1,7 @@
 "use client";
 
 import { planImageUrl } from "@/lib/brrrr/plan-image";
+import { chosenFor, drawingFloors, drawingFor } from "@/lib/brrrr/plan-floors";
 import { DescribeWork } from "./DescribeWork";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -47,7 +48,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   const fl = floors.includes(floor) ? floor : floors[0] ?? 0;
   const beforeF = useMemo(() => onFloor(before, fl), [before, fl]);
   const afterF = useMemo(() => onFloor(after, fl), [after, fl]);
-  const planImg = fl === 0 ? planImageUrl(p.plan.imageUrl) : p.plan.floorImages?.[String(fl)]?.url ?? null;
+  const planImg = useMemo(() => {
+    const imgs = p.listing.floorPlanImages.map(planImageUrl).filter((u): u is string => !!u);
+    return drawingFor(fl, planImageUrl(chosenFor(p.plan, fl)), imgs, drawingFloors(imgs, p.listing.planFloors, p.listing.type));
+  }, [fl, p.plan, p.listing.floorPlanImages, p.listing.planFloors, p.listing.type]);
   const setAfter = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), after]);
     update((x) => ({ ...x, plan: { ...x.plan, after: next } }));

@@ -1,0 +1,385 @@
+{
+ "id": "e2e00000-0000-4000-8000-00000000a036",
+ "owner": "00000000-0000-4000-8000-00000000d001",
+ "ownerName": "Test Medlem",
+ "shared": false,
+ "createdAt": "2026-11-27T09:21:21.011Z",
+ "updatedAt": "2026-11-27T09:58:57.960Z",
+ "updatedBy": "Test Medlem",
+ "version": 1,
+ "title": "Kyndbyvej 36",
+ "listing": {
+  "url": "https://www.edc.dk/alle-boliger/villa/3630-jaegerspris/kyndbyvej-36/36011358/",
+  "address": "Kyndbyvej 36, 3630 Jægerspris",
+  "zip": "3630",
+  "city": "Jægerspris",
+  "price": 1095000,
+  "area": 56,
+  "rooms": 3,
+  "yearBuilt": 1935,
+  "type": "hus",
+  "rawType": "villa",
+  "lat": 55.794342,
+  "lon": 11.921707,
+  "images": [
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/b0104d57-3d1e-4620-9942-71f0a4dab1f8_Size3000x2000.jpg",
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/60083f08-e204-4525-a53b-5116b825e142_Size3000x2000.jpg",
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/87c36e6b-d4db-4f5c-9acd-9eb6ca4f9711_Size3000x2000.jpg"
+  ],
+  "floorPlanImages": [
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc",
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/e0c3fe4f-09d0-47ee-bf89-1f990495444f.webp?h=3faf112fb24263c8d10720a74cf941d5d2bd376844bd3e417c219e4b401b9f05"
+  ],
+  "monthlyExpense": 2207,
+  "energyLabel": "g",
+  "bfe": 2241197,
+  "daysOnMarket": 49,
+  "facts": null,
+  "priorSales": [
+   {
+    "date": "1999-08-11",
+    "price": 669000,
+    "area": 56
+   }
+  ],
+  "plansChecked": true,
+  "planCrops": {
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc": [
+    0.367,
+    0.225,
+    0.329,
+    0.513
+   ],
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/e0c3fe4f-09d0-47ee-bf89-1f990495444f.webp?h=3faf112fb24263c8d10720a74cf941d5d2bd376844bd3e417c219e4b401b9f05": [
+    0.233,
+    0.075,
+    0.554,
+    0.863
+   ]
+  },
+  "planFloors": {
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc": 1,
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/e0c3fe4f-09d0-47ee-bf89-1f990495444f.webp?h=3faf112fb24263c8d10720a74cf941d5d2bd376844bd3e417c219e4b401b9f05": -1
+  }
+ },
+ "bbr": {
+  "source": "BBR via Datafordeler",
+  "area": 56,
+  "yearBuilt": 1935,
+  "renovatedYear": null,
+  "floors": 1,
+  "roof": "Fibercement med asbest",
+  "wall": "Mursten",
+  "heating": "Varmepumpe, El",
+  "unitsInProperty": 1,
+  "landTaxYear": 7526,
+  "publicValue": 1162000,
+  "kommune": "Frederikssund",
+  "fetchedAt": "2026-11-27T09:21:23.657Z"
+ },
+ "valuation": {
+  "status": "ok",
+  "value": {
+   "low": 1165000,
+   "mid": 2000000,
+   "high": 2400000
+  },
+  "ppm": {
+   "low": 20848,
+   "mid": 35766,
+   "high": 42919
+  },
+  "anchor": null,
+  "confidence": "lav",
+  "reasons": [
+   "Få handler i nærområdet, så der er brugt handler op til 25 km væk og 10 år tilbage, fremskrevet med prisindekset. Brug værdien som et pejlemærke, og tjek de nærmeste handler i listen.",
+   "4 handler indgår, svarende til 2,8 fuldt sammenlignelige efter vægtning.",
+   "Intervallet er 62 % af midten.",
+   "Halvdelen af handlerne ligger inden for 11,1 km.",
+   "Boligen har ingen egen tidligere handel inden for 15 år at støtte sig til; værdien bygger alene på andre boligers handler.",
+   "Huse varierer mere end lejligheder (grund, stand, tilbygninger), så sikkerheden kan højst blive middel."
+  ],
+  "nUsed": 4,
+  "nEffective": 2.8,
+  "radiusKm": 25,
+  "yearsBack": 10,
+  "dispersion": 0.6170965315765375,
+  "comps": [
+   {
+    "id": "bs:0214f7b5-6279-4c35-b0cf-f75c33546eff",
+    "source": "boligsiden",
+    "address": "Kringlevej 23",
+    "zip": "4040",
+    "date": "2025-03-28",
+    "price": 2135000,
+    "area": 74,
+    "areaSource": "handel",
+    "type": "hus",
+    "yearBuilt": 1957,
+    "lat": 55.77124,
+    "lon": 12.094004,
+    "url": "https://www.boligsiden.dk/adresse/kringlevej-23-4040-jyllinge",
+    "resoldWithinMonths": 19,
+    "distanceKm": 11.07548137247415,
+    "monthsAgo": 20.019378834957656,
+    "timeFactor": 1.1596153846153845,
+    "sizeFactor": 1.0573255782334066,
+    "rawPpm": 28851.35135135135,
+    "adjPpm": 35374.382433616905,
+    "weight": 0.006724961045853391
+   },
+   {
+    "id": "bs:5955240",
+    "source": "boligsiden",
+    "address": "Roskildevej 126B",
+    "zip": "3600",
+    "date": "2023-10-04",
+    "price": 2245000,
+    "area": 77,
+    "areaSource": "handel",
+    "type": "hus",
+    "yearBuilt": 1952,
+    "lat": 55.829113,
+    "lon": 12.077533,
+    "url": "https://www.boligsiden.dk/adresse/roskildevej-126b-3600-frederikssund",
+    "resoldWithinMonths": 37,
+    "distanceKm": 10.47590480786341,
+    "monthsAgo": 37.792046377664626,
+    "timeFactor": 1.2484472049689441,
+    "sizeFactor": 1.0657627566354742,
+    "rawPpm": 29155.844155844155,
+    "adjPpm": 38793.26571896221,
+    "weight": 0.004314994889852627
+   },
+   {
+    "id": "bs:5932179",
+    "source": "boligsiden",
+    "address": "Nyvej 3",
+    "zip": "3360",
+    "date": "2023-09-19",
+    "price": 1225000,
+    "area": 63,
+    "areaSource": "handel",
+    "type": "hus",
+    "yearBuilt": 1934,
+    "lat": 56.007347,
+    "lon": 11.987982,
+    "url": "https://www.boligsiden.dk/adresse/nyvej-3-3360-liseleje",
+    "resoldWithinMonths": 36,
+    "distanceKm": 24.042711987693913,
+    "monthsAgo": 38.28481904520733,
+    "timeFactor": 1.2381930184804928,
+    "sizeFactor": 1.0238362555396097,
+    "rawPpm": 19444.444444444445,
+    "adjPpm": 24649.856460373558,
+    "weight": 0.002735854399752497
+   },
+   {
+    "id": "bs:5306250",
+    "source": "boligsiden",
+    "address": "Kringlevej 23",
+    "zip": "4040",
+    "date": "2019-06-18",
+    "price": 1535000,
+    "area": 78,
+    "areaSource": "handel",
+    "type": "hus",
+    "yearBuilt": 1957,
+    "lat": 55.77124,
+    "lon": 12.094004,
+    "url": "https://www.boligsiden.dk/adresse/kringlevej-23-4040-jyllinge",
+    "resoldWithinMonths": 88,
+    "distanceKm": 11.07548137247415,
+    "monthsAgo": 89.33606740263177,
+    "timeFactor": 1.5402298850574712,
+    "sizeFactor": 1.06851670229621,
+    "rawPpm": 19679.48717948718,
+    "adjPpm": 32387.739536591136,
+    "weight": 0.0003141614241347597
+   }
+  ],
+  "method": [
+   "13 handler udeladt, fordi boligen kom til salg igen under 18 måneder efter (typisk projektkøb eller tvangssalg).",
+   "78 handler udeladt, fordi de ligger før eller i husets byggeår (salg af grund eller projekt, ikke af boligen).",
+   "Handler af samme boligtype inden for 25 km og 10 år, 60–160 % af boligens areal.",
+   "Hver pris er fremskrevet til vurderingsdagens kvartal med Danmarks Statistik EJ56 (enfamiliehuse, landsdel) og omregnet til kr/m².",
+   "Størrelseskorrektion: kr/m² antages at falde med arealet i potens 0,2 (mindre boliger koster mere pr. m²). Det er en antagelse.",
+   "Vægtning efter afstand, alder på handlen, størrelse og byggeår. Værdien er den vægtede median.",
+   "Intervallet er kalibreret mod faktiske salgspriser, så omkring 8 af 10 solgte boliger ligger inden for det.",
+   "Handelspriserne dækker boliger i alle stande, så værdien gælder en bolig i almindelig stand for området."
+  ],
+  "indexLabel": "Danmarks Statistik EJ56 (enfamiliehuse, landsdel)",
+  "excludedOutliers": 0,
+  "fetchedAt": "2026-11-27T09:21:26.648Z",
+  "sources": [
+   "Boligsiden (tinglyste handler)"
+  ],
+  "zips": [
+   "3630",
+   "3600",
+   "3310",
+   "4050",
+   "3390",
+   "4305",
+   "3320",
+   "4040",
+   "3550",
+   "3370",
+   "3300",
+   "3330",
+   "3650",
+   "3360"
+  ]
+ },
+ "condition": "slidt",
+ "plan": {
+  "before": {
+   "rooms": [
+    {
+     "id": "s1",
+     "name": "Stue",
+     "kind": "stue",
+     "rects": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 5.15,
+       "h": 2.96
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "name": "Værelse 1",
+     "kind": "vaerelse",
+     "rects": [
+      {
+       "x": 5.15,
+       "y": 0,
+       "w": 4.32,
+       "h": 2.96
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "name": "Køkken",
+     "kind": "koekken",
+     "rects": [
+      {
+       "x": 0,
+       "y": 2.96,
+       "w": 2.15,
+       "h": 2.96
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "name": "Bad",
+     "kind": "bad",
+     "rects": [
+      {
+       "x": 2.15,
+       "y": 2.96,
+       "w": 1.17,
+       "h": 2.96
+      }
+     ]
+    },
+    {
+     "id": "s5",
+     "name": "Entré",
+     "kind": "entre",
+     "rects": [
+      {
+       "x": 3.32,
+       "y": 2.96,
+       "w": 1.56,
+       "h": 2.96
+      }
+     ]
+    },
+    {
+     "id": "s6",
+     "name": "Værelse 2",
+     "kind": "vaerelse",
+     "rects": [
+      {
+       "x": 4.88,
+       "y": 2.96,
+       "w": 4.59,
+       "h": 2.96
+      }
+     ]
+    }
+   ],
+   "openings": [],
+   "bearing": {},
+   "source": "tegnet",
+   "note": "Rummene er anslået ud fra areal og antal værelser."
+  },
+  "after": null,
+  "imageUrl": "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/e0c3fe4f-09d0-47ee-bf89-1f990495444f.webp?h=3faf112fb24263c8d10720a74cf941d5d2bd376844bd3e417c219e4b401b9f05",
+  "note": null,
+  "imageWidthM": 19.5,
+  "keep": true
+ },
+ "selection": {
+  "rooms": {},
+  "home": {},
+  "bearingRemoved": [],
+  "movedKitchen": false,
+  "movedBath": false
+ },
+ "conditionReport": null,
+ "rent": {
+  "suggested": 6200,
+  "ppmMonth": 110,
+  "source": "NordInvests gennemsnit for postnummeret (2026), ikke konkrete lejemål. Tilføj jeres egne lejeannoncer nedenfor.",
+  "ruling": null
+ },
+ "rentObservations": [],
+ "assumptions": {
+  "equity": 350000,
+  "buyLtvPct": 80,
+  "buyRatePct": 4.2,
+  "refiLtvPct": 75,
+  "refiRatePct": 4.2,
+  "bidragPct": 0.8,
+  "loanYears": 30,
+  "interestOnlyYears": 0,
+  "renovationMonths": 4,
+  "refiFeePct": 1,
+  "contingencyPct": 15,
+  "vacancyPct": 4,
+  "inflationPct": 2,
+  "appreciationPct": 2,
+  "rentGrowthPct": 2,
+  "costs": [
+   {
+    "label": "Ejerudgift (fra salgsopstillingen)",
+    "amount": 2207,
+    "source": "Salgsopstilling"
+   },
+   {
+    "label": "Vedligehold",
+    "amount": 467,
+    "source": "Antagelse: 100 kr/m² om året"
+   },
+   {
+    "label": "Udlejerforsikring og administration",
+    "amount": 350,
+    "source": "Antagelse"
+   }
+  ],
+  "rentOverride": null,
+  "arvCase": "low",
+  "offerPrice": 950000
+ },
+ "illustrations": [],
+ "notes": "",
+ "draft": false,
+ "profile": null,
+ "updatedById": "00000000-0000-4000-8000-00000000d001"
+}

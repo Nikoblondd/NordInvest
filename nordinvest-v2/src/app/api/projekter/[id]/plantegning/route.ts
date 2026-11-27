@@ -25,10 +25,10 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   const p = await getProject(v, params.id);
   if (!p) return NextResponse.json({ ok: false }, { status: 404 });
   // ?check=1: sort the plans already on the project (older projects kept dead links and 3D renders).
-  if (req.nextUrl.searchParams.get("check")) { const c = await checkPlans(p.listing.floorPlanImages); return NextResponse.json({ ok: true, floorPlans: c.urls, crops: c.crops }); }
+  if (req.nextUrl.searchParams.get("check")) { const c = await checkPlans(p.listing.floorPlanImages); return NextResponse.json({ ok: true, floorPlans: c.urls, crops: c.crops, floors: c.floors }); }
   if (!p.listing.url) return NextResponse.json({ ok: false }, { status: 404 });
   const r = await importListing(p.listing.url, req.headers.get("cookie")).catch(() => null);
-  return NextResponse.json({ ok: true, floorPlans: r?.ok ? r.listing.floorPlanImages : [], crops: r?.ok ? r.listing.planCrops ?? {} : {} });
+  return NextResponse.json({ ok: true, floorPlans: r?.ok ? r.listing.floorPlanImages : [], crops: r?.ok ? r.listing.planCrops ?? {} : {}, floors: r?.ok ? r.listing.planFloors ?? {} : {} });
 }
 
 /**

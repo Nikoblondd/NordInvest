@@ -123,7 +123,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const flush = useCallback(async () => (statusRef.current === "saved" ? true : save(latest.current)), [save]);
   useEffect(() => {
     const flush = () => {
-      if (deleted.current || statusRef.current !== "dirty") return;
+      // Also while a save runs: closing or reloading the page cancels that request, so the edits go again (the server accepts a newer save by the same member).
+      if (deleted.current || (statusRef.current !== "dirty" && statusRef.current !== "saving")) return;
       const proj = latest.current;
       void fetch(`/api/projekter/${proj.id}`, { method: "PUT", keepalive: true, headers: { "content-type": "application/json" }, body: body(proj) }).catch(() => null);
     };

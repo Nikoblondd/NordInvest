@@ -205,6 +205,7 @@ export async function importListing(url: string, cookie: string | null): Promise
       floorPlanImages: plans.urls,
       plansChecked: true,
       planCrops: plans.crops,
+      planFloors: plans.floors,
       monthlyExpense: c?.monthlyExpense ?? (Number(f.monthlyExpenses) || null),
       energyLabel: c?.energyLabel ?? (typeof f.energyLabel === "string" ? f.energyLabel : null),
       bfe: a?.bfeNumbers?.length === 1 ? a.bfeNumbers[0] : Number(f.bfe) || null,

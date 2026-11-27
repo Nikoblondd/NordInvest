@@ -1,0 +1,115 @@
+{
+ "id": "e2e00000-0000-4000-8000-00000000f001",
+ "owner": "00000000-0000-4000-8000-00000000d001",
+ "ownerName": "Test Medlem",
+ "shared": false,
+ "createdAt": "2026-11-27T09:21:21.011Z",
+ "updatedAt": "2026-11-27T09:58:57.960Z",
+ "updatedBy": "Test Medlem",
+ "version": 1,
+ "title": "Testvej 1, 2. th",
+ "listing": {
+  "url": null,
+  "address": "Testvej 1, 2. th, 2100 København Ø",
+  "zip": "2100",
+  "city": "København Ø",
+  "price": 3200000,
+  "area": 72,
+  "rooms": 3,
+  "yearBuilt": 1935,
+  "type": "lejlighed",
+  "rawType": "condo",
+  "lat": 55.7,
+  "lon": 12.57,
+  "images": [
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/b0104d57-3d1e-4620-9942-71f0a4dab1f8_Size3000x2000.jpg",
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/60083f08-e204-4525-a53b-5116b825e142_Size3000x2000.jpg",
+   "https://billeder.edc.dk/edcmedia/2026/10-October/06/87c36e6b-d4db-4f5c-9acd-9eb6ca4f9711_Size3000x2000.jpg"
+  ],
+  "floorPlanImages": [
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc"
+  ],
+  "monthlyExpense": 2207,
+  "energyLabel": "g",
+  "bfe": null,
+  "daysOnMarket": 49,
+  "facts": null,
+  "priorSales": [],
+  "plansChecked": true,
+  "planCrops": {
+   "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc": [
+    0.367,
+    0.225,
+    0.329,
+    0.513
+   ]
+  },
+  "planFloors": {}
+ },
+ "bbr": null,
+ "valuation": null,
+ "condition": "slidt",
+ "plan": {
+  "before": null,
+  "after": null,
+  "imageUrl": "https://images.boligsiden.dk/images/floor_plan_case/21d458f4-863c-48bf-a0f8-7e3f74e8caed/1440x960/01630d09-0684-4844-88cf-32f21d3d2f19.webp?h=53efbaef9db5b4da59024f4ce97091df1da95d94b95e041d2ece89950362cadc",
+  "note": null
+ },
+ "selection": {
+  "rooms": {},
+  "home": {},
+  "bearingRemoved": [],
+  "movedKitchen": false,
+  "movedBath": false
+ },
+ "conditionReport": null,
+ "rent": {
+  "suggested": 6200,
+  "ppmMonth": 110,
+  "source": "NordInvests gennemsnit for postnummeret (2026), ikke konkrete lejemål. Tilføj jeres egne lejeannoncer nedenfor.",
+  "ruling": null
+ },
+ "rentObservations": [],
+ "assumptions": {
+  "equity": 350000,
+  "buyLtvPct": 80,
+  "buyRatePct": 4.2,
+  "refiLtvPct": 75,
+  "refiRatePct": 4.2,
+  "bidragPct": 0.8,
+  "loanYears": 30,
+  "interestOnlyYears": 0,
+  "renovationMonths": 4,
+  "refiFeePct": 1,
+  "contingencyPct": 15,
+  "vacancyPct": 4,
+  "inflationPct": 2,
+  "appreciationPct": 2,
+  "rentGrowthPct": 2,
+  "costs": [
+   {
+    "label": "Ejerudgift (fra salgsopstillingen)",
+    "amount": 2207,
+    "source": "Salgsopstilling"
+   },
+   {
+    "label": "Vedligehold",
+    "amount": 467,
+    "source": "Antagelse: 100 kr/m² om året"
+   },
+   {
+    "label": "Udlejerforsikring og administration",
+    "amount": 350,
+    "source": "Antagelse"
+   }
+  ],
+  "rentOverride": null,
+  "arvCase": "low",
+  "offerPrice": 950000
+ },
+ "illustrations": [],
+ "notes": "",
+ "draft": false,
+ "profile": null,
+ "updatedById": "00000000-0000-4000-8000-00000000d001"
+}

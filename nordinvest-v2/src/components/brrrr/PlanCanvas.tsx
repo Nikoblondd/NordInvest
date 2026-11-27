@@ -187,7 +187,7 @@ export function PlanCanvas({
     <svg ref={svg} role="img" aria-label={label} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       className={className ?? "h-auto w-full touch-none select-none"} style={{ cursor: mode === "draw" || mode === "extend" ? "crosshair" : mode === "split" ? "col-resize" : mode === "view" ? "default" : "pointer" }}
       onPointerDown={mode === "view" ? undefined : onDown} onPointerMove={mode === "view" ? undefined : onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}>
-      {image && <image href={image.url} x={0} y={0} width={image.widthM} height={image.widthM * image.aspect} opacity={image.opacity ?? 0.55} preserveAspectRatio="none" />}
+      {image && <image href={image.url} data-crop={image.crop?.join(",")} x={0} y={0} width={image.widthM} height={image.widthM * image.aspect} opacity={image.opacity ?? 0.55} preserveAspectRatio="none" />}
 
       {plan.rooms.map((r) => {
         const isSel = selected === r.id;

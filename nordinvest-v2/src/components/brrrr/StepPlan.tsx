@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Combine, ImagePlus, Loader2, Plus, RefreshCw, MousePointer2, Ruler, Scissors, Sparkles, Square, SquarePlus, Trash2, Undo2 } from "lucide-react";
 import { Segmented, btn, input } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
+import { chosenFor, drawingFloors, drawingFor, firstFloor, floorInText, isStandIn } from "@/lib/brrrr/plan-floors";
 import { EMPTY_PLAN, FLOOR_LABEL, adjacent, floorsIn, onFloor, withFloor, areaCheck, fitToBbr, innerWalls, mergeRooms, overlapArea, planArea, resolveOverlaps, roomArea, scalePlan, ROOM_LABEL, type Bearing, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
@@ -43,22 +44,25 @@ async function compress(file: Blob): Promise<{ blob: Blob; aspect: number } | nu
 }
 
 export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Derived; update: Update; aiReady: boolean; next: () => void }) {
-  const before = p.plan.before ?? EMPTY_PLAN;
+  const editing = p.plan.keep !== true;
+  // The plan "Behold" made from the area is not drawn over a real drawing: drawing starts from scratch.
+  const before = editing && isStandIn(p.plan.before) ? EMPTY_PLAN : p.plan.before ?? EMPTY_PLAN;
   const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
   const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
-  const images = useMemo(() => Array.from(new Set([...(own ? [own] : []), ...p.listing.floorPlanImages].map(planImageUrl).filter((u): u is string => !!u))), [own, p.listing.floorPlanImages]);
+  const listingImgs = useMemo(() => Array.from(new Set(p.listing.floorPlanImages.map(planImageUrl).filter((u): u is string => !!u))), [p.listing.floorPlanImages]);
+  const images = useMemo(() => (own && !listingImgs.includes(own) ? [own, ...listingImgs] : listingImgs), [own, listingImgs]);
   const [bad, setBad] = useState<string[]>([]);
-  const shown = images.filter((u) => !bad.includes(u));
-  const chosen = planImageUrl(p.plan.imageUrl);
-  const keepImg = chosen && shown.includes(chosen) ? chosen : shown[0] ?? null;
-  const [floor, setFloor] = useState<number>(() => floorsIn(before)[0] ?? 0);
+  // Which floor each of the listing's drawings shows (printed on it). A floor never borrows another floor's drawing.
+  const dFloors = useMemo(() => drawingFloors(listingImgs, p.listing.planFloors, p.listing.type), [listingImgs, p.listing.planFloors, p.listing.type]);
+  const [floor, setFloor] = useState<number>(() => (editing && before.rooms.length ? floorsIn(before)[0] : firstFloor(listingImgs, dFloors, planImageUrl(p.plan.imageUrl))));
   const view = useMemo(() => onFloor(before, floor), [before, floor]);
   const floors = floorsIn(before);
-  const multi = floors.length > 1 || floor !== 0 || p.listing.type !== "lejlighed";
+  const chosenFloors = [...(p.plan.imageUrl ? [0] : []), ...Object.entries(p.plan.floorImages ?? {}).filter(([, v]) => v.url).map(([k]) => Number(k))];
+  const floorChoices = Array.from(new Set([...(editing ? [...floors, 0] : []), ...Object.values(dFloors), ...chosenFloors, floor])).sort((a, b) => a - b);
+  const multi = editing ? floorChoices.length > 1 || p.listing.type !== "lejlighed" : floorChoices.length > 1;
   const fi = floor === 0 ? null : p.plan.floorImages?.[String(floor)];
-  const img = floor === 0 ? planImageUrl(p.plan.imageUrl) ?? images[0] ?? null : fi?.url ?? null;
-  const ownUrl = p.plan.imageUrl?.startsWith(`/api/projekter/${p.id}/plantegning/billede`) ? p.plan.imageUrl : null;
-  const imgCrop = !img ? null : img === ownUrl ? p.plan.ownCrop ?? null : p.listing.planCrops?.[img] ?? null;
+  const img = (() => { const u = drawingFor(floor, planImageUrl(chosenFor(p.plan, floor)), listingImgs, dFloors); return u && !bad.includes(u) ? u : null; })();
+  const imgCrop = !img ? null : img === own ? p.plan.ownCrop ?? null : p.listing.planCrops?.[img] ?? null;
   // No size set yet: guess it from the official area, assuming the drawing (crop) covers about the home plus walls.
   const guessW = imgCrop && d.area ? Math.round(Math.sqrt((d.area * 1.15) / (imgCrop[2] * imgCrop[3] * 0.667)) * 10) / 10 : 12;
   const widthM = (floor === 0 ? p.plan.imageWidthM : fi?.widthM ?? p.plan.imageWidthM) ?? guessW;
@@ -118,28 +122,29 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const findPlans = useCallback(async () => {
     setFinding(true);
     const r = await fetch(`/api/projekter/${p.id}/plantegning`).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { floorPlans?: string[]; crops?: Record<string, [number, number, number, number]> } | null;
+    const j = (await r?.json().catch(() => null)) as { floorPlans?: string[]; crops?: Record<string, [number, number, number, number]>; floors?: Record<string, number | null> } | null;
     const found = (j?.floorPlans ?? []).filter((u) => !p.listing.floorPlanImages.includes(u));
-    if (found.length) update((x) => ({ ...x, listing: { ...x.listing, floorPlanImages: [...x.listing.floorPlanImages, ...found], plansChecked: true, planCrops: { ...x.listing.planCrops, ...j?.crops } }, plan: { ...x.plan, imageUrl: x.plan.imageUrl ?? found[0] } }));
+    if (found.length) update((x) => ({ ...x, listing: { ...x.listing, floorPlanImages: [...x.listing.floorPlanImages, ...found], plansChecked: true, planCrops: { ...x.listing.planCrops, ...j?.crops }, planFloors: { ...x.listing.planFloors, ...j?.floors } } }));
     else setNotice("Vi fandt stadig ingen plantegning i annoncen. Indsæt et billede af den, eller tegn på gitteret.");
     setFinding(false);
   }, [p.id, p.listing.floorPlanImages, update]);
   // Older projects kept every picture the broker called a plan: sort them once (dead links, doubles and 3D renders out).
   useEffect(() => {
-    if (p.listing.plansChecked || !p.listing.floorPlanImages.length) return;
+    if ((p.listing.plansChecked && p.listing.planFloors) || !p.listing.floorPlanImages.length) return;
     let live = true;
-    void fetch(`/api/projekter/${p.id}/plantegning?check=1`).then((r) => r.json()).then((j: { ok?: boolean; floorPlans?: string[]; crops?: Record<string, [number, number, number, number]> }) => {
+    void fetch(`/api/projekter/${p.id}/plantegning?check=1`).then((r) => r.json()).then((j: { ok?: boolean; floorPlans?: string[]; crops?: Record<string, [number, number, number, number]>; floors?: Record<string, number | null> }) => {
       if (!live || !j.ok || !j.floorPlans) return;
       const keep = j.floorPlans;
       update((x) => {
         const cur = planImageUrl(x.plan.imageUrl);
+        // A choice that is no longer among the drawings is dropped, never replaced by another drawing.
         const stays = !cur || cur.startsWith("/") || keep.includes(cur);
-        return { ...x, listing: { ...x.listing, floorPlanImages: keep, plansChecked: true, planCrops: j.crops ?? {} }, plan: stays ? x.plan : { ...x.plan, imageUrl: keep[0] ?? null } };
+        return { ...x, listing: { ...x.listing, floorPlanImages: keep, plansChecked: true, planCrops: j.crops ?? {}, planFloors: j.floors ?? {} }, plan: stays ? x.plan : { ...x.plan, imageUrl: null } };
       });
     }).catch(() => null);
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.id, p.listing.plansChecked]);
+  }, [p.id, p.listing.plansChecked, !!p.listing.planFloors]);
 
   useEffect(() => {
     if (images.length || !p.listing.url) return;
@@ -149,8 +154,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id]);
 
-  const editing = p.plan.keep !== true;
-  const current = editing ? img : keepImg;
+  const current = img;
   const cropFor = (u: string | null) => (!u ? null : u === own ? p.plan.ownCrop ?? null : p.listing.planCrops?.[u] ?? null);
   useEffect(() => {
     if (!current) { setAspect(null); return; }
@@ -212,8 +216,10 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     setMode("select");
   };
 
-  const thumbs = (editing ? images : shown).filter((u) => !bad.includes(u));
-  const pick = (u: string) => update((x) => ({ ...x, plan: editing ? imgPatch(x.plan, u) : { ...x.plan, imageUrl: u } }));
+  const thumbs = images.filter((u) => !bad.includes(u));
+  const goFloor = (f: number) => { setFloor(f); setSel(null); setWall(null); setMergeFirst(null); setHistory([]); };
+  // A drawing labelled with a floor opens that floor; an unlabelled one becomes this floor's drawing.
+  const pick = (u: string) => (dFloors[u] !== undefined && dFloors[u] !== floor ? goFloor(dFloors[u]) : update((x) => ({ ...x, plan: imgPatch(x.plan, u) })));
   const tools: { id: Mode; label: string; icon: React.ReactNode }[] = [
     { id: "draw", label: "Tegn", icon: <Square size={17} strokeWidth={1.8} /> },
     { id: "select", label: "Vælg", icon: <MousePointer2 size={17} strokeWidth={1.8} /> },
@@ -241,7 +247,7 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           onDrop={(e) => { e.preventDefault(); setDragging(false); void takeFile(e.dataTransfer.files?.[0]); }}
           // Always white paper, also in the dark theme: plans are drawn black on white.
           style={{ background: editing ? "linear-gradient(#eef2ef 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, #eef2ef 1px, transparent 1px) 0 0 / 24px 24px, #fff" : "#fff" }}
-          className="relative h-[62dvh] min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 shadow-[0_18px_50px_-30px_rgba(15,19,17,0.35)] lg:h-[min(80dvh,900px)] lg:pr-[324px]">
+          data-testid="plan-stage" className="relative h-[62dvh] min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 shadow-[0_18px_50px_-30px_rgba(15,19,17,0.35)] lg:h-[min(80dvh,900px)] lg:pr-[324px]">
           <div className="flex h-full w-full items-center justify-center p-3 sm:p-5">
             {!editing ? (
               current ? (
@@ -249,15 +255,15 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                   // The drawing itself, cut free of the picture's white margins.
                   const c = cropFor(current) ?? [0, 0, 1, 1];
                   return (
-                    <svg role="img" aria-label={`Plantegning af ${p.title}`} viewBox={`${c[0]} ${c[1] * aspect} ${c[2]} ${c[3] * aspect}`} className="h-full w-full">
-                      <image href={current} x={0} y={0} width={1} height={aspect} preserveAspectRatio="none" onError={() => setBad((b) => [...b, current])} />
+                    <svg role="img" aria-label={`Plantegning, ${FLOOR_LABEL(floor).toLowerCase()}`} viewBox={`${c[0]} ${c[1] * aspect} ${c[2]} ${c[3] * aspect}`} className="h-full w-full">
+                      <image href={current} data-crop={c.join(",")} x={0} y={0} width={1} height={aspect} preserveAspectRatio="none" onError={() => setBad((b) => [...b, current])} />
                     </svg>
                   );
                 })()
               ) : (
                 <div className="max-w-sm text-center">
-                  <p className="text-[16px] font-semibold text-slate-900">{finding ? "Leder efter plantegningen…" : "Ingen plantegning i annoncen"}</p>
-                  <p className="mt-1 text-[14px] text-slate-500">Læg et billede ind, hvis I har den. I kan godt regne videre uden.</p>
+                  <p className="text-[16px] font-semibold text-slate-900">{finding ? "Leder efter plantegningen…" : listingImgs.length ? `Annoncen har ingen tegning af ${floorInText(floor)}` : "Ingen plantegning i annoncen"}</p>
+                  <p className="mt-1 text-[14px] text-slate-500">{listingImgs.length ? "Vælg en anden etage, eller læg et billede ind." : "Læg et billede ind, hvis I har den. I kan godt regne videre uden."}</p>
                   <button type="button" onClick={() => fileRef.current?.click()} className={clsx(btn.secondary, "mt-4")}><ImagePlus size={15} strokeWidth={1.8} /> Læg plantegning ind</button>
                 </div>
               )
@@ -269,6 +275,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
                 bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-full max-h-full w-full touch-none select-none" />
             )}
           </div>
+          {editing && !img && listingImgs.length > 0 && (
+            <p className="pointer-events-none absolute left-4 top-4 max-w-[min(420px,calc(100%-2rem))] rounded-xl bg-white/90 px-3 py-2 text-[13px] text-slate-600 shadow-sm ring-1 ring-slate-200">
+              <b className="font-semibold text-slate-900">Annoncen har ingen tegning af {floorInText(floor)}.</b> Tegn rummene på gitteret, eller læg et billede ind.
+            </p>
+          )}
           {(dragging || upload.busy) && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 ring-2 ring-inset ring-blue-500">
               <p className="flex items-center gap-2 text-[14px] font-medium text-slate-800">{upload.busy ? <><Loader2 size={16} className="animate-spin" /> Lægger billedet ind…</> : <><ImagePlus size={16} /> Slip billedet her</>}</p>
@@ -337,17 +348,17 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
               </div>
             )}
 
-            {editing && multi && (
+            {multi && (
               <div>
                 <p className={label}>Etage</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {Array.from(new Set([...floors, 0, floor])).sort((a, b) => a - b).map((f) => (
-                    <button key={f} type="button" onClick={() => { setFloor(f); setSel(null); setWall(null); setMergeFirst(null); setHistory([]); }}
+                <div role="group" aria-label="Etage" className="mt-2 flex flex-wrap gap-1.5">
+                  {floorChoices.map((f) => (
+                    <button key={f} type="button" aria-pressed={f === floor} onClick={() => goFloor(f)}
                       style={f === floor ? { background: "var(--g-active)", boxShadow: "var(--g-active-shadow)", color: "var(--g-icon-on)" } : undefined}
                       className={clsx("h-8 rounded-full px-3 text-[13px] font-semibold", f === floor ? "" : "bg-slate-900/[0.04] text-slate-600 hover:text-slate-900")}>{FLOOR_LABEL(f)}</button>
                   ))}
-                  {!floors.includes(-1) && floor !== -1 && <button type="button" onClick={() => { setFloor(-1); setSel(null); setWall(null); setHistory([]); }} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Kælder</button>}
-                  <button type="button" onClick={() => { setFloor(Math.max(0, ...floors, floor) + 1); setSel(null); setWall(null); setHistory([]); }} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Etage</button>
+                  {editing && !floorChoices.includes(-1) && <button type="button" onClick={() => goFloor(-1)} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Kælder</button>}
+                  {editing && <button type="button" onClick={() => goFloor(Math.max(0, ...floorChoices) + 1)} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Etage</button>}
                 </div>
               </div>
             )}
@@ -356,10 +367,10 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
               <p className={label}>{editing ? "Tegning" : "Plantegninger"}</p>
               <div className="mt-2 grid grid-cols-3 gap-1.5">
                 {thumbs.map((u, i) => (
-                  <button key={u} type="button" onClick={() => pick(u)} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`} aria-pressed={u === current}
+                  <button key={u} type="button" onClick={() => pick(u)} aria-label={u === own ? "Eget billede" : dFloors[u] !== undefined ? `Plantegning, ${FLOOR_LABEL(dFloors[u]).toLowerCase()}` : `Plantegning ${i + 1}`} aria-pressed={u === current}
                     className={clsx("relative aspect-[4/3] overflow-hidden rounded-xl bg-white ring-1", u === current ? "ring-2 ring-[var(--g-icon-on)]" : "ring-slate-200 hover:ring-slate-300")}>
                     <img src={u} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, u])} alt="" className="h-full w-full object-contain" />
-                    {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
+                    {(u === own || dFloors[u] !== undefined) && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">{u === own ? "Eget" : FLOOR_LABEL(dFloors[u])}</span>}
                   </button>
                 ))}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy} aria-label="Læg et billede ind"
