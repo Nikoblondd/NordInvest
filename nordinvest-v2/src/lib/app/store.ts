@@ -89,7 +89,8 @@ export async function writeCache<T>(name: string, data: T): Promise<void> {
 export async function readDoc<T>(path: string): Promise<T | null> {
   if (DEV_LOCAL) return /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) ? devRead<T>(path) : null;
   if (!/^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(path) || !URL_() || !KEY()) return null;
-  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}.json`, { headers: h(), cache: "no-store" }).catch(() => null);
+  // Never a cached copy: a stale read made a fresh save look like someone else's edit (409).
+  const r = await fetch(`${URL_()}/storage/v1/object/${BUCKET}/${path}.json?fresh=${Date.now()}`, { headers: { ...h(), "cache-control": "no-cache", pragma: "no-cache" }, cache: "no-store" }).catch(() => null);
   return r?.ok ? ((await r.json().catch(() => null)) as T | null) : null;
 }
 

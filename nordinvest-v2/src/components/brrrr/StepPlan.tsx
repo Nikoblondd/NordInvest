@@ -239,8 +239,9 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
           onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setDragging(true); } }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
           onDrop={(e) => { e.preventDefault(); setDragging(false); void takeFile(e.dataTransfer.files?.[0]); }}
-          className={clsx("relative h-[62dvh] min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-30px_rgba(15,19,17,0.35)] lg:h-[min(80dvh,900px)] lg:pr-[324px]",
-            editing && "bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]")}>
+          // Always white paper, also in the dark theme: plans are drawn black on white.
+          style={{ background: editing ? "linear-gradient(#eef2ef 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, #eef2ef 1px, transparent 1px) 0 0 / 24px 24px, #fff" : "#fff" }}
+          className="relative h-[62dvh] min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 shadow-[0_18px_50px_-30px_rgba(15,19,17,0.35)] lg:h-[min(80dvh,900px)] lg:pr-[324px]">
           <div className="flex h-full w-full items-center justify-center p-3 sm:p-5">
             {!editing ? (
               current ? (
