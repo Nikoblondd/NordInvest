@@ -119,6 +119,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   latest.current = p;
   const statusRef = useRef(status);
   statusRef.current = status;
+  /** Save now if anything is unsaved; true when the server has the latest edits. */
+  const flush = useCallback(async () => (statusRef.current === "saved" ? true : save(latest.current)), [save]);
   useEffect(() => {
     const flush = () => {
       if (deleted.current || statusRef.current !== "dirty") return;
@@ -275,7 +277,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         <div key={step} className="mb-8">{hero}</div>
         {step === "vaerdi" && <StepValue p={p} d={d} update={update} refresh={refresh} refreshing={refreshing} next={() => go("plan")} />}
         {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("arkitekt")} />}
-        {step === "arkitekt" && <StepDesign p={p} d={d} update={update} next={() => go("renovering")} />}
+        {step === "arkitekt" && <StepDesign p={p} d={d} update={update} flush={flush} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
         {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("papirer")} />}
         {step === "papirer" && <StepPapers p={p} update={update} next={() => go("brrrr")} />}

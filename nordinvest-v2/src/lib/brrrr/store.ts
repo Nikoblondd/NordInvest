@@ -121,13 +121,16 @@ export async function saveProject(v: Viewer, next: Project, baseVersion: number,
   const cur = await readDoc<Project>(path(next.id));
   if (!cur) return { ok: false, status: 404 };
   if (!canSee(v, cur)) return { ok: false, status: 403 };
-  if (cur.version !== baseVersion) return { ok: false, status: 409, current: cur };
+  // A newer version written by this same member (a second tab, two saves crossing) is not a conflict:
+  // the member's latest edit wins. Only another person's edit stops the save and asks.
+  const mine = cur.updatedById ? cur.updatedById === v.id : cur.owner === v.id && cur.updatedBy === v.name;
+  if (cur.version !== baseVersion && !mine) return { ok: false, status: 409, current: cur };
   const saved: Project = {
     ...next,
     id: cur.id, owner: cur.owner, ownerName: cur.ownerName, createdAt: cur.createdAt,
     shared: cur.owner === v.id ? next.shared : cur.shared,
     draft: cur.draft && cur.owner === v.id && next.draft === false ? false : cur.draft,
-    version: cur.version + 1, updatedAt: new Date().toISOString(), updatedBy: v.name,
+    version: cur.version + 1, updatedAt: new Date().toISOString(), updatedBy: v.name, updatedById: v.id,
   };
   if (!(await writeDoc(path(saved.id), saved))) return { ok: false, status: 500 };
   // Deleted while this save was on its way: undo the write instead of bringing it back.

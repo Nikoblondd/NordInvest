@@ -26,6 +26,10 @@ export type Listing = {
   lon: number | null;
   images: string[];
   floorPlanImages: string[];
+  /** The plans were checked: dead links, doubles and 3D renders removed. */
+  plansChecked?: boolean;
+  /** Where on each plan picture the drawing is (shares x, y, w, h), so it can be shown large. */
+  planCrops?: Record<string, [number, number, number, number]>;
   monthlyExpense: number | null;
   energyLabel: string | null;
   bfe: number | null;
@@ -123,13 +127,15 @@ export type Project = {
   createdAt: string;
   updatedAt: string;
   updatedBy: string;
+  /** Who saved last (id); a newer save by the same member is never a conflict. */
+  updatedById?: string;
   version: number;
   title: string;
   listing: Listing;
   bbr: Bbr | null;
   valuation: (Valuation & { fetchedAt: string; sources: string[]; zips: string[] }) | null;
   condition: Condition;
-  plan: { /** Keep today's layout and only renovate (no drawn changes). */ keep?: boolean; before: Plan | null; after: Plan | null; imageUrl: string | null; note: string | null; /** The traced image's width in metres, so the drawing stays on top of it. */ imageWidthM?: number | null; /** Drawings for the other floors (key = floor number); the ground floor uses imageUrl/imageWidthM. */ floorImages?: Record<string, { url: string | null; widthM?: number | null }> };
+  plan: { /** Keep today's layout and only renovate (no drawn changes). */ keep?: boolean; before: Plan | null; after: Plan | null; imageUrl: string | null; note: string | null; /** The traced image's width in metres, so the drawing stays on top of it. */ imageWidthM?: number | null; /** Drawings for the other floors (key = floor number); the ground floor uses imageUrl/imageWidthM. */ floorImages?: Record<string, { url: string | null; widthM?: number | null }>; /** Where the drawing is on the member's own uploaded picture. */ ownCrop?: [number, number, number, number] | null };
   selection: Selection;
   conditionReport: { fileName: string; uploadedAt: string; items: ConditionItem[]; warnings: string[] } | null;
   rent: { suggested: number | null; ppmMonth: number | null; source: string | null; ruling: RentRuling | null } | null;

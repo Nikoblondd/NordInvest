@@ -26,7 +26,7 @@ export function PlanCanvas({
   onSelect?: (roomId: string | null) => void;
   selectedWall?: string | null;
   onSelectWall?: (key: string | null) => void;
-  image?: { url: string; widthM: number; aspect: number; opacity?: number } | null;
+  image?: { url: string; widthM: number; aspect: number; opacity?: number; crop?: [number, number, number, number] | null } | null;
   highlight?: Highlight;
   bearing?: Record<string, string>;
   splitAxis?: "x" | "y";
@@ -45,9 +45,12 @@ export function PlanCanvas({
     const b = bounds(plan);
     if (image) {
       // The image's frame, grown to take in rooms drawn outside it (e.g. after the image was scaled down).
+      // With a crop, only the part of the picture with the drawing on it (broker plans have wide white margins).
       const iw = image.widthM, ih = image.widthM * image.aspect;
-      if (!plan.rooms.length) return { x: 0, y: 0, w: iw, h: ih };
-      const x0 = Math.min(0, b.x), y0 = Math.min(0, b.y), x1 = Math.max(iw, b.x + b.w), y1 = Math.max(ih, b.y + b.h);
+      const c = image.crop;
+      const f = c ? { x: c[0] * iw, y: c[1] * ih, w: c[2] * iw, h: c[3] * ih } : { x: 0, y: 0, w: iw, h: ih };
+      if (!plan.rooms.length) return f;
+      const x0 = Math.min(f.x, b.x), y0 = Math.min(f.y, b.y), x1 = Math.max(f.x + f.w, b.x + b.w), y1 = Math.max(f.y + f.h, b.y + b.h);
       return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
     }
     const pad = Math.max(b.w, b.h) * 0.06 + 0.3;

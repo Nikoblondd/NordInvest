@@ -16,5 +16,5 @@ export default async function ProjectPage(
   if (!v) redirect(`/auth/login?next=/app/projekter/${params.id}`);
   const [p, prices] = await Promise.all([getProject(v, params.id), readPrices()]);
   if (!p) notFound();
-  return <ProjectApp initial={p} me={v.id} overrides={prices.overrides} aiReady={!!process.env.OPENAI_API_KEY} initialStep={searchParams.trin} />;
+  return <ProjectApp initial={p} me={v.id} overrides={prices.overrides} aiReady={!!(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY)} initialStep={searchParams.trin} />;
 }

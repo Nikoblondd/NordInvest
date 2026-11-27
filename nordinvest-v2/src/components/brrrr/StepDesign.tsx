@@ -47,7 +47,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   return <div><p className="text-[13px] font-semibold text-slate-900">{title}</p><div className="mt-1">{children}</div></div>;
 }
 
-export function StepDesign({ p, update, next }: { p: Project; d: Derived; update: Update; next: () => void }) {
+export function StepDesign({ p, update, next, flush }: { p: Project; d: Derived; update: Update; next: () => void; flush: () => Promise<boolean> }) {
   const before = p.plan.before ?? EMPTY_PLAN;
   const design = p.design ?? null;
   const [busy, setBusy] = useState(false);
@@ -71,6 +71,8 @@ export function StepDesign({ p, update, next }: { p: Project; d: Derived; update
 
   const run = async () => {
     setBusy(true); setStage(0); setError(null);
+    // The architect reads the saved project: the last edits (e.g. "keep the layout") go first.
+    if (!(await flush())) { setBusy(false); setError("Projektet kunne ikke gemmes. Prøv igen."); return; }
     const r = await fetch(`/api/projekter/${p.id}/arkitekt`, { method: "POST" }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; design?: Design; error?: string } | null;
     setBusy(false);

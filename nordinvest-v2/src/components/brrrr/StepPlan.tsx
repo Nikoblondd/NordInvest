@@ -9,7 +9,6 @@ import type { Derived } from "@/lib/brrrr/model";
 import type { Project } from "@/lib/brrrr/project";
 import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
-import { Missing, Panel, Source } from "./parts";
 import { LayoutChoice } from "./LayoutChoice";
 import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { m2 } from "./fmt";
@@ -44,7 +43,6 @@ async function compress(file: Blob): Promise<{ blob: Blob; aspect: number } | nu
 }
 
 export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Derived; update: Update; aiReady: boolean; next: () => void }) {
-  const [draw] = useState(false);
   const before = p.plan.before ?? EMPTY_PLAN;
   const ownPrefix = `/api/projekter/${p.id}/plantegning/billede`;
   const own = p.plan.imageUrl?.startsWith(ownPrefix) ? p.plan.imageUrl : null;
@@ -59,7 +57,11 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const multi = floors.length > 1 || floor !== 0 || p.listing.type !== "lejlighed";
   const fi = floor === 0 ? null : p.plan.floorImages?.[String(floor)];
   const img = floor === 0 ? planImageUrl(p.plan.imageUrl) ?? images[0] ?? null : fi?.url ?? null;
-  const widthM = (floor === 0 ? p.plan.imageWidthM : fi?.widthM ?? p.plan.imageWidthM) ?? 12;
+  const ownUrl = p.plan.imageUrl?.startsWith(`/api/projekter/${p.id}/plantegning/billede`) ? p.plan.imageUrl : null;
+  const imgCrop = !img ? null : img === ownUrl ? p.plan.ownCrop ?? null : p.listing.planCrops?.[img] ?? null;
+  // No size set yet: guess it from the official area, assuming the drawing (crop) covers about the home plus walls.
+  const guessW = imgCrop && d.area ? Math.round(Math.sqrt((d.area * 1.15) / (imgCrop[2] * imgCrop[3] * 0.667)) * 10) / 10 : 12;
+  const widthM = (floor === 0 ? p.plan.imageWidthM : fi?.widthM ?? p.plan.imageWidthM) ?? guessW;
   /** Set the drawing (and its width) for the floor being drawn. */
   const imgPatch = (pl: Project["plan"], url: string | null, w?: number | null): Project["plan"] => floor === 0
     ? { ...pl, imageUrl: url, imageWidthM: w === undefined ? pl.imageWidthM : w }
@@ -89,10 +91,10 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     const c = await compress(file);
     if (!c) return setUpload({ busy: false, error: "Billedet kunne ikke læses. Prøv et skærmbillede i stedet." });
     const r = await fetch(`/api/projekter/${p.id}/plantegning/billede`, { method: "POST", headers: { "content-type": c.blob.type }, body: c.blob }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+    const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; crop?: [number, number, number, number] | null; error?: string } | null;
     if (!j?.ok || !j.url) return setUpload({ busy: false, error: j?.error ?? "Billedet kunne ikke gemmes. Prøv igen." });
     const url = j.url;
-    update((x) => ({ ...x, plan: imgPatch(x.plan, url, view.rooms.length ? widthM : defaultWidth(c.aspect)) }));
+    update((x) => ({ ...x, plan: { ...imgPatch(x.plan, url, view.rooms.length ? widthM : defaultWidth(c.aspect)), ownCrop: j.crop ?? null } }));
     setShowImage(true);
     setUpload({ busy: false, error: null });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,12 +118,29 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   const findPlans = useCallback(async () => {
     setFinding(true);
     const r = await fetch(`/api/projekter/${p.id}/plantegning`).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { floorPlans?: string[] } | null;
+    const j = (await r?.json().catch(() => null)) as { floorPlans?: string[]; crops?: Record<string, [number, number, number, number]> } | null;
     const found = (j?.floorPlans ?? []).filter((u) => !p.listing.floorPlanImages.includes(u));
-    if (found.length) update((x) => ({ ...x, listing: { ...x.listing, floorPlanImages: [...x.listing.floorPlanImages, ...found] }, plan: { ...x.plan, imageUrl: x.plan.imageUrl ?? found[0] } }));
+    if (found.length) update((x) => ({ ...x, listing: { ...x.listing, floorPlanImages: [...x.listing.floorPlanImages, ...found], plansChecked: true, planCrops: { ...x.listing.planCrops, ...j?.crops } }, plan: { ...x.plan, imageUrl: x.plan.imageUrl ?? found[0] } }));
     else setNotice("Vi fandt stadig ingen plantegning i annoncen. Indsæt et billede af den, eller tegn på gitteret.");
     setFinding(false);
   }, [p.id, p.listing.floorPlanImages, update]);
+  // Older projects kept every picture the broker called a plan: sort them once (dead links, doubles and 3D renders out).
+  useEffect(() => {
+    if (p.listing.plansChecked || !p.listing.floorPlanImages.length) return;
+    let live = true;
+    void fetch(`/api/projekter/${p.id}/plantegning?check=1`).then((r) => r.json()).then((j: { ok?: boolean; floorPlans?: string[]; crops?: Record<string, [number, number, number, number]> }) => {
+      if (!live || !j.ok || !j.floorPlans) return;
+      const keep = j.floorPlans;
+      update((x) => {
+        const cur = planImageUrl(x.plan.imageUrl);
+        const stays = !cur || cur.startsWith("/") || keep.includes(cur);
+        return { ...x, listing: { ...x.listing, floorPlanImages: keep, plansChecked: true, planCrops: j.crops ?? {} }, plan: stays ? x.plan : { ...x.plan, imageUrl: keep[0] ?? null } };
+      });
+    }).catch(() => null);
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, p.listing.plansChecked]);
+
   useEffect(() => {
     if (images.length || !p.listing.url) return;
     const k = `ni_fp_${p.id}`;
@@ -130,13 +149,17 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id]);
 
+  const editing = p.plan.keep !== true;
+  const current = editing ? img : keepImg;
+  const cropFor = (u: string | null) => (!u ? null : u === own ? p.plan.ownCrop ?? null : p.listing.planCrops?.[u] ?? null);
   useEffect(() => {
-    if (!img) { setAspect(null); return; }
+    if (!current) { setAspect(null); return; }
+    setAspect(null);
     const im = new Image();
     im.onload = () => setAspect(im.naturalHeight / im.naturalWidth);
     im.onerror = () => setAspect(0.75);
-    im.src = img;
-  }, [img]);
+    im.src = current;
+  }, [current]);
 
   const setBefore = (next: Plan) => {
     setHistory((h) => [...h.slice(-30), before]);
@@ -189,215 +212,197 @@ export function StepPlan({ p, d, update, aiReady, next }: { p: Project; d: Deriv
     setMode("select");
   };
 
+  const thumbs = (editing ? images : shown).filter((u) => !bad.includes(u));
+  const pick = (u: string) => update((x) => ({ ...x, plan: editing ? imgPatch(x.plan, u) : { ...x.plan, imageUrl: u } }));
+  const tools: { id: Mode; label: string; icon: React.ReactNode }[] = [
+    { id: "draw", label: "Tegn", icon: <Square size={17} strokeWidth={1.8} /> },
+    { id: "select", label: "Vælg", icon: <MousePointer2 size={17} strokeWidth={1.8} /> },
+    { id: "extend", label: "Udvid", icon: <SquarePlus size={17} strokeWidth={1.8} /> },
+    { id: "merge", label: "Saml", icon: <Combine size={17} strokeWidth={1.8} /> },
+    { id: "split", label: "Del", icon: <Scissors size={17} strokeWidth={1.8} /> },
+  ];
+  const hint = mode === "draw" ? "Træk en firkant for hvert rum."
+    : mode === "select" ? "Tryk på et rum eller en væg."
+    : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()}.` : "Tryk på det rum, der skal udvides.")
+    : mode === "merge" ? (mergeFirst ? "Tryk på rummet ved siden af." : "Tryk på det første rum.")
+    : "Tryk, hvor rummet skal deles.";
+  const drawnArea = Math.round(planArea(before) * 10) / 10;
+  const label = "text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-400";
+
   return (
-    <div className="space-y-5">
-    <LayoutChoice p={p} d={d} update={update} next={next} />
-    {p.plan.keep === true && !draw && (
-      <>
-        <Panel title="Plantegning" action={
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy} className={clsx(btn.ghost, "text-[13px]")}>
-            {upload.busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} strokeWidth={1.8} />} {shown.length ? "Læg en anden ind" : "Læg plantegning ind"}
-          </button>
-        }>
-          {keepImg ? (
-            <>
-              <img src={keepImg} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, keepImg])} alt={`Plantegning af ${p.title}`} className="block max-h-[72vh] w-full rounded-lg bg-white object-contain" />
-              {shown.length > 1 && (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                  {shown.map((u, i) => (
-                    <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, imageUrl: u } }))} aria-label={`Plantegning ${i + 1}`} aria-pressed={u === keepImg}
-                      className={clsx("h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === keepImg ? "border-blue-600" : "border-slate-200")}>
-                      <img src={u} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, u])} alt="" className="h-full w-full object-contain" />
+    <div className="space-y-4">
+      <LayoutChoice p={p} d={d} update={update} />
+
+      <section className="relative">
+        {/* The stage: the plan fills most of the screen; the tools float in a glass panel at its side. */}
+        <div
+          onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setDragging(true); } }}
+          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); void takeFile(e.dataTransfer.files?.[0]); }}
+          className={clsx("relative h-[62dvh] min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-30px_rgba(15,19,17,0.35)] lg:h-[min(80dvh,900px)] lg:pr-[324px]",
+            editing && "bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]")}>
+          <div className="flex h-full w-full items-center justify-center p-3 sm:p-5">
+            {!editing ? (
+              current ? (
+                aspect == null ? <Loader2 className="animate-spin text-slate-400" /> : (() => {
+                  // The drawing itself, cut free of the picture's white margins.
+                  const c = cropFor(current) ?? [0, 0, 1, 1];
+                  return (
+                    <svg role="img" aria-label={`Plantegning af ${p.title}`} viewBox={`${c[0]} ${c[1] * aspect} ${c[2]} ${c[3] * aspect}`} className="h-full w-full">
+                      <image href={current} x={0} y={0} width={1} height={aspect} preserveAspectRatio="none" onError={() => setBad((b) => [...b, current])} />
+                    </svg>
+                  );
+                })()
+              ) : (
+                <div className="max-w-sm text-center">
+                  <p className="text-[16px] font-semibold text-slate-900">{finding ? "Leder efter plantegningen…" : "Ingen plantegning i annoncen"}</p>
+                  <p className="mt-1 text-[14px] text-slate-500">Læg et billede ind, hvis I har den. I kan godt regne videre uden.</p>
+                  <button type="button" onClick={() => fileRef.current?.click()} className={clsx(btn.secondary, "mt-4")}><ImagePlus size={15} strokeWidth={1.8} /> Læg plantegning ind</button>
+                </div>
+              )
+            ) : img && aspect == null ? (
+              <Loader2 className="animate-spin text-slate-400" />
+            ) : (
+              <PlanCanvas label={`Plantegning, ${FLOOR_LABEL(floor).toLowerCase()}`} plan={view} onChange={setView} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setNotice}
+                image={img && showImage ? { url: img, widthM, aspect: aspect ?? 0.75, opacity: 0.6, crop: cropFor(img) } : img ? { url: "data:,", widthM, aspect: aspect ?? 0.75, opacity: 0, crop: cropFor(img) } : null}
+                bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-full max-h-full w-full touch-none select-none" />
+            )}
+          </div>
+          {(dragging || upload.busy) && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 ring-2 ring-inset ring-blue-500">
+              <p className="flex items-center gap-2 text-[14px] font-medium text-slate-800">{upload.busy ? <><Loader2 size={16} className="animate-spin" /> Lægger billedet ind…</> : <><ImagePlus size={16} /> Slip billedet her</>}</p>
+            </div>
+          )}
+        </div>
+
+        <aside aria-label="Værktøjer" className="ni-pane mt-3 flex flex-col rounded-[22px] lg:absolute lg:inset-y-3 lg:right-3 lg:mt-0 lg:w-[300px]">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+            {editing && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <p className={label}>Værktøj</p>
+                  <button type="button" onClick={undo} disabled={!history.length} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-900/5 disabled:opacity-40"><Undo2 size={14} /> Fortryd</button>
+                </div>
+                <div role="radiogroup" aria-label="Værktøj" className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-slate-900/[0.04] p-1">
+                  {tools.map((t) => (
+                    <button key={t.id} type="button" role="radio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); setMergeFirst(null); setNotice(null); }}
+                      style={mode === t.id ? { background: "var(--g-active)", boxShadow: "var(--g-active-shadow)", color: "var(--g-icon-on)" } : undefined}
+                      className={clsx("flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11.5px] font-semibold", mode === t.id ? "" : "text-slate-500 hover:text-slate-900")}>
+                      {t.icon}{t.label}
                     </button>
                   ))}
                 </div>
-              )}
-            </>
-          ) : (
-            <div className="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">
-              <p className="text-[15px] font-medium text-slate-900">{finding ? "Leder efter plantegningen i annoncen" : "Der er ingen plantegning i annoncen"}</p>
-              <p className="mt-1 text-[14px] text-slate-600">Læg et billede ind, hvis I har den. Det er ikke nødvendigt for at regne videre.</p>
-            </div>
-          )}
-          {upload.error && <p className="mt-2 text-[13px] text-rose-700">{upload.error}</p>}
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
-        </Panel>
-        <div className="flex justify-end">
-          <button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til arkitekten <ArrowRight size={16} /></button>
-        </div>
-      </>
-    )}
-    {!(p.plan.keep === true && !draw) && (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-4">
-        <Panel title="Plantegning som den er i dag" action={
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={undo} disabled={!history.length} className={btn.ghost} aria-label="Fortryd"><Undo2 size={15} /></button>
-          </div>
-        }>
-          <div className="-mx-1 mb-3 flex items-stretch gap-2 overflow-x-auto px-1 pb-1">
-            {images.length > 1 && images.map((u, i) => (
-              <button key={u} type="button" onClick={() => update((x) => ({ ...x, plan: imgPatch(x.plan, u) }))}
-                className={clsx("relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white", u === img ? "border-blue-600" : "border-slate-200")} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`}>
-                <img src={u} referrerPolicy="no-referrer" alt="" className="h-full w-full object-contain" />
-                {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
-              </button>
-            ))}
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy}
-              className={clsx("flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50", images.length > 1 ? "h-16" : "min-h-[40px]")}>
-              {upload.busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} strokeWidth={1.8} />}
-              {own ? "Skift eget billede" : "Indsæt eget billede"}
-            </button>
-            {!images.length && p.listing.url && (
-              <button type="button" onClick={findPlans} disabled={finding} className={clsx(btn.ghost, "shrink-0 text-[13px]")}>
-                {finding ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Søg i annoncen igen
-              </button>
-            )}
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
-          </div>
-          {upload.error && <p className="-mt-1 mb-2 text-[13px] text-rose-700">{upload.error}</p>}
-
-          {multi && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
-              <Segmented label="Etage" size="sm" value={String(floor)} onChange={(v) => { setFloor(Number(v)); setSel(null); setWall(null); setMergeFirst(null); setHistory([]); }}
-                options={Array.from(new Set([...floors, 0, floor])).sort((a, b) => a - b).map((f) => {
-                  const a = planArea(onFloor(before, f));
-                  return { id: String(f), label: <>{FLOOR_LABEL(f)}{a > 0 && <span className="font-normal text-slate-400">{Math.round(a)} m²</span>}</> };
-                })} />
-              {!floors.includes(-1) && floor !== -1 && <button type="button" onClick={() => { setFloor(-1); setSel(null); setWall(null); setHistory([]); }} className={clsx(btn.ghost, "text-[13px]")}><Plus size={14} /> Kælder</button>}
-              <button type="button" onClick={() => { setFloor(Math.max(0, ...floors, floor) + 1); setSel(null); setWall(null); setHistory([]); }} className={clsx(btn.ghost, "text-[13px]")}><Plus size={14} /> {FLOOR_LABEL(Math.max(0, ...floors, floor) + 1)}</button>
-            </div>
-          )}
-          {multi && floor !== 0 && !img && images.length > 0 && <p className="-mt-1 mb-2 text-[13px] text-slate-500">Vælg tegningen af {FLOOR_LABEL(floor).toLowerCase()} ovenfor, eller tegn på gitteret.</p>}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Segmented label="Værktøj" size="sm" value={mode} onChange={(m) => { setMode(m); setMergeFirst(null); setNotice(null); }} options={[
-              { id: "draw", label: <><Square size={14} /> Tegn rum</> },
-              { id: "select", label: <><MousePointer2 size={14} /> Vælg</> },
-              { id: "extend", label: <><SquarePlus size={14} /> Udvid rum</> },
-              { id: "merge", label: <><Combine size={14} /> Slå sammen</> },
-              { id: "split", label: <><Scissors size={14} /> Del</> },
-            ]} />
-            {mode === "draw" && (
-              <select value={kind} onChange={(e) => setKind(e.target.value as RoomKind)} className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-[14px]" aria-label="Rumtype for nye rum">
-                {KINDS.map((k) => <option key={k} value={k}>{ROOM_LABEL[k]}</option>)}
-              </select>
-            )}
-            {mode === "split" && <Segmented label="Retning" size="sm" value={axis} onChange={setAxis} options={[{ id: "x", label: "Lodret snit" }, { id: "y", label: "Vandret snit" }]} />}
-            {img && <label className="ml-auto flex items-center gap-1.5 text-[13px] text-slate-600"><input type="checkbox" checked={showImage} onChange={(e) => setShowImage(e.target.checked)} /> Vis tegningen</label>}
-          </div>
-          <p className="mt-2 text-[13px] text-slate-500">
-            {mode === "draw" ? "Træk en firkant for hvert rum."
-              : mode === "select" ? "Tryk på et rum eller en væg for at rette den."
-              : mode === "extend" ? (room ? `Træk et stykke ud fra ${room.name.toLowerCase()}.` : "Tryk først på det rum, der skal udvides.")
-              : mode === "merge" ? (mergeFirst ? "Tryk nu på rummet ved siden af." : "Tryk på det første rum.")
-              : "Tryk, hvor rummet skal deles."}
-          </p>
-          {notice && <p className="mt-1 text-[13px] font-medium text-amber-800">{notice}</p>}
-          {overlap > 0.1 && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
-              <span className="min-w-0 flex-1">{overlap.toFixed(1).replace(".", ",")} m² er tegnet to gange (rum oven i hinanden). Det giver forkert areal.</span>
-              <button type="button" onClick={() => setBefore(resolveOverlaps(before))} className={clsx(btn.secondary, "min-h-[34px] px-2.5 text-[13px]")}>Ret overlap</button>
-            </div>
-          )}
-
-          <div
-            onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setDragging(true); } }}
-            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
-            onDrop={(e) => { e.preventDefault(); setDragging(false); void takeFile(e.dataTransfer.files?.[0]); }}
-            className="relative mt-3 overflow-hidden rounded-xl border border-slate-200 bg-[linear-gradient(#f1f5f9_1px,transparent_1px),linear-gradient(90deg,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
-            {img && aspect == null ? (
-              <div className="flex h-64 items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>
-            ) : (
-              <PlanCanvas label={`Plantegning før, ${FLOOR_LABEL(floor).toLowerCase()}`} plan={view} onChange={setView} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setNotice}
-                image={img && showImage ? { url: img, widthM, aspect: aspect ?? 0.75, opacity: 0.6 } : img ? { url: "data:,", widthM, aspect: aspect ?? 0.75, opacity: 0 } : null}
-                bearing={before.bearing} splitAxis={axis} drawKind={kind} className="block h-auto max-h-[70vh] w-full touch-none select-none" />
-            )}
-            {(dragging || upload.busy) && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 ring-2 ring-inset ring-blue-500">
-                <p className="flex items-center gap-2 text-[14px] font-medium text-slate-800">{upload.busy ? <><Loader2 size={16} className="animate-spin" /> Lægger billedet ind…</> : <><ImagePlus size={16} /> Slip billedet her</>}</p>
+                {mode === "draw" && (
+                  <select value={kind} onChange={(e) => setKind(e.target.value as RoomKind)} className={clsx(input, "mt-2 h-10 text-[14px]")} aria-label="Rumtype for nye rum">
+                    {KINDS.map((k) => <option key={k} value={k}>{ROOM_LABEL[k]}</option>)}
+                  </select>
+                )}
+                {mode === "split" && <div className="mt-2"><Segmented label="Retning" size="sm" value={axis} onChange={setAxis} options={[{ id: "x", label: "Lodret" }, { id: "y", label: "Vandret" }]} /></div>}
+                <p className="mt-2 text-[13px] text-slate-500">{hint}</p>
+                {notice && <p className="mt-1 text-[13px] font-medium text-amber-800">{notice}</p>}
               </div>
             )}
-          </div>
-          {img && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <label htmlFor="imgw" className="text-[13px] font-medium text-slate-700">Tegningens størrelse</label>
-              <input id="imgw" type="range" min={3} max={60} step={0.1} value={widthM}
-                onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: imgPatch(x.plan, img, v) })); }}
-                className="min-w-[140px] flex-1 accent-blue-600" />
-              <span className="w-24 text-right text-[13px] tabular-nums text-slate-600">{widthM.toFixed(1).replace(".", ",")} m bred</span>
-            </div>
-          )}
-          {!img && !(floor !== 0 && images.length) && <p className="mt-2 text-[13px] text-slate-500">{finding ? "Leder efter plantegningen i annoncen og på mæglerens side…" : "Ingen plantegning i annoncen. Indsæt et billede (⌘/Ctrl+V eller træk det ind), eller tegn på gitteret."}</p>}
-          {before.rooms.length > 0 && <Source text={`${before.source === "ai" ? "AI-aflæsning af annoncens plantegning, rettet af jer" : "Tegnet af jer"} oven på ${img ? (img === own ? "jeres eget billede" : "annoncens plantegning") : "et tomt gitter"}. Areal kontrolleret mod ${d.areaSource}.`} />}
-        </Panel>
-      </div>
 
-      <aside className="min-w-0 space-y-4">
-        <Panel title="AI-aflæsning">
-          <p className="text-[14px] text-slate-600">Læser rum og mål fra tegningen. Tjek resultatet bagefter.</p>
-          <button type="button" onClick={readAi} disabled={!aiReady || !img || ai.busy} className={clsx(btn.secondary, "mt-3 w-full")}>
-            {ai.busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} strokeWidth={1.8} />} Læs plantegningen
-          </button>
-          {!aiReady && <p className="mt-2 text-[12px] text-slate-500">AI-nøglen (OPENAI_API_KEY) er ikke sat på serveren endnu. Indtil da tegner I rummene selv; det tager et par minutter.</p>}
-          {!img && aiReady && <p className="mt-2 text-[12px] text-slate-500">Indsæt først et billede af plantegningen.</p>}
-          {ai.error && <p className="mt-2 text-[13px] text-rose-700">{ai.error}</p>}
-        </Panel>
-
-        <Panel title="Areal">
-          <p className="text-[14px] text-slate-700">Tegnet: <b className="tabular-nums">{m2(Math.round(planArea(before) * 10) / 10)}</b> · {d.areaSource}: <b className="tabular-nums">{m2(d.area)}</b></p>
-          {floors.length > 1 && <p className="mt-1 text-[13px] text-slate-500">{floors.map((f) => `${FLOOR_LABEL(f)} ${Math.round(planArea(onFloor(before, f)))} m²`).join(" · ")}</p>}
-          {before.rooms.length > 0 && (check.ok ? <p className="mt-2 text-[13px] text-emerald-800">{check.message}</p> : <div className="mt-2"><Missing text={check.message} /></div>)}
-          <button type="button" onClick={fit} disabled={!d.area || !before.rooms.length} className={clsx(btn.secondary, "mt-3 w-full")}><Ruler size={15} strokeWidth={1.8} /> Ret målestokken til arealet</button>
-          
-        </Panel>
-
-        {room && (
-          <Panel title="Rum" action={<button type="button" aria-label="Slet rum" onClick={() => { setBefore({ ...before, rooms: before.rooms.filter((r) => r.id !== room.id), openings: before.openings.filter((o) => o.roomId !== room.id) }); setSel(null); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={16} /></button>}>
-            <div className="grid gap-3">
-              <div><label htmlFor="rn" className="text-[13px] font-medium text-slate-700">Navn</label><input id="rn" value={room.name} onChange={(e) => setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, name: e.target.value } : r)) })} className={clsx(input, "mt-1")} /></div>
-              <div><label htmlFor="rk" className="text-[13px] font-medium text-slate-700">Type</label>
-                <select id="rk" value={room.kind} onChange={(e) => { const k = e.target.value as RoomKind; setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, kind: k, name: r.name === ROOM_LABEL[r.kind] ? ROOM_LABEL[k] : r.name } : r)) }); }} className={clsx(input, "mt-1")}>
+            {editing && room && (
+              <div className="ni-well space-y-2.5 rounded-2xl p-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px] font-semibold text-slate-900">{m2(Math.round(roomArea(room) * 10) / 10)}</p>
+                  <button type="button" aria-label="Slet rum" onClick={() => { setBefore({ ...before, rooms: before.rooms.filter((r) => r.id !== room.id), openings: before.openings.filter((o) => o.roomId !== room.id) }); setSel(null); }} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
+                </div>
+                <input aria-label="Navn" value={room.name} onChange={(e) => setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, name: e.target.value } : r)) })} className={clsx(input, "h-10 text-[14px]")} />
+                <select aria-label="Type" value={room.kind} onChange={(e) => { const k = e.target.value as RoomKind; setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, kind: k, name: r.name === ROOM_LABEL[r.kind] ? ROOM_LABEL[k] : r.name } : r)) }); }} className={clsx(input, "h-10 text-[14px]")}>
                   {KINDS.map((k) => <option key={k} value={k}>{ROOM_LABEL[k]}</option>)}
                 </select>
+                {room.rects.length === 1 && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["w", "h"] as const).map((dim) => (
+                      <label key={dim} className="text-[12px] font-medium text-slate-500">{dim === "w" ? "Bredde" : "Dybde"} (m)
+                        <NumberInput decimals={2} group={false} value={Math.round(room.rects[0][dim] * 100) / 100}
+                          onValueChange={(v) => { if (v == null || v < 0.4) return; setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: v }] } : r)) }); }}
+                          className={clsx(input, "mt-1 h-10 text-[14px] tabular-nums")} />
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
-              {room.rects.length === 1 && (
-                <div className="grid grid-cols-2 gap-2">
-                  {(["w", "h"] as const).map((dim) => (
-                    <div key={dim}><label htmlFor={`rd-${dim}`} className="text-[13px] font-medium text-slate-700">{dim === "w" ? "Bredde" : "Dybde"} (m)</label>
-                      <NumberInput id={`rd-${dim}`} decimals={2} group={false} value={Math.round(room.rects[0][dim] * 100) / 100}
-                        onValueChange={(v) => { if (v == null || v < 0.4) return; const n = v; setBefore({ ...before, rooms: before.rooms.map((r) => (r.id === room.id ? { ...r, rects: [{ ...r.rects[0], [dim]: n }] } : r)) }); }}
-                        className={clsx(input, "mt-1 tabular-nums")} />
-                    </div>
+            )}
+
+            {editing && w && (
+              <div className="ni-well rounded-2xl p-3">
+                <p className="text-[14px] font-semibold text-slate-900">Væg, {w.length.toFixed(1).replace(".", ",")} m</p>
+                <p className="mt-0.5 text-[13px] text-slate-500">Mellem {w.rooms.map((id) => before.rooms.find((r) => r.id === id)?.name ?? "?").join(" og ").toLowerCase()}. Bærende?</p>
+                <div className="mt-2"><Segmented label="Bærende" size="sm" value={(before.bearing[w.key] ?? "") as Bearing | ""} onChange={(b) => setBefore({ ...before, bearing: { ...before.bearing, [w.key]: b as Bearing } })}
+                  options={[{ id: "ja", label: "Ja" }, { id: "nej", label: "Nej" }, { id: "måske", label: "Ved ikke" }]} /></div>
+              </div>
+            )}
+
+            {editing && multi && (
+              <div>
+                <p className={label}>Etage</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {Array.from(new Set([...floors, 0, floor])).sort((a, b) => a - b).map((f) => (
+                    <button key={f} type="button" onClick={() => { setFloor(f); setSel(null); setWall(null); setMergeFirst(null); setHistory([]); }}
+                      style={f === floor ? { background: "var(--g-active)", boxShadow: "var(--g-active-shadow)", color: "var(--g-icon-on)" } : undefined}
+                      className={clsx("h-8 rounded-full px-3 text-[13px] font-semibold", f === floor ? "" : "bg-slate-900/[0.04] text-slate-600 hover:text-slate-900")}>{FLOOR_LABEL(f)}</button>
                   ))}
+                  {!floors.includes(-1) && floor !== -1 && <button type="button" onClick={() => { setFloor(-1); setSel(null); setWall(null); setHistory([]); }} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Kælder</button>}
+                  <button type="button" onClick={() => { setFloor(Math.max(0, ...floors, floor) + 1); setSel(null); setWall(null); setHistory([]); }} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-slate-500 hover:text-slate-900"><Plus size={13} /> Etage</button>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className={label}>{editing ? "Tegning" : "Plantegninger"}</p>
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {thumbs.map((u, i) => (
+                  <button key={u} type="button" onClick={() => pick(u)} aria-label={u === own ? "Eget billede" : `Plantegning ${i + 1}`} aria-pressed={u === current}
+                    className={clsx("relative aspect-[4/3] overflow-hidden rounded-xl bg-white ring-1", u === current ? "ring-2 ring-[var(--g-icon-on)]" : "ring-slate-200 hover:ring-slate-300")}>
+                    <img src={u} referrerPolicy="no-referrer" onError={() => setBad((b) => [...b, u])} alt="" className="h-full w-full object-contain" />
+                    {u === own && <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[10px] font-medium text-white">Eget</span>}
+                  </button>
+                ))}
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.busy} aria-label="Læg et billede ind"
+                  className="flex aspect-[4/3] flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 text-[11px] font-semibold text-slate-500 hover:border-slate-400 hover:text-slate-800">
+                  {upload.busy ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} strokeWidth={1.8} />} Eget
+                </button>
+              </div>
+              {!thumbs.length && p.listing.url && <button type="button" onClick={findPlans} disabled={finding} className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900">{finding ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Søg i annoncen igen</button>}
+              {upload.error && <p className="mt-2 text-[13px] text-rose-700">{upload.error}</p>}
+              {editing && img && (
+                <div className="mt-3 space-y-2">
+                  <label className="flex items-center justify-between text-[13px] text-slate-600">Vis tegningen <input type="checkbox" checked={showImage} onChange={(e) => setShowImage(e.target.checked)} className="h-4 w-4 accent-[var(--g-icon-on)]" /></label>
+                  <label className="block text-[13px] text-slate-600">
+                    <span className="flex justify-between"><span>Målestok</span><span className="tabular-nums">{(widthM * (imgCrop?.[2] ?? 1)).toFixed(1).replace(".", ",")} m bred</span></span>
+                    <input type="range" min={3} max={60} step={0.1} value={widthM} onChange={(e) => { const v = Number(e.target.value); update((x) => ({ ...x, plan: imgPatch(x.plan, img, v) })); }} className="mt-1 w-full accent-[var(--g-icon-on)]" />
+                  </label>
                 </div>
               )}
-              <p className="text-[13px] text-slate-500">{m2(Math.round(roomArea(room) * 10) / 10)}</p>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
             </div>
-          </Panel>
-        )}
 
-        {w && (
-          <Panel title="Væg">
-            <p className="text-[14px] text-slate-600">{w.length.toFixed(1).replace(".", ",")} m mellem {w.rooms.map((id) => before.rooms.find((r) => r.id === id)?.name ?? "?").join(" og ")}.</p>
-            <p className="mt-3 text-[13px] font-medium text-slate-700">Er væggen bærende?</p>
-            <div className="mt-1.5"><Segmented label="Bærende" size="sm" value={(before.bearing[w.key] ?? "") as Bearing | ""} onChange={(b) => setBefore({ ...before, bearing: { ...before.bearing, [w.key]: b as Bearing } })}
-              options={[{ id: "ja", label: "Ja" }, { id: "nej", label: "Nej" }, { id: "måske", label: "Ved ikke" }]} /></div>
-            <p className="mt-2 text-[12px] text-slate-500">Det kan ikke ses sikkert på en tegning. Tykke vægge, vægge midt i bygningen og vægge under bjælker er ofte bærende. &apos;Ved ikke&apos; regnes som bærende i budgettet.</p>
-          </Panel>
-        )}
+            {editing && (
+              <div>
+                <p className={label}>Areal</p>
+                <p className="mt-1.5 text-[14px] text-slate-700"><b className="tabular-nums text-slate-900">{m2(drawnArea)}</b> tegnet{d.area ? <> af {m2(d.area)}</> : null}</p>
+                {before.rooms.length > 0 && !check.ok && <p className="mt-1 text-[13px] text-amber-800">{check.message}</p>}
+                {overlap > 0.1 && <button type="button" onClick={() => setBefore(resolveOverlaps(before))} className="mt-1 text-[13px] font-semibold text-amber-800 underline underline-offset-2">Ret {overlap.toFixed(1).replace(".", ",")} m² overlap</button>}
+                <div className="mt-2 grid gap-1.5">
+                  {img && <button type="button" onClick={readAi} disabled={!aiReady || ai.busy} className={clsx(btn.secondary, "min-h-[38px] text-[13px]")}>{ai.busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} strokeWidth={1.8} />} {ai.busy ? "Læser tegningen…" : "Læs rummene automatisk"}</button>}
+                  {before.rooms.length > 0 && d.area ? <button type="button" onClick={fit} className={clsx(btn.ghost, "min-h-[36px] text-[13px]")}><Ruler size={14} strokeWidth={1.8} /> Tilpas målestok til arealet</button> : null}
+                </div>
+                {ai.error && <p className="mt-2 text-[13px] text-rose-700">{ai.error}</p>}
+              </div>
+            )}
 
-        {afterStale && (
-          <Panel title="Efter-planen">
-            <p className="text-[14px] text-slate-600">Der findes allerede en plan efter renovering. Har I rettet tegningen her, kan I starte efter-planen forfra.</p>
-            <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, after: null }, selection: { ...x.selection, rooms: {}, bearingRemoved: [] } }))} className={clsx(btn.secondary, "mt-3 w-full")}>Start efter-planen forfra</button>
-          </Panel>
-        )}
-
-        <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til arkitekten <ArrowRight size={16} /></button>
-      </aside>
-    </div>
-    )}
+            {editing && afterStale && (
+              <button type="button" onClick={() => update((x) => ({ ...x, plan: { ...x.plan, after: null }, selection: { ...x.selection, rooms: {}, bearingRemoved: [] } }))} className="text-[13px] font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900">Start efter-planen forfra</button>
+            )}
+          </div>
+          <div className="border-t border-slate-900/5 p-3">
+            <button type="button" onClick={next} className={clsx(btn.primary, "w-full shadow-btn ring-1 ring-inset ring-white/10")}>Videre til arkitekten <ArrowRight size={16} /></button>
+          </div>
+        </aside>
+      </section>
     </div>
   );
 }

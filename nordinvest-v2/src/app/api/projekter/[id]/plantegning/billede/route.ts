@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
 import { getProject, planImagePath } from "@/lib/brrrr/store";
 import { readBlob, writeBlob } from "@/lib/app/store";
+import { cropOfBytes } from "@/lib/brrrr/plan-filter";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const bytes = await req.arrayBuffer();
   if (!bytes.byteLength || bytes.byteLength > MAX) return NextResponse.json({ ok: false, error: "Billedet er for stort (max 1,5 MB efter komprimering)." }, { status: 413 });
   if (!(await writeBlob(planImagePath(p.id), bytes, type))) return NextResponse.json({ ok: false, error: "Billedet kunne ikke gemmes. Prøv igen." }, { status: 500 });
-  return NextResponse.json({ ok: true, url: `/api/projekter/${p.id}/plantegning/billede?v=${Date.now()}` });
+  return NextResponse.json({ ok: true, url: `/api/projekter/${p.id}/plantegning/billede?v=${Date.now()}`, crop: await cropOfBytes(Buffer.from(bytes)) });
 }
 
 export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {

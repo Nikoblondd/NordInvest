@@ -13,6 +13,7 @@ import { fmtFloor } from "./address";
 import { homeTypeOf } from "./sales";
 import type { Bbr, Listing } from "./project";
 import { listingFacts } from "./listing-facts";
+import { checkPlans } from "./plan-filter";
 
 const UA = { "user-agent": "nordinvest/1.0 (privat)" };
 
@@ -182,7 +183,10 @@ export async function importListing(url: string, cookie: string | null): Promise
   const rawType = c?.addressType ?? (typeof f.propertyType === "string" ? f.propertyType : null);
   let host = "mæglerens side";
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep */ }
-  const facts = await listingFacts(f, j?.text, `Salgsopstillingen på ${host}`).catch(() => null);
+  const [facts, plans] = await Promise.all([
+    listingFacts(f, j?.text, `Salgsopstillingen på ${host}`).catch(() => null),
+    checkPlans(floorPlansOf(c, j?.floorPlans)),
+  ]);
   return {
     ok: true,
     listing: {
@@ -198,7 +202,9 @@ export async function importListing(url: string, cookie: string | null): Promise
       rawType,
       lat, lon,
       images,
-      floorPlanImages: floorPlansOf(c, j?.floorPlans),
+      floorPlanImages: plans.urls,
+      plansChecked: true,
+      planCrops: plans.crops,
       monthlyExpense: c?.monthlyExpense ?? (Number(f.monthlyExpenses) || null),
       energyLabel: c?.energyLabel ?? (typeof f.energyLabel === "string" ? f.energyLabel : null),
       bfe: a?.bfeNumbers?.length === 1 ? a.bfeNumbers[0] : Number(f.bfe) || null,
