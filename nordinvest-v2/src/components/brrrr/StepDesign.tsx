@@ -104,7 +104,7 @@ export function StepDesign({ p, d, update, next }: { p: Project; d: Derived; upd
         {design && !busy && (
           <div className="space-y-3">
             {stale && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[14px] text-amber-950"><AlertTriangle size={15} /> <span className="min-w-0 flex-1">Dagens plan er rettet, efter forslaget blev lavet. Forslaget passer ikke længere og kan ikke godkendes.</span><button type="button" onClick={run} className={clsx(btn.secondary, "min-h-[34px] px-2.5 text-[13px]")}>Lav det igen</button></div>}
-            {design.concept.expression && <p className="max-w-3xl text-[15px] leading-relaxed text-slate-800"><span className="font-semibold text-slate-900">Udtryk: </span>{design.concept.expression}{design.concept.palette ? ` Farver: ${design.concept.palette}.` : ""}{design.concept.materials ? ` Materialer: ${design.concept.materials}.` : ""}</p>}
+            {design.concept.expression && <p className="max-w-3xl text-[15px] leading-relaxed text-slate-800"><span className="font-semibold text-slate-900">Udtryk: </span>{design.concept.expression}{design.concept.palette ? ` Farver: ${design.concept.palette.replace(/\.+$/, "")}.` : ""}{design.concept.materials ? ` Materialer: ${design.concept.materials.replace(/\.+$/, "")}.` : ""}</p>}
             <SourceSummary design={design} plan={before} estimated={estimated} />
           </div>
         )}

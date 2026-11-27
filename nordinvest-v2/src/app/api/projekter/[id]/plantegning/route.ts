@@ -3,11 +3,13 @@ import { viewer } from "@/lib/brrrr/viewer";
 import { getProject, planImagePath } from "@/lib/brrrr/store";
 import { readBlob } from "@/lib/app/store";
 import { importListing } from "@/lib/brrrr/listing";
+import { fetchImageB64 } from "@/lib/vision-images";
+import { claudeJson } from "@/lib/brrrr/design-ai";
 import { newId, resolveOverlaps, snapLines, ROOM_LABEL, type Plan, type RoomKind } from "@/lib/brrrr/floorplan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const p = await getProject(v, params.id);
   if (!p) return NextResponse.json({ ok: false }, { status: 404 });
   const key = process.env.OPENAI_API_KEY;
-  if (!key) return NextResponse.json({ ok: false, error: "AI-nøglen (OPENAI_API_KEY) mangler på serveren." }, { status: 503 });
+  if (!key && !process.env.ANTHROPIC_API_KEY) return NextResponse.json({ ok: false, error: "AI-nøglen mangler på serveren." }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as { imageUrl?: string; area?: number | null; aspect?: number | null };
   // Either the member's own uploaded image (read from storage and sent inline) or a public image on the web.
   const own = `/api/projekter/${p.id}/plantegning/billede`;
@@ -60,21 +62,35 @@ Regler:
 - Står der mål på tegningen (fx "3,4 x 4,2 m" eller "12 m²"), så angiv dem i "areaM2" for rummet.
 Svar KUN med JSON: {"rooms": [{"name": "Stue", "kind": "<en af: ${KINDS.join(", ")}>", "areaM2": <tal eller null>, "rects": [{"x":0.1,"y":0.2,"w":0.3,"h":0.25}]}], "note": "<kort: hvad der var svært at aflæse>"}`;
 
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.OPENAI_VISION_MODEL || "gpt-4.1",
-      response_format: { type: "json_object" },
-      temperature: 0,
-      messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageUrl, detail: "high" } }] }],
-    }),
-    signal: AbortSignal.timeout(100_000),
-  }).catch(() => null);
-  if (!r?.ok) return NextResponse.json({ ok: false, error: `AI-tjenesten svarede ikke (${r?.status ?? "ingen forbindelse"}).` }, { status: 502 });
-  const j = (await r.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;
   let out: { rooms?: { name?: string; kind?: string; areaM2?: number | null; rects?: { x: number; y: number; w: number; h: number }[] }[]; note?: string } = {};
-  try { out = JSON.parse(j?.choices?.[0]?.message?.content ?? "{}"); } catch { /* handled below */ }
+  let failed: string | null = null;
+  if (key) {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_VISION_MODEL || "gpt-4.1",
+        response_format: { type: "json_object" },
+        temperature: 0,
+        messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageUrl, detail: "high" } }] }],
+      }),
+      signal: AbortSignal.timeout(80_000),
+    }).catch(() => null);
+    if (r?.ok) {
+      const j = (await r.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;
+      try { out = JSON.parse(j?.choices?.[0]?.message?.content ?? "{}"); } catch { /* handled below */ }
+    } else failed = `AI-tjenesten svarede ikke (${r?.status ?? "ingen forbindelse"}).`;
+  }
+  // OpenAI missing, out of quota or down: Claude reads the same drawing with the same prompt.
+  if ((!key || failed) && process.env.ANTHROPIC_API_KEY) {
+    const m = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
+    const img = m ? { media_type: m[1], data: m[2] } : await fetchImageB64(imageUrl);
+    if (img) {
+      const c = await claudeJson("Du aflæser danske plantegninger præcist og svarer kun med JSON.", [{ type: "image", source: { type: "base64", ...img } }, { type: "text", text: prompt }], { maxTokens: 16000, effort: "medium", timeoutMs: 100_000 });
+      if (c.data) { out = c.data; failed = null; } else failed = c.error ?? failed;
+    }
+  }
+  if (failed) return NextResponse.json({ ok: false, error: failed }, { status: 502 });
   // Some models answer in percent or pixels: bring everything to 0–1 first.
   const raw = (out.rooms ?? []).flatMap((x) => x.rects ?? []).flatMap((q) => [q.x + q.w, q.y + q.h]).filter(Number.isFinite);
   const maxV = raw.length ? Math.max(...raw) : 1;
