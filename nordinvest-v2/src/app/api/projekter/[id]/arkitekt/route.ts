@@ -57,6 +57,11 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
 
   const ids = new Set(before.rooms.map((r) => r.id));
   const parsed = parseArchitect(ai.data, ids);
+  // The agent works with room ids; the member reads room names.
+  const names = new Map(before.rooms.map((r) => [r.id, r.name.toLowerCase()]));
+  const named = (t: string) => t.replace(/\b[a-z]{1,3}[a-z0-9]{6,}\b/g, (w) => names.get(w) ?? w);
+  parsed.missing = parsed.missing.map(named);
+  for (const d of parsed.directions) for (const k of ["idea", "quality", "buyerAppeal", "costWarning", "critique"] as const) if (typeof d[k] === "string") (d as any)[k] = named(d[k] as string);
   const placed = planImg ? placeReadOpenings(before, parsed.readingRaw) : { openings: [], dropped: [] };
   const doors = placed.openings.filter((o) => o.kind !== "vindue").length, wins = placed.openings.filter((o) => o.kind === "vindue").length;
   const reading: SourceReading = {
@@ -77,11 +82,13 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   const geometric = (d: Evaluated) => d.ops.some((o) => o.op !== "use");
   const pick = evaluated.find((d) => d.id === parsed.recommended && d.report.ok) ?? evaluated.find((d) => d.report.ok && geometric(d)) ?? evaluated.find((d) => d.report.ok) ?? null;
   const geoTried = evaluated.filter(geometric);
-  const withheld = pick && geometric(pick) ? [] : Array.from(new Set([...geoTried.flatMap((d) => d.report.blocking), ...reading.missing])).slice(0, 10);
+  // A changed plan is shown when at least one direction that moves walls or doors passed every check.
+  const geoOk = geoTried.some((d) => d.report.ok);
+  const withheld = geoOk ? [] : Array.from(new Set([...geoTried.flatMap((d) => d.report.blocking), ...reading.missing])).slice(0, 10);
   const design: Design = {
     at: new Date().toISOString(), hash: planKey(before), model: ai.model ?? "ukendt", reading, concept: parsed.concept,
     directions: evaluated, recommendedId: pick?.id ?? null,
-    status: pick && geometric(pick) ? "klar" : geoTried.length || estimated || !reading.doorsKnown ? "tilbageholdt" : "klar",
+    status: geoOk ? "klar" : geoTried.length || estimated || !reading.doorsKnown ? "tilbageholdt" : "klar",
     withheld, approved: null, visuals: [],
   };
   return NextResponse.json({ ok: true, design });

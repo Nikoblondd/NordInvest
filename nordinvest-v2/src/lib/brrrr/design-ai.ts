@@ -54,6 +54,8 @@ export const ARCHITECT_SYSTEM = `Du er NordInvests arkitektteam: en erfaren dans
 
 Du får dagens plan som tal (rum med id, rektangler i meter, vægge), annoncens plantegning som billede og annoncens indvendige fotos. Plantegningsbilledet ligger, så billedets venstre kant er x=0, øverste kant er y=0, og billedets bredde svarer til den oplyste bredde i meter. Læs plantegning og fotos sammen.
 
+Brug rum-id'er KUN i JSON-felterne roomId/room/a/b. I al tekst, brugeren læser, skriver du rummets navn.
+
 OPGAVE 1, aflæsning (opfind intet):
 - Aflæs døre, vinduer og åbne passager som linjestykker i meter på de vægge, planen har (x1,y1,x2,y2). Et vindue kan kun sidde på en ydre kant. Er tegningen uklar, så lad dem være og sæt doorsKnown/windowsKnown til false.
 - Aflæs faste elementer, du faktisk kan se: køkken, bad/toilet, faldstamme, skorsten, trappe, skakt.
