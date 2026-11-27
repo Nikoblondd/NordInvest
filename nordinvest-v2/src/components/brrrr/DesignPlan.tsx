@@ -123,7 +123,7 @@ function Floor({ plan, before, mode, focus, label }: { plan: Plan; before?: Plan
         return (
           <g key={`l-${r.id}`} fontFamily="var(--font-geist), system-ui, sans-serif" textAnchor="middle" fill={INK} opacity={focus && focus !== r.id ? 0.5 : 1}>
             <text x={q.x + q.w / 2} y={q.y + q.h / 2 - f * 0.4} fontSize={f} fontWeight={600}>{r.name}</text>
-            <text x={q.x + q.w / 2} y={q.y + q.h / 2 + f * 0.85} fontSize={f * 0.82} fillOpacity={0.7}>{n1(roomArea(r))} m²{small || q.w < 2.6 ? "" : ` · ${n2(q.w)} × ${n2(q.h)} m`}</text>
+            <text x={q.x + q.w / 2} y={q.y + q.h / 2 + f * 0.85} fontSize={f * 0.82} fillOpacity={0.7}>{n1(roomArea(r))} m²{small || q.w < 2.6 || r.rects.length > 1 ? "" : ` · ${n2(q.w)} × ${n2(q.h)} m`}</text>
           </g>
         );
       })}
