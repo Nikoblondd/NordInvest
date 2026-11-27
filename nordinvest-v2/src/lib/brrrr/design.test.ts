@@ -87,6 +87,10 @@ describe("validation blocks what cannot be built", () => {
     expect(e.report.ok).toBe(false);
     expect(e.report.blocking.join(" ")).toMatch(/dagslys/);
   });
+  it("a new use for a room behind the same walls is not withheld for unreadable windows", () => {
+    const [e] = evaluate(base, [dir([{ op: "use", roomId: "vae", kind: "kontor" }])], { ...ctx, estimated: true, reading: { ...reading, windowsKnown: false } });
+    expect(e.report.blocking.join(" ")).not.toMatch(/dagslys/);
+  });
   it("without readable doors any wall change is withheld", () => {
     const [e] = evaluate(base, [dir([{ op: "merge", a: "stue", b: "kok", kind: "alrum" }])], { ...ctx, reading: { ...reading, doorsKnown: false } });
     expect(e.report.ok).toBe(false);

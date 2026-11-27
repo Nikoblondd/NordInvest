@@ -442,6 +442,9 @@ export function validate(before: Plan, applied: Applied, ctx: ValidateCtx): Repo
   for (const id of touched) {
     const r = after.rooms.find((x) => x.id === id);
     if (!r || !HABITABLE.includes(r.kind)) continue;
+    // Same walls as today (only a new use or name): the daylight is what it is now, nothing to check.
+    const was = before.rooms.find((x) => x.id === r.id);
+    if (was && JSON.stringify(was.rects) === JSON.stringify(r.rects)) continue;
     if (!ctx.reading.windowsKnown) { winIssues.push(`Vinduerne kan ikke aflæses på tegningen, så det kan ikke kontrolleres, at ${r.name.toLowerCase()} får dagslys.`); continue; }
     const ws = windowsOf(after, r.id);
     if (!ws.length) { winIssues.push(`${r.name} får intet vindue. Et opholdsrum eller værelse skal have dagslys og udsyn.`); continue; }
@@ -450,7 +453,7 @@ export function validate(before: Plan, applied: Applied, ctx: ValidateCtx): Repo
     if (width * 1.2 < roomArea(r) * 0.1) winSoft.push(`${r.name} har ${num(width, 1)} m vindue til ${num(roomArea(r))} m². Med en vindueshøjde på 1,2 m er det under 10 % af gulvarealet; højden står ikke på tegningen.`);
     else winSoft.push(`${r.name} har vindue (${num(width, 1)} m bredt). Vindueshøjden og om det kan bruges som redningsåbning, står ikke på tegningen.`);
   }
-  add({ key: "vinduer", label: "Vinduer og dagslys", status: winIssues.length ? "fejl" : winSoft.length ? "usikker" : "ok", text: winIssues.length ? winIssues.join(" ") : winSoft.length ? winSoft.join(" ") : "Vinduerne er uændrede." });
+  add({ key: "vinduer", label: "Vinduer og dagslys", status: winIssues.length ? "fejl" : winSoft.length ? "usikker" : "ok", text: winIssues.length ? Array.from(new Set(winIssues)).join(" ") : winSoft.length ? winSoft.join(" ") : "Vinduerne er uændrede." });
 
   // 7. Dimensions: the drawing's scale against BBR and against m² written on the drawing.
   const maal: string[] = [], maalSoft: string[] = [];
