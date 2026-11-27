@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const PHOTOS = 10;
+const PHOTOS = 8;
 
 /**
  * POST: the architect agent. Reads today's plan, the listing's floor plan and interior photos,
@@ -19,6 +19,7 @@ const PHOTOS = 10;
  * The client stores the result on the project (design). Nothing here draws a plan.
  */
 export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const t0 = Date.now();
   const { id } = await props.params;
   const v = await viewer();
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
@@ -51,7 +52,7 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   photos.forEach((ph, i) => content.push({ type: "text", text: `Foto ${i + 1}:` }, { type: "image", source: { type: "base64", ...ph.img } }));
   content.push({ type: "text", text: `DATA OM BOLIGEN (kun disse tal må bruges i figures):\n${JSON.stringify(facts)}\n\nDAGENS PLAN (${before.source === "ai" ? "aflæst af plantegningen og rettet af brugeren" : estimated ? "ANSLÅET ud fra areal og antal værelser, ikke aflæst" : "tegnet af brugeren"}):\n${describeForAgent(before)}\n\n${planImg ? "" : "Der er INGEN plantegning at aflæse døre og vinduer fra.\n"}${photos.length ? "" : "Der er INGEN indvendige fotos.\n"}Løs opgave 1 og 2.` });
 
-  const ai = await claudeJson(ARCHITECT_SYSTEM, content, { maxTokens: 32000, effort: "high", timeoutMs: 270_000 });
+  const ai = await claudeJson(ARCHITECT_SYSTEM, content, { maxTokens: 24000, effort: "medium", timeoutMs: Math.max(60_000, 285_000 - (Date.now() - t0)), retries: 0 });
   if (!ai.data) return NextResponse.json({ ok: false, error: ai.error ?? "Arkitekten svarede ikke." }, { status: 502 });
 
   const ids = new Set(before.rooms.map((r) => r.id));
