@@ -152,7 +152,7 @@ export function ConsentAnalytics() {
       data-consent
       className={`fixed inset-x-0 bottom-0 z-[60] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] motion-safe:animate-[consent-in_220ms_ease-out] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:px-0 sm:pb-0 ${inApp ? "max-lg:bottom-[62px]" : ""}`}
     >
-      <div className="mx-auto flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 py-2 pl-3.5 pr-2 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.35)] backdrop-blur sm:w-[380px] sm:flex-col sm:items-stretch sm:gap-3 sm:p-4">
+      <div className="ni-consent mx-auto flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 py-2 pl-3.5 pr-2 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.35)] backdrop-blur sm:w-[380px] sm:flex-col sm:items-stretch sm:gap-3 sm:p-4">
         <p className="min-w-0 flex-1 text-[13px] leading-snug text-slate-600 sm:text-sm">
           <span className="sm:hidden">Cookies til statistik? </span>
           <span className="hidden sm:inline">Må vi bruge cookies til at forstå, hvordan siden bruges? Det hjælper os med at gøre den bedre. </span>

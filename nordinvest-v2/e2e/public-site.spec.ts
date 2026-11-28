@@ -94,3 +94,66 @@ test("search: the brand points at the front page, the founder at /om", async ({ 
   expect(om).toContain("Jeg hedder Nikolaj Blond.");
   expect(om).toContain("Stifter og CEO af NordInvest.");
 });
+
+/** Alpha of a CSS colour (1 when it has none). */
+const alpha = (c: string) => { const m = c.match(/[\d.]+/g) ?? []; return m.length > 3 ? Number(m[3]) : 1; };
+
+test.describe("what sits on top of a dark page", () => {
+  // the second post opens it from an old dark panel, whose own palette must not leak into the dialog
+  for (const path of ["/blog/ejendomsinvestering", "/blog/beregn-afkast-paa-udlejningsejendom"]) test(`the free test on ${path} opens on a solid card: readable, focus visible, amounts tidied`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /Prøv en gratis beregning/ }).first().click();
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog.getByText("Hvad giver boligen om måneden?")).toBeVisible();
+    const card = await dialog.locator(".relative > div").first().evaluate((d) => getComputedStyle(d).backgroundColor);
+    expect(alpha(card), "the card is not see-through").toBe(1);
+    expect(lum(card)).toBeLessThan(0.05);
+    const backdrop = await dialog.evaluate((d) => getComputedStyle(d, "::backdrop").backgroundColor);
+    expect(alpha(backdrop)).toBeGreaterThanOrEqual(0.75);
+    expect(lum(backdrop)).toBeLessThan(0.02);
+    // every text in the card reads against the card
+    const worst = await dialog.evaluate((d) => {
+      const P = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      const L = (c: string) => P(c).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      let min = 99, what = "";
+      for (const el of d.querySelectorAll("p, label, li, span, input, a")) {
+        const own = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim()) || (el as HTMLInputElement).value;
+        if (!own) continue;
+        let bg = ""; for (let e: Element | null = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") { bg = c; break; } }
+        const [a, b] = [L(getComputedStyle(el).color), L(bg)].sort((x, y) => y - x); const r = (a + 0.05) / (b + 0.05);
+        if (r < min) { min = r; what = (el.textContent || (el as HTMLInputElement).value).trim(); }
+      }
+      return { min, what };
+    });
+    expect(worst.min, `weakest text: "${worst.what}"`).toBeGreaterThanOrEqual(4.5);
+    const price = dialog.getByLabel("Udbudspris");
+    await price.fill("2500000");
+    const field = await price.evaluate((i) => getComputedStyle(i.parentElement!).boxShadow);
+    expect(field, "the field shows it has focus").toContain("76, 194, 131");
+    await dialog.getByLabel("Husleje").focus();
+    await expect(price).toHaveValue("2.500.000");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("the cookie banner is dark on a dark page", async ({ page }) => {
+    await page.goto("/om");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => window.dispatchEvent(new Event("ni-consent-reopen"))); // as "Cookie-indstillinger" does
+    const banner = page.locator("[data-consent] .ni-consent");
+    await expect(banner).toBeVisible({ timeout: 8000 });
+    const bg = await banner.evaluate((d) => getComputedStyle(d).backgroundColor);
+    expect(lum(bg)).toBeLessThan(0.05);
+    expect(alpha(bg)).toBeGreaterThanOrEqual(0.95);
+  });
+
+  test("the phone menu is solid", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "phone menu");
+    await page.goto("/blog");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Åbn menu" }).click();
+    const bg = await page.locator(".ni-menu-panel").evaluate((d) => getComputedStyle(d).backgroundColor);
+    expect(alpha(bg)).toBeGreaterThanOrEqual(0.95);
+  });
+});

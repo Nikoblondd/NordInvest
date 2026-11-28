@@ -1037,3 +1037,40 @@ html:has([data-site]), body:has([data-site]) { background: #0A0E0C; }
 [data-site] .feature-prose td { color: rgb(205 211 207); }
 /* Long Danish compounds ("ejendomsinvestering") never run off a phone screen: headings hyphenate. */
 [data-site] :is(h1, h2, h3) { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+/* Dialogs and the phone menu sit on top of the page: solid surfaces, so nothing behind shows
+   through. Cards inside a dialog are a step lighter than the dialog itself. */
+[data-site] dialog::backdrop { background: rgba(4, 7, 5, 0.8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+[data-site] :is(dialog, [role="dialog"]) {
+  /* the dark palette again, also when the dialog opens from an old dark panel (palette restore above) */
+  --slate-50: 22 27 24; --slate-100: 28 34 31; --slate-200: 40 47 43; --slate-300: 58 66 61;
+  --slate-400: 136 144 139; --slate-500: 156 164 159; --slate-600: 180 188 183; --slate-700: 205 211 207;
+  --slate-800: 226 231 228; --slate-900: 240 244 241; --slate-950: 250 252 250;
+  --blue-50: 20 40 29; --blue-100: 26 52 37; --blue-200: 38 78 54; --blue-300: 52 120 80;
+  --blue-400: 62 166 106; --blue-500: 70 186 121; --blue-600: 76 194 131; --blue-700: 111 211 156;
+  --white: 24 30 27; --ink: 240 244 241;
+  --lg-stone-200: 40 47 43; --lg-stone-400: 136 144 139; --lg-stone-600: 180 188 183; --lg-stone-900: 240 244 241;
+  color: rgb(240 244 241);
+  --g-card: rgb(27 35 31); --g-card-hover: rgb(34 43 38); --g-edge: rgba(255, 255, 255, 0.08);
+  --g-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+[data-site] dialog > .relative > :is(.rounded-xl, .rounded-2xl, .rounded-3xl).bg-white,
+[data-site] [role="dialog"]:is(.rounded-xl, .rounded-2xl, .rounded-3xl).bg-white {
+  background: rgb(17 23 20); border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 80px -24px rgba(0, 0, 0, 0.9);
+}
+[data-site] dialog button[aria-label="Luk"] { background: rgb(34 43 38); color: rgb(205 211 207); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+[data-site] dialog button[aria-label="Luk"]:hover { background: rgb(44 55 49); color: #F0F4F1; }
+[data-site] .ni-menu-panel { background-color: rgba(14, 19, 16, 0.97); }
+/* Fields keep a visible green focus on the dark pages (the glass rule above would hide it). */
+[data-app-root][data-site] :is(input, textarea, select)[class*="border"]:focus-visible,
+[data-app-root][data-site] :is(div, label):has(> :is(input, textarea, select):not([class*="border"]):focus-visible) {
+  border-color: #4CC283; box-shadow: 0 0 0 3px rgba(76, 194, 131, 0.28);
+}
+/* The cookie banner lives outside the page; on the dark pages it is dark too. */
+body:has([data-site]) .ni-consent { background: rgba(17, 23, 20, 0.97); border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.9); }
+body:has([data-site]) .ni-consent p { color: rgb(180 188 183); }
+body:has([data-site]) .ni-consent a { color: #F0F4F1; }
+body:has([data-site]) .ni-consent button { color: rgb(226 231 228); border-color: rgba(255, 255, 255, 0.14); }
+body:has([data-site]) .ni-consent button:hover { background: rgba(255, 255, 255, 0.07); }
+body:has([data-site]) .ni-consent button.bg-slate-900 { background: #4CC283; color: #0F1311; }
+body:has([data-site]) .ni-consent button.bg-slate-900:hover { background: #6FD39C; }

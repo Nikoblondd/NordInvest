@@ -79,7 +79,7 @@ export function GlassNav({ solid = false, lang = false }: { solid?: boolean; lan
         </div>
       </nav>
       {open && (
-        <div className="ni-glass ni-glass-light mx-auto mt-2 max-w-[1392px] rounded-[28px] p-3 lg:hidden">
+        <div className="ni-glass ni-glass-light ni-menu-panel mx-auto mt-2 max-w-[1392px] rounded-[28px] p-3 lg:hidden">
           <ul>
             {LINKS.map((l) => (
               <li key={l.href}><Link href={l.href} onClick={() => setOpen(false)} className="flex min-h-[52px] items-center justify-between rounded-2xl px-4 text-[17px] font-medium text-[#0F1311] hover:bg-[#0F1311]/[0.05]">{l.label}<ArrowRight size={16} className="text-[#0F1311]/40" /></Link></li>

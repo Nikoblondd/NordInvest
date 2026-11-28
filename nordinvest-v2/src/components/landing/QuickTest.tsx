@@ -14,13 +14,15 @@ import { useTween } from "./motion";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("da-DK");
 const parse = (s: string) => Number(s.replace(/\./g, "").replace(",", ".")) || 0;
+/** A typed amount shown the Danish way when the field is left: 1295000 → 1.295.000. */
+const tidy = (s: string) => { const n = parse(s); return n > 0 ? fmt(n) : ""; };
 
 function Field({ id, label, value, onChange, suffix, typing, onFocus }: { id: string; label: string; value: string; onChange: (v: string) => void; suffix: string; typing?: boolean; onFocus?: () => void }) {
   return (
     <div>
       <label htmlFor={id} className="text-[13px] font-medium text-slate-600">{label}</label>
       <div className={`mt-1 flex h-11 items-center rounded-lg border bg-white px-3 transition-shadow focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 ${typing ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-300"}`}>
-        <input id={id} inputMode="numeric" value={value} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold tabular-nums text-slate-900 outline-none" />
+        <input id={id} inputMode="numeric" autoComplete="off" value={value} onFocus={onFocus} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => value && onChange(tidy(value))} className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold tabular-nums text-slate-900 outline-none" />
         {typing && <span aria-hidden className="mr-1 h-5 w-[2px] animate-pulse bg-blue-600" />}
         <span className="text-[14px] text-slate-500">{suffix}</span>
       </div>
@@ -103,7 +105,7 @@ export function QuickTest({ autoplay = false }: { autoplay?: boolean }) {
               const total = Math.max(rent, loan + costs);
               const parts = [
                 { l: "Lån", v: loan, c: "bg-slate-700" },
-                { l: "Udgifter", v: costs, c: "bg-slate-300" },
+                { l: "Udgifter", v: costs, c: "bg-slate-400" },
                 { l: "Overskud", v: Math.max(0, r.cashFlow), c: "bg-emerald-500" },
               ];
               return (
