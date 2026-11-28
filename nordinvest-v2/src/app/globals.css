@@ -1035,3 +1035,5 @@ html:has([data-site]), body:has([data-site]) { background: #0A0E0C; }
 [data-site] .feature-prose thead th { border-bottom-color: rgba(255, 255, 255, 0.35); }
 [data-site] .feature-prose :is(td, hr) { border-color: rgba(255, 255, 255, 0.08); }
 [data-site] .feature-prose td { color: rgb(205 211 207); }
+/* Long Danish compounds ("ejendomsinvestering") never run off a phone screen: headings hyphenate. */
+[data-site] :is(h1, h2, h3) { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
