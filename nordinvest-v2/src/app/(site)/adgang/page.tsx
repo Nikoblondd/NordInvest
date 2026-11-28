@@ -25,7 +25,7 @@ export default async function AdgangPage(props: { searchParams: Promise<{ kilde?
     <div className={`${geist.variable} min-h-screen bg-white font-[family-name:var(--font-geist)] text-slate-900 antialiased`}>
       <GlassNav />
       <main className="px-2 pt-2 sm:px-3 sm:pt-3">
-        <div className="ni-grain relative isolate overflow-hidden rounded-[28px] bg-[#2C9460] sm:rounded-[32px]">
+        <div className="ni-grain ni-site-hero relative isolate overflow-hidden rounded-[28px] sm:rounded-[32px]">
           <div className="mx-auto grid max-w-[1320px] gap-12 px-5 pb-12 pt-28 sm:px-10 sm:pb-20 sm:pt-36 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
             <div className="text-[#0F1311] lg:pt-4">
               {waiting && (

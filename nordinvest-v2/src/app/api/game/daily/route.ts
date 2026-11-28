@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { proximityPoints } from "@/app/spil/gameLogic";
+import { proximityPoints } from "@/app/(site)/spil/gameLogic";
 import { dailyConfigured, getDailySet, leaderboard, publicHome, submitDaily, todayKey, DAILY_COUNT } from "@/lib/game/daily";
 
 export const runtime = "nodejs";

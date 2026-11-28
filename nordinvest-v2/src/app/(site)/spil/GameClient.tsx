@@ -556,7 +556,7 @@ export default function GameClient({ children }: { children?: React.ReactNode })
 
       {stage === "home" && profile && (
         <>
-          <header className="game-hero relative overflow-hidden bg-ink px-4 pb-24 pt-10 text-white sm:px-6 sm:pt-14">
+          <header className="game-hero ni-inverse relative overflow-hidden bg-ink px-4 pb-24 pt-10 text-white sm:px-6 sm:pt-14">
             <div className="relative mx-auto max-w-6xl">
               <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Gæt boligprisen</h2>
               <p className="mt-2 max-w-xl text-blue-100">

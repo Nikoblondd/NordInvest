@@ -2,7 +2,8 @@ import type { Config } from "tailwindcss";
 
 // NordInvest brand = light + blue (slate/blue/indigo/emerald).
 // Legacy token names (navy/gold/cream/stone) are remapped to the new palette so
-// every existing page adopts the rebrand without per-file rewrites.
+// every existing page adopts the rebrand without per-file rewrites. The --lg-* variables are
+// only set on the dark public site ([data-site]); everywhere else the fallback hex applies.
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 /** A Tailwind colour scale that reads the CSS variables in globals.css (one place to restyle). */
 const scale = (n: string) => Object.fromEntries(STEPS.map((k) => [k, `rgb(var(--${n}-${k}) / <alpha-value>)`]));
@@ -22,24 +23,28 @@ const config: Config = {
         page: "rgb(var(--page) / <alpha-value>)",
         band: "rgb(var(--band) / <alpha-value>)",
         navy: {
-          900: "#0f172a", // slate-900 — dark surfaces, featured card
-          800: "#1e293b", // slate-800
-          700: "#334155", // slate-700
+          900: "rgb(var(--lg-navy-900, 15 23 42) / <alpha-value>)", // slate-900 — dark surfaces, featured card
+          800: "rgb(var(--lg-navy-800, 30 41 59) / <alpha-value>)", // slate-800
+          700: "rgb(var(--lg-navy-700, 51 65 85) / <alpha-value>)", // slate-700
         },
         gold: {
-          400: "#60a5fa", // blue-400
-          500: "#2563eb", // blue-600 — primary accent
-          600: "#1d4ed8", // blue-700 — hover
+          400: "rgb(var(--lg-gold-400, 96 165 250) / <alpha-value>)", // blue-400
+          500: "rgb(var(--lg-gold-500, 37 99 235) / <alpha-value>)", // blue-600 — primary accent
+          600: "rgb(var(--lg-gold-600, 29 78 216) / <alpha-value>)", // blue-700 — hover
         },
         cream: {
-          50: "#f8fafc", // slate-50 — page background
-          100: "#f1f5f9", // slate-100
+          50: "rgb(var(--lg-cream-50, 248 250 252) / <alpha-value>)", // slate-50 — page background
+          100: "rgb(var(--lg-cream-100, 241 245 249) / <alpha-value>)", // slate-100
         },
         stone: {
-          200: "#e2e8f0", // slate-200 — borders
-          400: "#94a3b8", // slate-400 — muted
-          600: "#475569", // slate-600 — secondary text
-          900: "#0f172a", // slate-900 — body text
+          200: "rgb(var(--lg-stone-200, 226 232 240) / <alpha-value>)", // slate-200 — borders
+          400: "rgb(var(--lg-stone-400, 148 163 184) / <alpha-value>)", // slate-400 — muted
+          600: "rgb(var(--lg-stone-600, 71 85 105) / <alpha-value>)", // slate-600 — secondary text
+          900: "rgb(var(--lg-stone-900, 15 23 42) / <alpha-value>)", // slate-900 — body text
+          // Tailwind's own stone steps, readable by the dark public site.
+          500: "rgb(var(--lg-stone-500, 120 113 108) / <alpha-value>)",
+          700: "rgb(var(--lg-stone-700, 68 64 60) / <alpha-value>)",
+          800: "rgb(var(--lg-stone-800, 41 37 36) / <alpha-value>)",
         },
         data: {
           pos: "#10b981", // emerald-500

@@ -40,6 +40,8 @@ const FAQ = [
   { q: "Jeg har allerede en konto. Hvordan logger jeg ind?", a: "Tryk Log ind øverst. Du forbliver logget ind på enheden, og næste gang går nordinvest.io direkte til dine projekter." },
 ];
 
+/* On phones the two buttons share one row, as on the computer. */
+const phonePill = "max-sm:min-h-[50px] max-sm:flex-1 max-sm:px-3 max-sm:text-[15px]";
 const pill = "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-[16px] font-semibold transition-[transform,background-color,border-color] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4";
 
 export default function Home() {
@@ -52,22 +54,26 @@ export default function Home() {
         <section className="px-2 pt-2 sm:px-3 sm:pt-3">
           <div className="ni-grain relative isolate overflow-hidden rounded-[28px] bg-[#2C9460] sm:rounded-[32px]">
             <HeroCity chips anchor="xMinYMid slice" className="ni-fade-left absolute inset-y-0 right-0 hidden w-[74%] lg:block" />
-            <div className="relative mx-auto flex min-h-[600px] max-w-[1392px] flex-col justify-center px-5 pb-10 pt-28 sm:px-10 lg:min-h-[760px] lg:pb-20 lg:pt-32">
+            <div className="relative mx-auto flex max-w-[1392px] flex-col justify-center px-5 pb-6 pt-24 sm:min-h-[600px] sm:px-10 sm:pb-10 sm:pt-28 lg:min-h-[760px] lg:pb-20 lg:pt-32">
               <div className="max-w-[560px]">
                 <p className="ni-rise text-[13px] font-semibold tracking-[0.02em] text-[#0F1311]">Lukket værktøj for private ejendomsinvestorer</p>
-                <h1 className="ni-rise mt-4 font-[family-name:var(--font-display)] text-[52px] font-bold leading-[0.95] tracking-[-0.045em] text-[#0F1311] [--i:1] sm:text-[84px]">Regn den til bunds.</h1>
-                <p className="ni-rise mt-6 max-w-[30rem] text-[18px] leading-[1.55] text-[#0F1311] [--i:2] sm:text-[19px]">
+                <h1 className="ni-rise mt-4 font-[family-name:var(--font-display)] text-[52px] font-bold leading-[0.95] tracking-[-0.045em] text-[#0F1311] [--i:1] sm:text-[84px]"><span className="sr-only">NordInvest: </span>Regn den til bunds.</h1>
+                <p className="ni-rise mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-[#0F1311] [--i:2] sm:mt-6 sm:text-[19px]">
                   Værdi ud fra tinglyste handler, plantegning, renovering, leje og BRRRR med stresstest. Hver bolig i Danmark, regnet før du byder.
                 </p>
-                <div className="ni-rise mt-8 flex flex-col gap-3 [--i:3] sm:flex-row sm:items-center">
-                  <Link href="/adgang" className={`${pill} bg-[#0F1311] text-white hover:bg-[#232826] focus-visible:ring-[#0F1311]/25`}>Anmod om adgang <ArrowRight size={17} /></Link>
-                  <Link href="/auth/login?next=/app" prefetch={false} className={`${pill} ni-glass ni-glass-mint text-[#0F1311] hover:bg-white/80 focus-visible:ring-white/60`}>Log ind</Link>
+                <div className="ni-rise mt-7 flex gap-2.5 [--i:3] sm:mt-8 sm:gap-3 sm:items-center">
+                  <Link href="/adgang" className={`${pill} ${phonePill} bg-[#0F1311] text-white hover:bg-[#232826] focus-visible:ring-[#0F1311]/25`}>Anmod om adgang <ArrowRight size={17} className="max-sm:hidden" /></Link>
+                  <Link href="/auth/login?next=/app" prefetch={false} className={`${pill} ${phonePill} ni-glass ni-glass-mint text-[#0F1311] hover:bg-white/80 focus-visible:ring-white/60`}>Log ind</Link>
                 </div>
-                <p className="ni-rise mt-4 text-[14px] text-[#0F1311] [--i:4]">Adgang efter en personlig samtale. Ingen binding.</p>
+                <p className="ni-rise mt-3.5 text-[14px] text-[#0F1311] [--i:4] sm:mt-4">Adgang efter en personlig samtale. Ingen binding.</p>
               </div>
             </div>
-            {/* the town under the text on phones and tablets */}
-            <HeroCity className="relative -mt-2 h-[320px] w-full sm:h-[440px] lg:hidden" />
+            {/* the town under the text on phones and tablets, with example figures as on the computer */}
+            <div className="relative lg:hidden">
+              <HeroCity className="ni-fade-top relative h-[290px] w-full sm:-mt-2 sm:h-[440px]" />
+              <p className="ni-chip ni-glass ni-glass-light absolute left-4 top-6 rounded-2xl px-3.5 py-2 text-[#0F1311] [--i:1] sm:left-10"><span className="block text-[11px] font-medium text-[#0F1311]/60">Udlejning, cash flow</span><span className="block font-[family-name:var(--font-display)] text-[16px] font-semibold">+1.240 kr./md.</span></p>
+              <p className="ni-chip ni-glass ni-glass-light absolute bottom-12 right-4 rounded-2xl px-3.5 py-2 text-[#0F1311] [--i:2] sm:right-10"><span className="block text-[11px] font-medium text-[#0F1311]/60">Værdi efter renovering</span><span className="block font-[family-name:var(--font-display)] text-[16px] font-semibold">3,1–3,4 mio. kr.</span></p>
+            </div>
             <p className="absolute bottom-3 right-5 text-[12px] font-medium text-[#0F1311] sm:bottom-4 sm:right-8">Eksempeltal</p>
           </div>
         </section>

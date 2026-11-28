@@ -18,7 +18,7 @@ export const site = {
   },
   founder: {
     name: "Nikolaj Blond",
-    role: "Start-up founder",
+    role: "stifter og CEO",
     // Drop a photo at nordinvest-v2/public/founder.jpg to replace the placeholder.
     photo: "/founder.jpg",
   },

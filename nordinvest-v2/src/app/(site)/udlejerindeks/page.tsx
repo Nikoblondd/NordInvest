@@ -102,7 +102,7 @@ export default async function UdlejerindeksPage() {
     <div className="min-h-screen bg-white text-slate-900">
       <Nav />
       <main>
-        <section className="bg-[#0a0e16] px-4 pb-10 pt-8 text-white sm:px-6 sm:pb-14 sm:pt-14">
+        <section className="ni-inverse bg-[#0a0e16] px-4 pb-10 pt-8 text-white sm:px-6 sm:pb-14 sm:pt-14">
           <div className="mx-auto max-w-5xl">
             <p className="text-sm font-medium text-blue-300">NordInvest Udlejerindeks · {when}</p>
             <h1 className="mt-3 max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.028em] [text-wrap:balance] sm:text-5xl">
@@ -120,7 +120,7 @@ export default async function UdlejerindeksPage() {
                   ["Nr. 1 lige nu", top.name, `${pct(top.share)} % giver plus`],
                   ["Kommuner uden én", `${idx.zero}`, "bolig, der giver plus"],
                 ].map(([k, v, s]) => (
-                  <div key={k} className="bg-[#0f1522] p-4 sm:p-5">
+                  <div key={k} className="bg-[#101814] p-4 sm:p-5">
                     <dt className="text-xs text-slate-400">{k}</dt>
                     <dd className="mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl">{v}</dd>
                     <dd className="text-xs text-slate-400">{s}</dd>

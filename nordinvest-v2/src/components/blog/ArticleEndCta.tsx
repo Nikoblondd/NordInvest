@@ -11,7 +11,7 @@ import { DEAL_CITIES, type DealCity } from "@/lib/deal-cities";
 export function ArticleEndCta({ id, slug, city }: { id: string; slug: string; city: DealCity | null }) {
   const cities = city ? [city, ...DEAL_CITIES.filter((c) => c.slug !== city.slug).slice(0, 5)] : DEAL_CITIES.slice(0, 6);
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="rounded-3xl bg-[#0a0e16] p-6 text-white sm:p-10">
+    <section id={id} aria-labelledby={`${id}-h`} className="rounded-3xl bg-ink p-6 text-white sm:p-10">
       <h2 id={`${id}-h`} className="max-w-xl text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] [text-wrap:balance] sm:text-[36px]">
         Fra teori til en rigtig bolig.
       </h2>
@@ -34,14 +34,14 @@ export function ArticleEndCta({ id, slug, city }: { id: string; slug: string; ci
               <li key={c.slug}>
                 <Link
                   href={`/deals/${c.slug}`}
-                  className="inline-flex min-h-10 items-center rounded-full bg-white/10 px-3.5 text-[14px] font-medium text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6aa8ff]"
+                  className="inline-flex min-h-10 items-center rounded-full bg-white/10 px-3.5 text-[14px] font-medium text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6FD39C]"
                 >
                   {c.name}
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href="/deals" className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#6aa8ff] hover:underline">
+          <Link href="/deals" className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#6FD39C] hover:underline">
             Se hele Danmark <ArrowRight aria-hidden size={15} />
           </Link>
         </div>

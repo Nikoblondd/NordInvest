@@ -12,9 +12,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export const metadata: Metadata = {
-  title: { absolute: "Om NordInvest · hvem bygger boliganalysen, og hvorfor" },
+  title: { absolute: "Nikolaj Blond, stifter og CEO af NordInvest · Om os" },
   description:
-    "NordInvest bygges af én person, i offentligt lys, for at gøre ejendomsdata tilgængeligt for alle danske investorer, ikke kun dem der har råd til en rådgiver.",
+    "Nikolaj Blond er stifter og CEO af NordInvest. Her er hvorfor han bygger værktøjet, hvor tallene kommer fra, og hvem virksomheden er.",
+  alternates: { canonical: "/om" },
 };
 
 const aboutJsonLd = {
@@ -22,7 +23,7 @@ const aboutJsonLd = {
   "@type": "AboutPage",
   "@id": `${site.url}/om#aboutpage`,
   url: `${site.url}/om`,
-  name: "Om NordInvest",
+  name: "Om NordInvest og stifteren Nikolaj Blond",
   description:
     "NordInvest er en dansk platform til analyse af ejendomsinvestering og et system til hele købet: søgeagenter, pipeline, kalender, bud og AI-gennemgang af papirerne. Adgang efter en personlig samtale.",
   about: { "@id": `${site.url}/#organization` },
@@ -30,10 +31,9 @@ const aboutJsonLd = {
     "@type": "Person",
     "@id": `${site.url}/om#nikolaj-blond`,
     name: site.founder.name,
-    jobTitle: "Stifter af NordInvest",
+    jobTitle: "Stifter og CEO",
     image: `${site.url}${site.founder.photo}`,
     worksFor: { "@id": `${site.url}/#organization` },
-    sameAs: [site.linkedin],
   },
 };
 
@@ -62,7 +62,7 @@ export default async function OmPage() {
               at finde ud af, om en ejendom er en god investering?
             </p>
             <p>
-              Jeg hedder Nikolaj. Jeg bygger NordInvest, fordi jeg mener, at data
+              Jeg hedder Nikolaj Blond. Jeg bygger NordInvest, fordi jeg mener, at data
               burde være tilgængeligt for alle, ikke kun for dem, der kan betale
               15.000 kr for en analyserapport.
             </p>
@@ -123,7 +123,7 @@ export default async function OmPage() {
             <Image src={site.founder.photo} alt={`${site.founder.name}, stifter af NordInvest`} width={88} height={88} className="h-[88px] w-[88px] rounded-full object-cover" />
             <div>
               <p className="text-lg font-semibold text-stone-900">{site.founder.name}</p>
-              <p className="text-stone-600">Stifter. Har bygget beregningsmotoren, dataintegrationerne, Deal-motoren og Analytikeren.</p>
+              <p className="text-stone-600">Stifter og CEO af NordInvest. Har bygget beregningsmotoren, dataintegrationerne, Deal-motoren og Analytikeren.</p>
             </div>
           </div>
 

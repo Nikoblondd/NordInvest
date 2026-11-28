@@ -88,7 +88,7 @@ export default function RootLayout({
           "NordInvest er et dansk analyseværktøj og system til private ejendomsinvestorer. Det regner boliger og erhvervsejendomme igennem (cashflow, afkast, DSCR, rentestress og bankrapport), holder øje med markedet med søgeagenter, læser salgsopstilling og referater med AI og samler fremvisninger, bank og bud i én pipeline. Adgang efter en personlig samtale.",
         slogan: "Se hvad boligen tjener, før du byder.",
         foundingDate: "2026",
-        founders: [{ "@type": "Person", name: site.founder.name }],
+        founders: [{ "@id": `${site.url}/om#nikolaj-blond` }],
         ...(b.cvr ? { vatID: `DK${b.cvr.replace(/\s/g, "")}`, taxID: b.cvr } : {}),
         address: {
           "@type": "PostalAddress",
@@ -110,7 +110,7 @@ export default function RootLayout({
           "Salgsopstilling og tilstandsrapport",
         ],
         sameAs: [site.linkedin, "https://dk.trustpilot.com/review/nordinvest.io", `https://datacvr.virk.dk/enhed/virksomhed/${b.cvr}`],
-        founder: { "@type": "Person", name: site.founder.name },
+        founder: { "@id": `${site.url}/om#nikolaj-blond` },
         contactPoint: {
           "@type": "ContactPoint",
           email: site.email,
@@ -119,6 +119,19 @@ export default function RootLayout({
           areaServed: "DK",
           availableLanguage: ["Danish", "English"],
         },
+      },
+      {
+        "@type": "Person",
+        "@id": `${site.url}/om#nikolaj-blond`,
+        name: site.founder.name,
+        givenName: "Nikolaj",
+        familyName: "Blond",
+        jobTitle: "Stifter og CEO",
+        description: "Nikolaj Blond er stifter og CEO af NordInvest, analyseværktøjet til private ejendomsinvestorer i Danmark.",
+        url: `${site.url}/om`,
+        image: `${site.url}${site.founder.photo}`,
+        worksFor: { "@id": `${site.url}/#organization` },
+        nationality: "DK",
       },
       {
         "@type": "WebSite",

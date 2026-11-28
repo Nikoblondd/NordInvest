@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { buildGameSet, seededRng, type GameProperty } from "./listings";
-import { accuracy, dailyScore } from "@/app/spil/gameLogic";
+import { accuracy, dailyScore } from "@/app/(site)/spil/gameLogic";
 
 /*
  * "Dagens 5" — five homes that are the same for everyone in Denmark on a
