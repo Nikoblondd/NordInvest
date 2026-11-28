@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, BookmarkPlus, Check, Cloud, ExternalLink, Loader2, Trash2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookmarkPlus, Check, Cloud, ExternalLink, FileText, Loader2, Trash2, Users } from "lucide-react";
 import { Toggle, btn } from "@/components/app/ui";
 import { clsx } from "@/lib/clsx";
 import { derive } from "@/lib/brrrr/model";
@@ -35,10 +35,11 @@ const STEPS = [
   { id: "arkitekt", n: 3, label: "Arkitekt" },
   { id: "renovering", n: 4, label: "Renovering" },
   { id: "leje", n: 5, label: "Leje" },
-  { id: "papirer", n: 6, label: "Papirer" },
-  { id: "brrrr", n: 7, label: "Konklusion" },
+  { id: "brrrr", n: 6, label: "Konklusion" },
 ] as const;
-type StepId = (typeof STEPS)[number]["id"];
+/** Papirer is not a step of the analysis: it belongs to the project, opened from its header. */
+type StepId = (typeof STEPS)[number]["id"] | "papirer";
+const isView = (s: string | null | undefined): s is StepId => !!s && (s === "papirer" || STEPS.some((x) => x.id === s));
 
 export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { initial: Project; me: string; overrides: Record<string, number>; aiReady: boolean; initialStep?: string }) {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   const version = useRef(initial.version);
   const [status, setStatus] = useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [conflict, setConflict] = useState<Project | null>(null);
-  const [step, setStep] = useState<StepId>(STEPS.some((x) => x.id === initialStep) ? (initialStep as StepId) : "vaerdi");
+  const [step, setStep] = useState<StepId>(isView(initialStep) ? initialStep : "vaerdi");
   const [refreshing, setRefreshing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const first = useRef(true);
@@ -63,7 +64,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
 
   useEffect(() => {
     const s = new URLSearchParams(window.location.search).get("trin");
-    if (s && STEPS.some((x) => x.id === s)) setStep(s as StepId);
+    if (isView(s)) setStep(s);
   }, []);
   const go = (s: StepId) => {
     setStep(s);
@@ -181,8 +182,8 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
   // Re-checked from the stored operations, so a sharper check also counts for designs made earlier.
   const buildable = useMemo(() => (p.design && p.plan.before ? hydrate(p.design, p.plan.before).filter((x) => x.report.ok).length : null), [p.design, p.plan.before]);
   const drawn = planArea(p.plan.before ?? { rooms: [] } as never);
-  const done: Record<StepId, boolean> = {
-    vaerdi: !!d.value, plan: drawn > 0, arkitekt: !!p.design?.approved, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, papirer: (p.papers?.docs.length ?? 0) > 0, brrrr: !!vd,
+  const done: Record<(typeof STEPS)[number]["id"], boolean> = {
+    vaerdi: !!d.value, plan: drawn > 0, arkitekt: !!p.design?.approved, renovering: d.renovation > 0 || !!p.plan.after, leje: !!d.result, brrrr: !!vd,
   };
   const created = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation * (1 + p.assumptions.contingencyPct / 100) : null;
   const ps = p.papers?.summary ?? null;
@@ -210,7 +211,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
       : <Hero label="Forhold i papirerne" value={ps ? ps.flags.length : null} format={(n) => String(Math.round(n))} fallback="Ingen papirer endnu" tone={ps && ps.flags.some((f) => f.level === "hoej") ? "neg" : "plain"}
           sub={ps ? `${ps.flags.filter((f) => f.level === "hoej").length} alvorlige · ${p.papers?.docs.length ?? 0} dokumenter læst` : "Læg referater, regnskab og rapporter ind herunder."} />)
     // The verdict itself is the card below; the number here is what the purchase leaves behind.
-    : <Hero label="Friværdi efter omlægning" value={d.result ? rk(d.result.equityCreated) : null} signed tone="auto" sub="Værdi efter renovering minus købspris og alle omkostninger." />;
+    : <Hero label="Friværdi efter renovering" value={d.result ? rk(d.result.equityCreated) : null} signed tone="auto" sub="Værdi efter renovering minus købspris og alle omkostninger." />;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 lg:px-8">
@@ -239,6 +240,12 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {(!p.draft || (p.papers?.docs.length ?? 0) > 0) && (
+            <button type="button" onClick={() => go(step === "papirer" ? "brrrr" : "papirer")} aria-pressed={step === "papirer"}
+              className={clsx("inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition", step === "papirer" ? "ni-mint" : "border border-slate-200 bg-white text-slate-700 hover:text-slate-900")}>
+              <FileText size={15} strokeWidth={1.8} /> Papirer{p.papers?.docs.length ? <span className="tabular-nums text-slate-500">· {p.papers.docs.length}</span> : null}
+            </button>
+          )}
           {p.draft && isOwner && (
             <button type="button" onClick={() => void keep()} disabled={keeping} className={clsx(btn.primary, "min-h-[40px] shadow-btn ring-1 ring-inset ring-white/10")}>{keeping ? <Loader2 size={16} className="animate-spin" /> : <BookmarkPlus size={16} />} {keeping ? "Gemmer…" : "Gem i mine projekter"}</button>
           )}
@@ -265,7 +272,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
             const on = step === s.id, ok = done[s.id];
             return (
               <li key={s.id} className="flex items-center">
-                <button type="button" onClick={() => go(s.id)} aria-current={on ? "step" : undefined}
+                <button type="button" onClick={() => go(s.id)} aria-current={on ? "step" : undefined} aria-label={s.label}
                   className={clsx("ni-step group relative flex h-10 items-center gap-2 rounded-full px-4 text-[14px]", on ? "font-semibold text-slate-900" : "font-medium text-slate-500 hover:text-slate-900")}>
                   <span className={clsx("flex h-6 w-6 items-center justify-center rounded-full text-[12px] tabular-nums", on ? "ni-step-num-on" : ok ? "bg-emerald-100 text-emerald-800" : "bg-slate-900/5 text-slate-500")}>{ok && !on ? <Check size={13} strokeWidth={2.6} /> : s.n}</span>
                   <span className={clsx(!on && "hidden sm:inline")}>{s.label}</span>
@@ -282,7 +289,7 @@ export function ProjectApp({ initial, me, overrides, aiReady, initialStep }: { i
         {step === "plan" && <StepPlan p={p} d={d} update={update} aiReady={aiReady} next={() => go("arkitekt")} />}
         {step === "arkitekt" && <StepDesign p={p} d={d} update={update} flush={flush} next={() => go("renovering")} />}
         {step === "renovering" && <StepRenovation p={p} d={d} update={update} prices={prices} next={() => go("leje")} />}
-        {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("papirer")} />}
+        {step === "leje" && <StepRent p={p} d={d} update={update} next={() => go("brrrr")} />}
         {step === "papirer" && <StepPapers p={p} update={update} next={() => go("brrrr")} />}
         {step === "brrrr" && <StepBrrrr p={p} d={d} update={update} go={go} />}
         {p.draft && isOwner && step === "brrrr" && (

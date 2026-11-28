@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
-import { getProject, planImagePath } from "@/lib/brrrr/store";
+import { getProject, photoPath, planImagePath } from "@/lib/brrrr/store";
 import { readBlob } from "@/lib/app/store";
 import { fetchImageB64 } from "@/lib/vision-images";
 import { planImageUrl } from "@/lib/brrrr/plan-image";
 import { chosenFor, drawingFloors, drawingFor } from "@/lib/brrrr/plan-floors";
 import { floorsIn } from "@/lib/brrrr/floorplan";
 import { ARCHITECT_SYSTEM, claudeJson, parseArchitect } from "@/lib/brrrr/design-ai";
+import sharp from "sharp";
+import { progressOf, type ArchEvent } from "@/lib/brrrr/design-progress";
 import { describeForAgent, evaluate, lean, placeReadOpenings, planKey, type Design, type Evaluated, type SourceReading } from "@/lib/brrrr/design";
 
 export const runtime = "nodejs";
@@ -20,18 +22,60 @@ const PHOTOS = 8;
  * proposes directions as operations, and returns them applied and validated in code.
  * The client stores the result on the project (design). Nothing here draws a plan.
  */
-export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const t0 = Date.now();
+/** A listing photo at the size the model reads it at anyway (long edge 1568 px): less to send, same picture. */
+async function shrink(img: { media_type: string; data: string }) {
+  try {
+    const out = await sharp(Buffer.from(img.data, "base64")).rotate().resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
+    return { media_type: "image/jpeg", data: out.toString("base64") };
+  } catch { return img; }
+}
+
+type Reply = { status: number; body: { ok: boolean; design?: Design; error?: string } };
+
+/**
+ * ?stream=1 answers with one JSON line per step (photos fetched, the model thinking, each proposal
+ * as it is written, the checks, then the result), so the page can show real progress.
+ * Without it, one JSON answer as before.
+ */
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
+  // Who is asking is read here, in the request, not later inside the stream.
   const v = await viewer();
-  if (!v) return NextResponse.json({ ok: false }, { status: 403 });
+  if (req.nextUrl.searchParams.get("stream") !== "1") {
+    const r = await run(v, id, () => {});
+    return NextResponse.json(r.body, { status: r.status });
+  }
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(c) {
+      let open = true;
+      const emit = (e: ArchEvent) => { if (open) try { c.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { open = false; } };
+      const ping = setInterval(() => emit({ t: "ping" }), 10_000);
+      try {
+        const r = await run(v, id, emit);
+        emit(r.body.ok && r.body.design ? { t: "done", design: r.body.design } : { t: "error", error: r.body.error ?? "Arkitekten blev ikke færdig. Prøv igen om lidt." });
+      } catch {
+        emit({ t: "error", error: "Arkitekten blev ikke færdig. Prøv igen om lidt." });
+      } finally {
+        clearInterval(ping); open = false;
+        try { c.close(); } catch { /* closed by the browser */ }
+      }
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
+}
+
+async function run(v: Awaited<ReturnType<typeof viewer>>, id: string, emit: (e: ArchEvent) => void): Promise<Reply> {
+  const t0 = Date.now();
+  const fail = (status: number, error?: string): Reply => ({ status, body: { ok: false, error } });
+  if (!v) return fail(403);
   const p = await getProject(v, id);
-  if (!p) return NextResponse.json({ ok: false }, { status: 404 });
+  if (!p) return fail(404);
   const before = p.plan.before;
-  if (!before?.rooms.length) return NextResponse.json({ ok: false, error: "Planen er ikke tegnet endnu. Læs eller tegn rummene i trinnet Plantegning først." }, { status: 422 });
+  if (!before?.rooms.length) return fail(422, "Planen er ikke tegnet endnu. Læs eller tegn rummene i trinnet Plantegning først.");
   const estimated = /anslået/i.test(before.note ?? "");
   // A double click or a second tab never pays for the same run twice.
-  if (p.design && p.design.hash === planKey(before) && Date.now() - Date.parse(p.design.at) < 120_000) return NextResponse.json({ ok: true, design: p.design });
+  if (p.design && p.design.hash === planKey(before) && Date.now() - Date.parse(p.design.at) < 120_000) return { status: 200, body: { ok: true, design: p.design } };
 
   // The floor plan: the member's own upload from storage, else the listing's image.
   const own = `/api/projekter/${p.id}/plantegning/billede`;
@@ -39,14 +83,27 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   const imgs = p.listing.floorPlanImages.map(planImageUrl).filter((u): u is string => !!u);
   const planFloor = floorsIn(before)[0] ?? 0;
   const planUrl = drawingFor(planFloor, planImageUrl(chosenFor(p.plan, planFloor)), imgs, drawingFloors(imgs, p.listing.planFloors, p.listing.type));
-  let planImg: { media_type: string; data: string } | null = null;
-  if (planUrl?.startsWith(own)) {
-    const b = await readBlob(planImagePath(p.id));
-    if (b) planImg = { media_type: b.type, data: Buffer.from(b.bytes).toString("base64") };
-  } else if (planUrl) planImg = await fetchImageB64(planUrl);
+  // The drawing and the photos are fetched side by side.
   const plans = new Set(p.listing.floorPlanImages);
   const photoUrls = p.listing.images.filter((u) => !plans.has(u)).slice(0, PHOTOS);
-  const photos = (await Promise.all(photoUrls.map(async (url) => ({ url, img: await fetchImageB64(url) })))).filter((x): x is { url: string; img: { media_type: string; data: string } } => !!x.img);
+  const [planImg, photos] = await Promise.all([
+    (async () => {
+      if (planUrl?.startsWith(own)) {
+        const b = await readBlob(planImagePath(p.id));
+        return b ? { media_type: b.type, data: Buffer.from(b.bytes).toString("base64") } : null;
+      }
+      return planUrl ? fetchImageB64(planUrl) : null;
+    })(),
+    Promise.all([
+      ...photoUrls.map(async (url) => { const img = await fetchImageB64(url); return { url, img: img ? await shrink(img) : null }; }),
+      // The member's own photos fill up when the listing has too few (or none could be fetched).
+      ...(p.photos ?? []).slice(0, Math.max(0, PHOTOS - photoUrls.length)).map(async (ph) => {
+        const b = await readBlob(photoPath(p.id, ph.id));
+        return { url: ph.url, img: b ? await shrink({ media_type: b.type, data: Buffer.from(b.bytes).toString("base64") }) : null };
+      }),
+    ]).then((xs) => xs.filter((x): x is { url: string; img: { media_type: string; data: string } } => !!x.img)),
+  ]);
+  emit({ t: "photos", urls: photos.map((x) => x.url), plan: !!planImg });
 
   const facts = {
     adresse: p.listing.address, type: p.listing.type, byggeår: p.bbr?.yearBuilt ?? p.listing.yearBuilt, areal_bbr: p.bbr?.area ?? p.listing.area,
@@ -59,8 +116,14 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
   photos.forEach((ph, i) => content.push({ type: "text", text: `Foto ${i + 1}:` }, { type: "image", source: { type: "base64", ...ph.img } }));
   content.push({ type: "text", text: `DATA OM BOLIGEN (kun disse tal må bruges i figures):\n${JSON.stringify(facts)}\n\nDAGENS PLAN (${before.source === "ai" ? "aflæst af plantegningen og rettet af brugeren" : estimated ? "ANSLÅET ud fra areal og antal værelser, ikke aflæst" : "tegnet af brugeren"}):\n${describeForAgent(before)}\n\n${planImg ? "" : "Der er INGEN plantegning at aflæse døre og vinduer fra.\n"}${photos.length ? "" : "Der er INGEN indvendige fotos.\n"}Løs opgave 1 og 2.` });
 
-  const ai = await claudeJson(ARCHITECT_SYSTEM, content, { maxTokens: 24000, effort: "medium", timeoutMs: Math.max(60_000, 285_000 - (Date.now() - t0)), retries: 0 });
-  if (!ai.data) return NextResponse.json({ ok: false, error: ai.error ?? "Arkitekten svarede ikke." }, { status: 502 });
+  emit({ t: "thinking" });
+  let last = "";
+  const ai = await claudeJson(ARCHITECT_SYSTEM, content, {
+    maxTokens: 24000, effort: "medium", timeoutMs: Math.max(60_000, 285_000 - (Date.now() - t0)), retries: 0,
+    onText: (snap) => { const pr = progressOf(snap); const k = `${pr.phase}|${pr.titles.length}`; if (k !== last) { last = k; emit({ t: "progress", ...pr }); } },
+  });
+  if (!ai.data) return fail(502, ai.error ?? "Arkitekten svarede ikke.");
+  emit({ t: "checking" });
 
   const ids = new Set(before.rooms.map((r) => r.id));
   const parsed = parseArchitect(ai.data, ids);
@@ -99,5 +162,5 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
     status: geoOk ? "klar" : geoTried.length || estimated || !reading.doorsKnown ? "tilbageholdt" : "klar",
     withheld, approved: null, visuals: [],
   };
-  return NextResponse.json({ ok: true, design });
+  return { status: 200, body: { ok: true, design } };
 }

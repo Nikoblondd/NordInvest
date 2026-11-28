@@ -16,7 +16,7 @@ import type { Update } from "./ProjectApp";
 import { PlanCanvas, type Mode } from "./PlanCanvas";
 import { ArchitectCheck, MarketPanel } from "./Architect";
 import type { ArchFix } from "@/lib/brrrr/architect";
-import { Missing, Section, Source } from "./parts";
+import { Missing, Section } from "./parts";
 import { RenoAdvisor } from "./RenoAdvisor";
 import { LayoutChoice } from "./LayoutChoice";
 import { approx, kr, m2, range } from "./fmt";
@@ -134,12 +134,10 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
   };
   const room = after.rooms.find((r) => r.id === sel) ?? null;
   const w = wall ? innerWalls(after).find((x) => x.key === wall) ?? null : null;
-  const contingency = d.renovation * (p.assumptions.contingencyPct / 100);
-  const net = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - d.renovation - contingency : null;
-  const unpriced = (p.conditionReport?.items ?? []).filter((c) => c.included && c.cost <= 0 && (c.grade === "K2" || c.grade === "K3"));
 
   return (
-    <div className="space-y-4">
+    <div className="items-start gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="min-w-0 space-y-4">
       {!hasPlan && <LayoutChoice p={p} d={d} update={update} />}
       {!hasPlan && <p className="text-[13px] text-slate-500">Vil I ændre rummene, så tegn plantegningen i trin 2 først.</p>}
       {hasPlan && !d.ppmAt && <Missing text="Uden en markedsværdi fra handler i området kan værdien efter renovering ikke regnes. Omkostningerne regnes stadig." />}
@@ -156,7 +154,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               const on = keepRooms.length > 0 && keepRooms.every((r) => { const c = d.selection.rooms[r.id] ?? []; return c.includes(x.key) || (x.key.startsWith("gulv") && c.includes("bad")); });
               return (
                 <button key={x.key} type="button" aria-pressed={on} onClick={() => setAll(x.key, !on)}
-                  className={clsx("flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-[14px] font-medium transition-colors active:translate-y-px", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                  className={clsx("flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-[14px] font-medium transition-colors active:translate-y-px", on ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
                   {on && <Check size={15} />}{x.label}
                 </button>
               );
@@ -179,8 +177,8 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
                     const on = (d.selection.rooms[r.id] ?? []).includes(x.key);
                     const pr = prices[x.key];
                     return (
-                      <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
-                        <input type="checkbox" checked={on} onChange={(e) => setWork(r.id, x.key, e.target.checked)} className="accent-blue-600" />
+                      <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                        <input type="checkbox" checked={on} onChange={(e) => setWork(r.id, x.key, e.target.checked)} className="accent-emerald-700" />
                         {x.label} <span className="text-[12px] text-slate-500">{pr ? `${pr.price.toLocaleString("da-DK")} ${UNIT_LABEL[pr.unit]}` : ""}</span>
                       </label>
                     );
@@ -210,7 +208,7 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
               { id: "split", label: <><Scissors size={14} /> Del rum</> },
             ]} />
             {mode === "split" && <Segmented label="Retning" size="sm" value={axis} onChange={setAxis} options={[{ id: "x", label: "Lodret" }, { id: "y", label: "Vandret" }]} />}
-            <div className="ml-auto lg:hidden"><Segmented label="Vis" size="sm" value={view} onChange={setView} options={[{ id: "foer", label: "Før" }, { id: "efter", label: "Efter" }]} /></div>
+            <div className="ml-auto xl:hidden"><Segmented label="Vis" size="sm" value={view} onChange={setView} options={[{ id: "foer", label: "Før" }, { id: "efter", label: "Efter" }]} /></div>
           </div>
           {floors.length > 1 && (
             <div className="mt-3"><Segmented label="Etage" size="sm" value={String(fl)} onChange={(v) => { setFloor(Number(v)); setSel(null); setWall(null); setMergeFirst(null); }}
@@ -221,18 +219,18 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
           </p>
           {msg && <p className="mt-2 text-[13px] font-medium text-rose-700">{msg}</p>}
 
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <figure className={clsx("min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-2", view === "efter" && "hidden lg:block")}>
+          <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            <figure className={clsx("min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-2", view === "efter" && "hidden xl:block")}>
               <figcaption className="flex items-center justify-between gap-2 px-1 pb-1 text-[12px] font-semibold text-slate-500">
                 <span>Før{planImg && showImage ? " · annoncens plantegning" : " · optegnet"}</span>
-                {planImg && <button type="button" onClick={() => setShowImage((v) => !v)} className="rounded px-1.5 py-0.5 font-medium text-blue-700 hover:bg-blue-50">{showImage ? "Vis optegnet" : "Vis annoncens"}</button>}
+                {planImg && <button type="button" onClick={() => setShowImage((v) => !v)} className="rounded px-1.5 py-0.5 font-medium text-emerald-800 hover:bg-emerald-50">{showImage ? "Vis optegnet" : "Vis annoncens"}</button>}
               </figcaption>
               {planImg && showImage
                 ? <img src={planImg} alt={`Annoncens plantegning af ${p.title}`} className="block h-auto max-h-[60vh] w-full rounded-lg bg-white object-contain" />
                 : <PlanCanvas label="Plan før" plan={beforeF} mode="view" highlight={{ removedWalls: diff.removedWalls, changed, dimUntouched: changed.size > 0 || diff.removedWalls.length > 0 }} bearing={before.bearing} className="block h-auto max-h-[60vh] w-full" />}
             </figure>
-            <figure className={clsx("min-w-0 rounded-xl border border-blue-200 bg-white p-2", view === "foer" && "hidden lg:block")}>
-              <figcaption className="px-1 pb-1 text-[12px] font-semibold text-blue-700">Efter</figcaption>
+            <figure className={clsx("min-w-0 rounded-xl border border-emerald-200 bg-white p-2", view === "foer" && "hidden xl:block")}>
+              <figcaption className="px-1 pb-1 text-[12px] font-semibold text-emerald-800">Efter</figcaption>
               <PlanCanvas label="Plan efter" plan={afterF} onChange={(sub) => setAfter(withFloor(after, fl, sub))} mode={mode} selected={mergeFirst ?? sel} onSelect={onSelectRoom} selectedWall={wall} onSelectWall={setWall} onNotice={setMsg}
                 highlight={{ changed, newWalls: diff.newWalls, dimUntouched: changed.size > 0 }} bearing={before.bearing} splitAxis={axis} className="block h-auto max-h-[60vh] w-full touch-none select-none" />
             </figure>
@@ -279,18 +277,18 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
                   const on = (d.selection.rooms[room.id] ?? []).includes(x.key);
                   const pr = prices[x.key];
                   return (
-                    <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
-                      <input type="checkbox" checked={on} onChange={(e) => setWork(room.id, x.key, e.target.checked)} className="accent-blue-600" />
+                    <label key={x.key} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", on ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                      <input type="checkbox" checked={on} onChange={(e) => setWork(room.id, x.key, e.target.checked)} className="accent-emerald-700" />
                       {x.label} <span className="text-[12px] text-slate-500">{pr ? `${pr.price.toLocaleString("da-DK")} ${UNIT_LABEL[pr.unit]}` : ""}</span>
                     </label>
                   );
                 })}
               </div>
               {(room.kind === "koekken" || room.kind === "alrum") && (
-                <label className="mt-3 flex items-center gap-2 text-[14px] text-slate-700"><input type="checkbox" className="accent-blue-600" checked={p.selection.movedKitchen} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, movedKitchen: e.target.checked } }))} /> Køkkenet flyttes hertil (nyt afløb og vand)</label>
+                <label className="mt-3 flex items-center gap-2 text-[14px] text-slate-700"><input type="checkbox" className="accent-emerald-700" checked={p.selection.movedKitchen} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, movedKitchen: e.target.checked } }))} /> Køkkenet flyttes hertil (nyt afløb og vand)</label>
               )}
               {(room.kind === "bad" || room.kind === "toilet") && (
-                <label className="mt-3 flex items-center gap-2 text-[14px] text-slate-700"><input type="checkbox" className="accent-blue-600" checked={p.selection.movedBath} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, movedBath: e.target.checked } }))} /> Badet flyttes hertil (afløb, faldstamme, vådrum)</label>
+                <label className="mt-3 flex items-center gap-2 text-[14px] text-slate-700"><input type="checkbox" className="accent-emerald-700" checked={p.selection.movedBath} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, movedBath: e.target.checked } }))} /> Badet flyttes hertil (afløb, faldstamme, vådrum)</label>
               )}
               <Illustration p={p} roomId={room.id} roomName={room.name} kind={room.kind} work={d.selection.rooms[room.id] ?? []} update={update} />
             </div>
@@ -306,57 +304,82 @@ export function StepRenovation({ p, d, update, prices, next }: { p: Project; d: 
 
       <ConditionReport p={p} update={update} />
 
-      <div className="space-y-3">
-        <Section title="Budget" meta={kr(d.renovation + contingency)} action={<Link href="/app/prisliste" className="text-[13px] font-medium text-blue-700 hover:underline">Ret priserne</Link>}>
-          {d.lines.length === 0 ? <p className="text-[14px] text-slate-500">Intet valgt endnu. Tilføj forslag, vælg arbejde i rummene, eller ændr planen.</p> : (
-            <table className="w-full text-[13px]">
-              <tbody className="tabular-nums">
-                {d.lines.map((l, i) => (
-                  <tr key={`${l.key}-${i}`} className="border-b border-slate-100 align-top">
-                    <td className="py-2 pr-2">
-                      <span className="text-slate-800">{l.label}</span>
-                      {l.mandatory && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-900">Påkrævet</span>}
-                      <span className="block text-[12px] text-slate-500">{l.qty.toLocaleString("da-DK")} × {l.price.toLocaleString("da-DK")} {UNIT_LABEL[l.unit]}{l.source ? ` · ${l.source}` : ""}</span>
-                    </td>
-                    <td className="py-2 text-right font-medium text-slate-900">{kr(l.amount)}</td>
-                  </tr>
-                ))}
-                <tr className="border-b border-slate-100"><td className="py-2 text-slate-600">Uforudset ({p.assumptions.contingencyPct} %)</td><td className="py-2 text-right text-slate-700">{kr(contingency)}</td></tr>
-                <tr><td className="py-2 font-semibold text-slate-900">I alt inkl. moms</td><td className="py-2 text-right text-[15px] font-semibold text-slate-900">{kr(d.renovation + contingency)}</td></tr>
-              </tbody>
-            </table>
-          )}
-          {unpriced.length > 0 && <div className="mt-3"><Missing text={`${unpriced.length} K2/K3-skade${unpriced.length === 1 ? "" : "r"} fra tilstandsrapporten mangler en pris. Indtil I får et tilbud, er de regnet som 0 kr, så budgettet er for lavt.`} /></div>}
-          <Source text="Jeres prisliste (standardpriserne er NordInvests priser for 2026 inkl. moms og arbejdsløn, til I erstatter dem med håndværkerens)." />
-        </Section>
-
-        <Section title="Værdi efter renovering" meta={d.value ? range(d.value.after.low, d.value.after.high) : undefined}>
-          {!d.value ? <p className="text-[14px] text-slate-500">Kræver en markedsværdi fra handler i området (trin 1).</p> : (
-            <div>
-              <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-[12px] text-slate-500">I nuværende stand</p><p className="text-[16px] font-semibold tabular-nums text-slate-900">{range(d.value.asIs.low, d.value.asIs.high)}</p></div>
-                <div><p className="text-[12px] text-slate-500">Efter jeres plan</p><p className="text-[16px] font-semibold tabular-nums text-blue-800">{range(d.value.after.low, d.value.after.high)}</p></div>
-              </div>
-              {d.value.lines.length > 0 && (
-                <ul className="mt-3 divide-y divide-slate-100 text-[13px]">
-                  {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label} {l.share > 0 && <span className="text-slate-400">({Math.round(l.share * 100)} % af forskellen)</span>}</span><span className="whitespace-nowrap tabular-nums text-slate-900">{approx(l.amount, true)}</span></li>)}
-                </ul>
-              )}
-              {net != null && d.renovation > 0 && (
-                <p className={clsx("mt-3 rounded-lg px-3 py-2 text-[14px] font-medium", net >= 0 ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900")}>
-                  Planen giver {approx(net, true)}, når renovering og uforudset er trukket fra.
-                </p>
-              )}
-              <p className="mt-3 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af forskellen op til et fuldt renoveret niveau.</p>
-            </div>
-          )}
-        </Section>
-      </div>
-
       <MarketPanel p={p} d={d} update={update} />
-
-      <div className="flex justify-end"><button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til leje <ArrowRight size={16} /></button></div>
     </div>
+    <Summary p={p} d={d} next={next} />
+    </div>
+  );
+}
+
+/**
+ * The numbers of the plan in one glass panel that stays in view: what it costs, what the home is
+ * worth after, and what is left. The lines behind each number sit under "Se mere".
+ */
+function Summary({ p, d, next }: { p: Project; d: Derived; next: () => void }) {
+  const contingency = d.renovation * (p.assumptions.contingencyPct / 100);
+  const total = d.renovation + contingency;
+  const net = d.value ? d.value.after.mid - d.value.asIs.mid * ((d.areaAfter ?? 1) / (d.area ?? 1)) - total : null;
+  const unpriced = (p.conditionReport?.items ?? []).filter((c) => c.included && c.cost <= 0 && (c.grade === "K2" || c.grade === "K3"));
+  const top = [...d.lines].sort((a, b) => b.amount - a.amount);
+  return (
+    <aside aria-label="Regnestykket" data-testid="reno-summary" className="ni-pane mt-4 rounded-[22px] p-5 lg:sticky lg:top-[150px] lg:mt-0 lg:max-h-[calc(100dvh-170px)] lg:overflow-y-auto">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-500">Regnestykket</p>
+      <dl className="mt-3 space-y-3">
+        <div>
+          <dt className="text-[13px] text-slate-600">Renovering i alt</dt>
+          <dd className="figure text-[26px] text-slate-900">{kr(Math.round(total / 1000) * 1000)}</dd>
+          <dd className="text-[12px] text-slate-500">inkl. moms og {p.assumptions.contingencyPct} % til uforudset</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-slate-600">Værdi efter renovering</dt>
+          <dd className="figure text-[22px] text-slate-900">{d.value ? range(d.value.after.low, d.value.after.high) : "Mangler"}</dd>
+          {d.value && <dd className="text-[12px] text-slate-500">I dag {range(d.value.asIs.low, d.value.asIs.high)}</dd>}
+        </div>
+        {net != null && d.renovation > 0 && (
+          <div className={clsx("rounded-xl px-3.5 py-3", net >= 0 ? "ni-mint" : "bg-rose-50 text-rose-900")}>
+            <dt className="text-[13px]">Værdistigning minus renovering</dt>
+            <dd className="figure text-[22px]">{approx(net, true)}</dd>
+          </div>
+        )}
+      </dl>
+      {unpriced.length > 0 && <div className="mt-3"><Missing text={`${unpriced.length} K2/K3-skade${unpriced.length === 1 ? "" : "r"} mangler en pris. Budgettet er for lavt, til I får et tilbud.`} /></div>}
+
+      <details className="group/b mt-4 border-t border-[var(--g-edge)] pt-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">Budget <ChevronDown size={16} className="text-slate-400 transition-transform group-open/b:rotate-180" /></summary>
+        {d.lines.length === 0 ? <p className="mt-2 text-[13px] text-slate-500">Intet valgt endnu. Vælg arbejde i rummene, eller ændr planen.</p> : (
+          <table className="mt-2 w-full text-[13px]">
+            <tbody className="tabular-nums">
+              {top.map((l, i) => (
+                <tr key={`${l.key}-${i}`} className="border-b border-slate-100 align-top">
+                  <td className="py-1.5 pr-2">
+                    <span className="text-slate-800">{l.label}</span>
+                    {l.mandatory && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-900">Påkrævet</span>}
+                    <span className="block text-[11px] text-slate-500">{l.qty.toLocaleString("da-DK")} × {l.price.toLocaleString("da-DK")} {UNIT_LABEL[l.unit]}</span>
+                  </td>
+                  <td className="py-1.5 text-right font-medium text-slate-900">{kr(l.amount)}</td>
+                </tr>
+              ))}
+              <tr className="border-b border-slate-100"><td className="py-1.5 text-slate-600">Uforudset ({p.assumptions.contingencyPct} %)</td><td className="py-1.5 text-right text-slate-700">{kr(contingency)}</td></tr>
+              <tr><td className="py-1.5 font-semibold text-slate-900">I alt</td><td className="py-1.5 text-right font-semibold text-slate-900">{kr(total)}</td></tr>
+            </tbody>
+          </table>
+        )}
+        <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-500">Priser inkl. moms og løn, 2026. <Link href="/app/prisliste" className="font-medium text-emerald-800 hover:underline">Ret priserne</Link></p>
+      </details>
+
+      {d.value && (
+        <details className="group/v mt-3 border-t border-[var(--g-edge)] pt-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">Sådan er værdien regnet <ChevronDown size={16} className="text-slate-400 transition-transform group-open/v:rotate-180" /></summary>
+          {d.value.lines.length > 0 && (
+            <ul className="mt-2 divide-y divide-slate-100 text-[13px]">
+              {d.value.lines.map((l) => <li key={l.key} className="flex justify-between gap-2 py-1.5"><span className="text-slate-700">{l.label}</span><span className="whitespace-nowrap tabular-nums text-slate-900">{approx(l.amount, true)}</span></li>)}
+            </ul>
+          )}
+          <p className="mt-2 text-[12px] text-slate-500">{d.value.note} Planen dækker {Math.round(d.value.coveredShare * 100)} % af vejen op til et fuldt renoveret niveau.</p>
+        </details>
+      )}
+      <button type="button" onClick={next} className={clsx(btn.primary, "mt-5 w-full justify-center shadow-btn ring-1 ring-inset ring-white/10")}>Videre til leje <ArrowRight size={16} /></button>
+    </aside>
   );
 }
 
@@ -399,7 +422,7 @@ function ConditionReport({ p, update }: { p: Project; update: Update }) {
               const serious = i.grade === "K2" || i.grade === "K3";
               return (
                 <li key={i.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <input type="checkbox" aria-label="Med i budgettet" className="accent-blue-600" checked={i.included}
+                  <input type="checkbox" aria-label="Med i budgettet" className="accent-emerald-700" checked={i.included}
                     onChange={(e) => { if (!e.target.checked && serious) setConfirm(i.id); else setItem(i.id, { included: e.target.checked }); }} />
                   <span className={clsx("rounded px-1.5 py-px text-[11px] font-bold", i.grade === "K3" ? "bg-rose-100 text-rose-800" : i.grade === "K2" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600")}>{i.grade}</span>
                   <input value={i.text} onChange={(e) => setItem(i.id, { text: e.target.value })} placeholder="Beskrivelse" className="h-9 min-w-0 flex-1 rounded-md border border-transparent px-2 text-[13px] hover:border-slate-200 focus:border-blue-500 focus:outline-none" />
@@ -485,8 +508,8 @@ function HomeWork({ p, update }: { p: Project; update: Update }) {
                   <NumberInput aria-label="Antal vinduer" value={p.selection.home.vinduer ?? 0} onValueChange={(v) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, vinduer: Math.min(60, Math.max(0, v ?? 0)) } } }))} className="h-8 w-16 rounded-md border border-slate-300 px-2 tabular-nums" />
                 </label>
               ) : (
-                <label key={k} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", p.selection.home[k] ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700")}>
-                  <input type="checkbox" className="accent-blue-600" checked={!!p.selection.home[k]} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, [k]: e.target.checked ? 1 : 0 } } }))} />{HOME_LABEL[k]}
+                <label key={k} className={clsx("flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-[14px]", p.selection.home[k] ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 text-slate-700")}>
+                  <input type="checkbox" className="accent-emerald-700" checked={!!p.selection.home[k]} onChange={(e) => update((x) => ({ ...x, selection: { ...x.selection, home: { ...x.selection.home, [k]: e.target.checked ? 1 : 0 } } }))} />{HOME_LABEL[k]}
                 </label>
               ))}
             </div>

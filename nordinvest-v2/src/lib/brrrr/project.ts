@@ -151,6 +151,10 @@ export type Project = {
   market?: MarketSnapshot | null;
   /** Arkitektforslag: the architect agent's validated directions, the approved one and its after pictures. */
   design?: import("./design").Design | null;
+  /** The member's own room photos (when the listing has too few): shrunk in the browser, stored as blobs. */
+  photos?: OwnPhoto[];
+  /** Which room a photo shows, set by the member (photo url → room id). Wins over the architect's guess. */
+  photoRooms?: Record<string, string>;
   /** The latest AI architect review, tied to the plan it was made for. */
   architect?: { hash: string; at: string; review: ArchReview } | null;
   /** Leases, extra work and costs that make this project its own (described by the member). */
@@ -226,6 +230,10 @@ export const DEFAULT_ASSUMPTIONS: Assumptions = {
   rentOverride: null,
   arvCase: "low",
 };
+
+/** A room photo the member uploaded; `url` is served by /api/projekter/[id]/fotos/[fid]. */
+export type OwnPhoto = { id: string; url: string; at: string };
+export const MAX_OWN_PHOTOS = 12;
 
 export function newProject(id: string, owner: { id: string; name: string }, listing: Listing): Project {
   const now = new Date().toISOString();

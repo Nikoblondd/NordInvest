@@ -14,6 +14,8 @@ const path = (id: string) => `projects/${id}`;
 const validId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 /** The one floor-plan image a member uploaded to a project (overwritten on each upload). */
 export const planImagePath = (id: string) => `projects/${id}-plan.img`;
+/** The member's own room photo. */
+export const photoPath = (id: string, fid: string) => `projects/${id}-foto-${fid}.img`;
 
 export type Viewer = { id: string; name: string; member: boolean };
 
@@ -156,6 +158,7 @@ export async function deleteProject(v: Viewer, id: string): Promise<boolean> {
   await Promise.all([
     deleteDoc(path(id)).then((ok) => ok || writeDoc(path(id), { deleted: true })),
     deleteBlob(planImagePath(id)),
+    ...(cur.photos ?? []).map((ph) => deleteBlob(photoPath(id, ph.id))),
     removeFromIndex(new Set([id])),
   ]);
   return true;

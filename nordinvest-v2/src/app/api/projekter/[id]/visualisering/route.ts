@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { viewer } from "@/lib/brrrr/viewer";
-import { getProject } from "@/lib/brrrr/store";
+import { getProject, photoPath } from "@/lib/brrrr/store";
+import { readBlob } from "@/lib/app/store";
 import { checkVisual, higgsfieldAccess, nearestAspect, renderWithHiggsfield } from "@/lib/brrrr/design-ai";
 import { planKey, roomBrief, type Design, type Visual } from "@/lib/brrrr/design";
 import { ROOM_LABEL } from "@/lib/brrrr/floorplan";
@@ -8,6 +9,9 @@ import { ROOM_LABEL } from "@/lib/brrrr/floorplan";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
+
+/** Every after picture costs a render and a check: a cap per proposal. */
+const MAX_VISUALS = 8;
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 async function grab(url: string): Promise<{ bytes: Buffer; type: string } | null> {
@@ -38,12 +42,19 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   if (!v) return NextResponse.json({ ok: false }, { status: 403 });
   const p = await getProject(v, id);
   if (!p?.plan.before) return NextResponse.json({ ok: false }, { status: 404 });
-  const body = (await req.json().catch(() => ({}))) as { roomId?: string; aspect?: number; design?: Design };
+  const body = (await req.json().catch(() => ({}))) as { roomId?: string; photoUrl?: string; aspect?: number; design?: Design };
   const design = body.design;
   if (!design?.approved || design.approved.hash !== planKey(p.plan.before)) return NextResponse.json({ ok: false, error: "Godkend et forslag for planen, som den er nu, før der laves efterbilleder." }, { status: 409 });
   const roomId = String(body.roomId ?? "");
+  if (design.visuals.filter((x) => x.status === "godkendt").length >= MAX_VISUALS) return NextResponse.json({ ok: false, error: `Højst ${MAX_VISUALS} efterbilleder pr. forslag.` }, { status: 409 });
   const shots = design.reading.photos.filter((x) => x.roomId === roomId && p.listing.images.includes(x.url)).sort((a, b) => b.confidence - a.confidence);
-  const shot = shots[0];
+  // A photo the member chose (any listing photo, or their own) for the room; else the architect's best photo of it.
+  const want = String(body.photoUrl ?? "");
+  const own = (p.photos ?? []).find((x) => x.url === want) ?? null;
+  const listed = !!want && p.listing.images.includes(want) && !p.listing.floorPlanImages.includes(want);
+  const shot = want && (own || listed)
+    ? design.reading.photos.find((x) => x.url === want && x.roomId === roomId) ?? { url: want, roomId, camera: "samme kamera som på fotoet", shows: "rummet, som det ser ud i dag", confidence: 1 }
+    : shots[0];
   const now = new Date().toISOString();
   const base: Omit<Visual, "status" | "url" | "reasons" | "attempts" | "provider" | "checkedBy"> = { id: `vis-${roomId}-${Date.now().toString(36)}`, roomId, photoUrl: shot?.url ?? "", camera: shot?.camera ?? "", prompt: "", at: now };
   if (!shot) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "blokeret", reasons: ["Der er intet foto af rummet i annoncen, så der er ingen kameravinkel at vise efter-billedet fra."], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
@@ -64,8 +75,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   const access = higgsfieldAccess();
   if (!access.ok) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "blokeret", reasons: [access.reason], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
-  const photo = await grab(shot.url);
-  if (!photo) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "fejl", reasons: ["Det originale foto kunne ikke hentes fra annoncen."], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
+  const ownBlob = own ? await readBlob(photoPath(p.id, own.id)) : null;
+  const photo = own ? (ownBlob ? { bytes: Buffer.from(ownBlob.bytes), type: ownBlob.type } : null) : await grab(shot.url);
+  if (!photo) return NextResponse.json({ ok: true, visual: { ...base, url: null, status: "fejl", reasons: [own ? "Dit foto kunne ikke hentes." : "Det originale foto kunne ikke hentes fra annoncen."], attempts: 0, provider: null, checkedBy: null } satisfies Visual });
   const aspect = nearestAspect(Number(body.aspect) > 0.2 && Number(body.aspect) < 5 ? Number(body.aspect) : 4 / 3);
   const beforeImg = { media_type: photo.type, data: photo.bytes.toString("base64") };
 

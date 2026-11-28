@@ -13,6 +13,7 @@ import { NumberInput } from "@/components/ui/NumberInput";
 import { Negotiation } from "./Negotiation";
 import { Pitfalls } from "./Pitfalls";
 import { EquityHouse } from "./EquityHouse";
+import { SALE_MONTHS } from "@/lib/brrrr/flip";
 import type { PitfallStep } from "@/lib/brrrr/pitfalls";
 
 const rk = (n: number) => Math.round(n / 1000) * 1000;
@@ -22,32 +23,69 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
   const set = <K extends keyof Assumptions>(k: K, v: Assumptions[K]) => update((x) => ({ ...x, assumptions: { ...x.assumptions, [k]: v } }));
   const r = d.result;
   const v = d.verdict;
+  const f = d.flip;
+  const path = d.path;
   const i = d.input;
   const own = !!(a.offerPrice && a.offerPrice > 0 && a.offerPrice !== p.listing.price);
 
   return (
     <div className="max-w-[880px] space-y-7">
-      {/* Conclusion first: it is what the page is for. */}
-      {v && r && i ? (
-        <section className={clsx("rounded-2xl border border-slate-200 border-l-[3px] bg-white p-5 sm:p-6", v.kind === "koeb" ? "border-l-emerald-600" : v.kind === "forhandl" ? "border-l-amber-600" : "border-l-rose-600")}>
+      {/* Conclusion first: both ways of using the home, and one recommendation. */}
+      {v && r && i && f && path ? (
+        <section data-testid="conclusion" className="ni-pane rounded-[22px] p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className={clsx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", v.kind === "koeb" ? "bg-emerald-100 text-emerald-700 ring-emerald-200" : v.kind === "forhandl" ? "bg-amber-100 text-amber-700 ring-amber-200" : "bg-rose-100 text-rose-700 ring-rose-200")}>
-              {v.kind === "koeb" ? <CircleCheck size={22} strokeWidth={1.8} /> : v.kind === "forhandl" ? <Handshake size={22} strokeWidth={1.8} /> : <CircleSlash size={22} strokeWidth={1.8} />}
+            <span className={clsx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", path.kind === "drop" ? "bg-rose-100 text-rose-700 ring-rose-200" : path.kind === "forhandl" ? "bg-amber-100 text-amber-700 ring-amber-200" : "bg-emerald-100 text-emerald-700 ring-emerald-200")}>
+              {path.kind === "drop" ? <CircleSlash size={22} strokeWidth={1.8} /> : path.kind === "forhandl" ? <Handshake size={22} strokeWidth={1.8} /> : <CircleCheck size={22} strokeWidth={1.8} />}
             </span>
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-slate-600">Konklusion</p>
-              <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{v.title}</h2>
-              <ul className="mt-2 space-y-1 text-[14px] text-slate-800">{v.reasons.map((x) => <li key={x}>{own ? x.replace(/udbudsprisen/g, "jeres købspris").replace(/Udbudsprisen/g, "Jeres købspris") : x}</li>)}</ul>
-              {own && i && <p className="mt-2 text-[13px] text-slate-500">Regnet med jeres købspris på {kr(i.price)}. Boligen er udbudt til {kr(p.listing.price)}.</p>}
+              <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 [text-wrap:balance]">{path.title}</h2>
+              <p className="mt-1.5 max-w-[64ch] text-[15px] leading-relaxed text-slate-800">{own ? path.text.replace(/udbudsprisen/g, "jeres købspris") : path.text}</p>
+              {own && <p className="mt-1.5 text-[13px] text-slate-500">Regnet med jeres købspris på {kr(i.price)}. Boligen er udbudt til {kr(p.listing.price)}.</p>}
             </div>
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5 sm:grid-cols-4">
-            <Kpi k="Bundet egenkapital" v={kr(rk(r.cashLeft))} s={r.cashLeft <= 0 ? "Hele indskuddet er frigjort" : r.refi.cashOut < 0 ? `Heraf ${kr(rk(-r.refi.cashOut))} indbetalt ved omlægningen` : `${Math.round((r.cashLeft / r.peakCash) * 100)} % af indskuddet`} />
-            <Kpi k="Cash flow før afdrag" v={krMd(r.monthly.cashflowExPrincipal)} tone={r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg"} s={`${krMd(r.monthly.cashflow)} efter afdrag`} />
-            <Kpi k="Cash flow ved +2 %-point" v={krMd(r.stress.cashflow)} tone={r.stress.cashflow >= -1000 ? undefined : "neg"} s={`Rente ${pct(r.stress.ratePct)}`} />
-            <Kpi k="Afkast på egenkapital" v={r.cocPct == null ? "Uendeligt" : pct(r.cocPct)} s="Årligt cash flow før afdrag i forhold til den bundne egenkapital" />
-          </dl>
-          <details className="group mt-3"><summary className="cursor-pointer list-none text-[13px] font-medium text-slate-500 hover:text-slate-900 [&::-webkit-details-marker]:hidden">Krav bag anbefalingen</summary><p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">Egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag ≥ 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p></details>
+
+          <div className="mt-5 grid items-start gap-3 md:grid-cols-2">
+            <Way testid="way-rent" title="Behold og lej ud" sub="BRRRR: renovér, lej ud, omlæg lånet" ok={v.kind === "koeb"} mid={v.kind === "forhandl"}
+              verdict={v.kind === "koeb" ? "Holder" : v.kind === "forhandl" ? `Holder ved ${kr(v.maxPrice ?? 0)}` : "Holder ikke"}
+              reason={v.kind === "koeb" ? null : (own ? v.reasons[0]?.replace(/udbudsprisen/g, "jeres købspris") : v.reasons[0]) ?? null}
+              figs={[
+                { k: "Cash flow før afdrag", v: krMd(r.monthly.cashflowExPrincipal), tone: r.monthly.cashflowExPrincipal >= 0 ? "pos" : "neg" },
+                { k: "Bundet egenkapital", v: kr(rk(r.cashLeft)) },
+                { k: "Ved +2 %-point", v: krMd(r.stress.cashflow), tone: r.stress.cashflow >= -1000 ? undefined : "neg" },
+                { k: "Afkast på egenkapital", v: r.cocPct == null ? "Uendeligt" : pct(r.cocPct) },
+              ]}
+              more={<p>Kravene: egenkapitalen rækker til det meste, I skal have i boligen på én gang ({kr(Math.max(r.peakCash, r.cashLeft))} mod {kr(a.equity)}), cash flow før afdrag mindst 0 kr, højst −1.000 kr/md. ved +2 procentpoint, og værdien efter mindst 10 % over alt, I lægger i (nu {signed(r.equityCreated)}).</p>} />
+            <Way testid="way-flip" title="Sælg efter renovering" sub={`Flip: købt, renoveret og solgt på ca. ${f.months} måneder`} ok={f.kind === "god" && f.equityOk} mid={f.kind === "tynd"}
+              verdict={f.kind === "god" ? (f.equityOk ? "Holder" : "Kræver mere egenkapital") : f.kind === "tynd" ? "Tynd gevinst" : "Holder ikke"}
+              reason={f.kind === "god" && !f.equityOk ? `I skal have ${kr(rk(f.ownCash))} i boligen undervejs. I har ${kr(a.equity)}.` : f.kind === "tynd" ? "Der er gevinst, men under 10 % af alt, I lægger i, når salget er betalt." : f.kind === "drop" ? "Salget dækker ikke det, I har lagt i boligen." : null}
+              figs={[
+                { k: "Gevinst efter skat", v: kr(rk(f.profit)), tone: f.profit >= 0 ? "pos" : "neg" },
+                { k: "Afkast på egne penge", v: f.returnPct == null ? "–" : pct(f.returnPct) },
+                { k: "Salgspris", v: kr(rk(f.sale)) },
+                { k: "Skat af gevinsten", v: kr(rk(f.tax)) },
+              ]}
+              more={(
+                <ul className="divide-y divide-slate-100">
+                  <FlipRow k="Salgspris (værdi efter renovering)" v={f.sale} />
+                  <FlipRow k="Salgsomkostninger (mægler, rapporter, advokat)" v={-f.saleCosts} />
+                  <FlipRow k="Købspris, omkostninger, renovering og renter" v={-(f.allIn - f.saleHolding)} />
+                  <FlipRow k={`Renter og udgifter i ${SALE_MONTHS} mdr. til salg`} v={-f.saleHolding} />
+                  <FlipRow k="Gevinst før skat" v={f.profitBeforeTax} strong />
+                  <FlipRow k="Skat (42 % af avancen, vejledende)" v={-f.tax} />
+                  <FlipRow k="Gevinst efter skat" v={f.profit} strong />
+                </ul>
+              )} />
+          </div>
+
+          {r.equityCreated > 0 && (
+            <div className="mt-4 rounded-xl bg-white/70 p-4 ring-1 ring-inset ring-slate-900/5">
+              <p className="text-[14px] font-semibold text-slate-900">Friværdien efter renovering er ca. {kr(rk(r.equityCreated))}</p>
+              <p className="mt-1 max-w-[70ch] text-[14px] leading-relaxed text-slate-700">
+                Det er forskellen på, hvad boligen er værd bagefter ({kr(rk(i.arv))}), og alt det, I har lagt i den: købspris, omkostninger, renovering og renter, mens der bygges ({kr(rk(r.allIn))}). Pengene står i boligen. Sælger I, får I dem i hånden, minus salgsomkostninger og skat. Beholder I boligen, låner banken jer en del af dem ved omlægningen.
+              </p>
+            </div>
+          )}
         </section>
       ) : (
         <Panel title="Konklusion">
@@ -175,6 +213,24 @@ export function StepBrrrr({ p, d, update, go }: { p: Project; d: Derived; update
         </Group>
     </div>
   );
+}
+
+function Way({ testid, title, sub, ok, mid, verdict, reason, figs, more }: { testid: string; title: string; sub: string; ok: boolean; mid: boolean; verdict: string; reason: string | null; figs: { k: string; v: string; tone?: "pos" | "neg" }[]; more: React.ReactNode }) {
+  return (
+    <article data-testid={testid} className={clsx("rounded-2xl border bg-white p-4", ok ? "border-emerald-300" : "border-slate-200")}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><h3 className="text-[16px] font-semibold text-slate-900">{title}</h3><p className="text-[12px] text-slate-500">{sub}</p></div>
+        <span className={clsx("shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold", ok ? "ni-mint" : mid ? "bg-amber-100 text-amber-900" : "bg-rose-50 text-rose-800")}>{verdict}</span>
+      </div>
+      {reason && <p className="mt-2 text-[13px] leading-snug text-slate-700">{reason}</p>}
+      <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-900/5">{figs.map((x) => <Kpi key={x.k} k={x.k} v={x.v} tone={x.tone} />)}</dl>
+      <details className="group mt-2"><summary className="cursor-pointer list-none text-[13px] font-medium text-emerald-800 hover:underline [&::-webkit-details-marker]:hidden">Se mere</summary><div className="mt-2 text-[13px] leading-relaxed text-slate-600">{more}</div></details>
+    </article>
+  );
+}
+
+function FlipRow({ k, v, strong }: { k: string; v: number; strong?: boolean }) {
+  return <li className={clsx("flex justify-between gap-3 py-1.5", strong && "font-semibold text-slate-900")}><span>{k}</span><span className={clsx("shrink-0 tabular-nums", v < 0 && !strong && "text-slate-700")}>{kr(Math.round(v / 100) * 100)}</span></li>;
 }
 
 function Kpi({ k, v, s, tone }: { k: string; v: string; s?: string; tone?: "pos" | "neg" }) {

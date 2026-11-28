@@ -26,10 +26,15 @@ const KINDS = Object.keys(ROOM_LABEL) as RoomKind[];
 type Img = { media_type: string; data: string };
 
 /** One Claude call with images, adaptive thinking and server-side fallback; plain retry if the fallback beta is refused. */
-export async function claudeJson(system: string, content: any[], opts: { maxTokens: number; effort: "medium" | "high" | "xhigh"; timeoutMs: number; retries?: number }): Promise<{ data: any | null; model: string | null; error: string | null }> {
+export async function claudeJson(system: string, content: any[], opts: { maxTokens: number; effort: "medium" | "high" | "xhigh"; timeoutMs: number; retries?: number; /** Called with the answer so far, as it is written (for progress). */ onText?: (snapshot: string) => void; onThinking?: () => void }): Promise<{ data: any | null; model: string | null; error: string | null }> {
   if (!process.env.ANTHROPIC_API_KEY) return { data: null, model: null, error: "ANTHROPIC_API_KEY mangler på serveren." };
   const client = new Anthropic({ timeout: opts.timeoutMs, maxRetries: opts.retries ?? 1 });
   const body: any = { model: ARCHITECT_MODEL, max_tokens: opts.maxTokens, thinking: { type: "adaptive" }, output_config: { effort: opts.effort }, system, messages: [{ role: "user", content }] };
+  const watch = (st: any) => {
+    if (opts.onText) st.on("text", (_d: string, snap: string) => opts.onText!(snap));
+    if (opts.onThinking) st.on("thinking", () => opts.onThinking!());
+    return st;
+  };
   const read = (m: any) => {
     if (m?.stop_reason === "refusal") return { data: null, model: m.model ?? ARCHITECT_MODEL, error: "Modellen afviste opgaven." };
     const text = (m?.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
@@ -37,13 +42,13 @@ export async function claudeJson(system: string, content: any[], opts: { maxToke
     return { data, model: m?.model ?? ARCHITECT_MODEL, error: data ? null : m?.stop_reason === "max_tokens" ? "Svaret blev for langt og blev afbrudt." : "Svaret var ikke gyldig JSON." };
   };
   try {
-    const m = await (client.beta.messages as any).stream({ ...body, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }).finalMessage();
+    const m = await watch((client.beta.messages as any).stream({ ...body, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })).finalMessage();
     return read(m);
   } catch (e: any) {
     if (e?.status !== 400) return { data: null, model: null, error: /timed? ?out|timeout/i.test(String(e?.message ?? e?.name)) ? "Arkitekten nåede ikke at blive færdig i tide." : `AI-tjenesten svarede ikke (${e?.status ?? e?.message ?? "fejl"}).` };
   }
   try {
-    const m = await (client.messages as any).stream(body).finalMessage();
+    const m = await watch((client.messages as any).stream(body)).finalMessage();
     return read(m);
   } catch (e: any) {
     return { data: null, model: null, error: `AI-tjenesten svarede ikke (${e?.status ?? e?.message ?? "fejl"}).` };

@@ -26,8 +26,25 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
         <Panel title="Leje efter renovering">
           {!r.after ? <Missing text="Lejen kan ikke regnes: arealet eller lejeniveauet mangler." /> : (
             <div>
-              <p className="figure text-[26px] text-slate-900">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
-              {r.base != null && r.ruling.marketAllowed && <p className="mt-1 text-[13px] text-slate-600">Før renovering ca. {krMd(r.base)} Renoveringen løfter lejen med ca. {Math.round(r.workPct * 100)} %.</p>}
+              {r.before && r.ruling.marketAllowed ? (
+                <div data-testid="rent-compare" className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-slate-50 px-4 py-3">
+                    <p className="text-[12px] text-slate-500">Før renovering</p>
+                    <p className="figure text-[22px] text-slate-700">{krMd(r.before.mid)}</p>
+                    <p className="text-[12px] tabular-nums text-slate-500">{r.before.low.toLocaleString("da-DK")}–{r.before.high.toLocaleString("da-DK")} kr/md.</p>
+                  </div>
+                  <div className="ni-mint rounded-2xl px-4 py-3">
+                    <p className="text-[12px]">Efter renovering</p>
+                    <p className="figure text-[22px]">{krMd(r.after.mid)}</p>
+                    <p className="text-[12px] tabular-nums">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
+                  </div>
+                  <p className="col-span-2 text-[13px] text-slate-600">
+                    {r.after.mid > r.before.mid ? <>Renoveringen løfter lejen med ca. <b className="tabular-nums">{krMd(r.after.mid - r.before.mid)}</b> ({Math.round(r.workPct * 100)} % for arbejdet{d.areaAfter && d.area && d.areaAfter !== d.area ? ", og arealet ændres" : ""}).</> : "Det valgte arbejde løfter ikke lejen mærkbart. Køkken, bad og et ekstra værelse gør."}
+                  </p>
+                </div>
+              ) : (
+                <p className="figure text-[26px] text-slate-900">{r.after.low.toLocaleString("da-DK")}–{r.after.high.toLocaleString("da-DK")} kr/md.</p>
+              )}
               <p className="mt-2 text-[13px] text-slate-500">{r.ruling.marketAllowed ? r.baseSource : `Omkostningsbestemt leje: ${r.ruling.plannedPpmYear?.low}–${r.ruling.plannedPpmYear?.high} kr/m² om året (anslået; afhænger af ejendommens budget)${r.ruling.improvementSurcharge ? " plus forbedringstillæg" : ""}.`}</p>
             </div>
           )}
@@ -84,7 +101,7 @@ export function StepRent({ p, d, update, next }: { p: Project; d: Derived; updat
           </div>
         </Panel>
       </Group>
-      <div className="flex justify-end"><button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til papirer <ArrowRight size={16} /></button></div>
+      <div className="flex justify-end"><button type="button" onClick={next} className={clsx(btn.primary, "shadow-btn ring-1 ring-inset ring-white/10")}>Videre til konklusion <ArrowRight size={16} /></button></div>
     </div>
   );
 }

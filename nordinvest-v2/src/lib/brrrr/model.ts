@@ -8,6 +8,7 @@ import { EMPTY_PLAN, diffPlans, planArea, roomArea, type Plan } from "./floorpla
 import { brrrr, project as projectYears, verdict, type FinanceInput, type FinanceResult, type ProjectionRow, type Verdict } from "./finance";
 import { costLines, normalizeSelection, total, valueAfter, RENT_SHARE, type CostLine, type PriceList, type Selection, type ValueAfter } from "./renovation";
 import { rentRules, type RentRuling } from "./rent-rules";
+import { bestPath, flipOf, type FlipResult, type Path } from "./flip";
 import { median } from "./stats";
 import { ppmAtQuantile } from "./valuation";
 import { counts, layoutLabel, layoutPremium } from "./architect";
@@ -16,9 +17,11 @@ import type { Project } from "./project";
 
 export type RentPlan = {
   ruling: RentRuling;
-  /** Rent before any work, market-based where allowed. */
+  /** Rent before any work, market-based where allowed (the middle of `before`). */
   base: number | null;
   baseSource: string;
+  /** Rent before any work, on the same footing as `after`: same rent level, same caution, today's area. */
+  before: { low: number; mid: number; high: number } | null;
   /** Rent after the chosen work. */
   after: { low: number; mid: number; high: number } | null;
   used: number | null;
@@ -48,6 +51,10 @@ export type Derived = {
   input: FinanceInput | null;
   result: FinanceResult | null;
   verdict: Verdict | null;
+  /** The same purchase sold after the renovation. */
+  flip: FlipResult | null;
+  /** One recommendation from renting out and selling. */
+  path: Path | null;
   projection: ProjectionRow[];
   missing: string[];
 };
@@ -103,24 +110,28 @@ export function derive(p: Project, prices: PriceList): Derived {
   const improvement = lines.filter((l) => !l.key.startsWith("tilstand:") && l.key !== "affald").reduce((s, l) => s + l.amount, 0);
   const ruling = rentRules({ yearBuilt: f.yearBuilt, unitsInProperty: f.units, kind: f.kind, improvementCost: improvement, area: areaAfter ?? undefined });
   const obsPpm = p.rentObservations.length ? median(p.rentObservations.filter((o) => o.area > 0).map((o) => o.rent / o.area)) : null;
-  const rentArea = areaAfter ? effectiveRentArea(areaAfter) : null;
-  let base: number | null = null;
+  // One rent level (kr/m²/md.) for both sides: your own rental ads, else the postcode average.
+  const level = obsPpm ?? p.rent?.ppmMonth ?? null;
   let baseSource = "";
-  if (rentArea && obsPpm) { base = Math.round((obsPpm * rentArea) / 100) * 100; baseSource = `Median af ${p.rentObservations.length} lejeannonce${p.rentObservations.length === 1 ? "" : "r"} I selv har fundet (${Math.round(obsPpm)} kr/m²/md.)`; }
-  else if (rentArea && p.rent?.ppmMonth) { base = Math.round((p.rent.ppmMonth * rentArea) / 100) * 100; baseSource = `NordInvests gennemsnit for postnummeret (${p.rent.ppmMonth} kr/m²/md.), ikke konkrete lejemål.`; }
+  if (obsPpm) baseSource = `Median af ${p.rentObservations.length} lejeannonce${p.rentObservations.length === 1 ? "" : "r"} I selv har fundet (${Math.round(obsPpm)} kr/m²/md.)`;
+  else if (p.rent?.ppmMonth) baseSource = `NordInvests gennemsnit for postnummeret (${p.rent.ppmMonth} kr/m²/md.), ikke konkrete lejemål.`;
   const done = new Set<string>();
   for (const ks of Object.values(selection.rooms)) for (const k of ks) done.add(k);
   for (const [k, n] of Object.entries(selection.home)) if (n) done.add(k);
   if (planChanged && mergedKitchenLiving) done.add("planloesning");
   if (ca.bedrooms > cb.bedrooms) done.add("ekstra_vaerelse");
   const workPct = Array.from(done).reduce((s, k) => s + (RENT_SHARE[k] ?? 0), 0);
+  const r100 = (x: number) => Math.round(x / 100) * 100;
+  // The same band on both sides: the low end is 8 % under the middle, the high end 6 % over.
+  const band = (mid: number) => ({ low: r100(mid * 0.92), mid: r100(mid), high: r100(mid * 1.06) });
+  const rentBefore: RentPlan["before"] = level && area ? band(level * effectiveRentArea(area)) : null;
+  const base = rentBefore?.mid ?? null;
   let rentAfter: RentPlan["after"] = null;
-  if (ruling.marketAllowed && base) {
-    const mid = base * (1 + workPct);
-    rentAfter = { low: Math.round((mid * 0.92) / 100) * 100, mid: Math.round(mid / 100) * 100, high: Math.round((mid * 1.06) / 100) * 100 };
+  if (ruling.marketAllowed && level && areaAfter) {
+    rentAfter = band(level * effectiveRentArea(areaAfter) * (1 + workPct));
   } else if (ruling.plannedPpmYear && areaAfter) {
     const s = ruling.improvementSurcharge ?? 0;
-    const m = (x: number) => Math.round(((x * areaAfter) / 12 + s) / 100) * 100;
+    const m = (x: number) => r100((x * areaAfter) / 12 + s);
     rentAfter = { low: m(ruling.plannedPpmYear.low), mid: m((ruling.plannedPpmYear.low + ruling.plannedPpmYear.high) / 2), high: m(ruling.plannedPpmYear.high) };
   }
   let used: number | null = null;
@@ -150,6 +161,8 @@ export function derive(p: Project, prices: PriceList): Derived {
   } : null;
   const result = input ? brrrr(input) : null;
   const vd = input ? verdict(input) : null;
+  const flip = input && result ? flipOf(input, result) : null;
+  const path = vd && flip && result ? bestPath(vd, flip, result, a.equity) : null;
   const projection = input && result ? projectYears({
     value: input.arv, rent: input.rent, monthlyCosts, vacancyPct: a.vacancyPct, loan: result.refi.loan, ratePct: a.refiRatePct, bidragPct: a.bidragPct,
     loanYears: a.loanYears, interestOnlyYears: a.interestOnlyYears, cashLeft: result.cashLeft, inflationPct: a.inflationPct, appreciationPct: a.appreciationPct, rentGrowthPct: a.rentGrowthPct,
@@ -157,7 +170,7 @@ export function derive(p: Project, prices: PriceList): Derived {
 
   return {
     area, areaSource, areaAfter, before, after, selection, planChanged, lines, renovation, value, anchor, ppmAt, arv,
-    rent: { ruling, base, baseSource, after: rentAfter, used, usedSource, workPct, observationsPpm: obsPpm },
-    monthlyCosts, input, result, verdict: vd, projection, missing,
+    rent: { ruling, base, baseSource, before: rentBefore, after: rentAfter, used, usedSource, workPct, observationsPpm: obsPpm },
+    monthlyCosts, input, result, verdict: vd, flip, path, projection, missing,
   };
 }
