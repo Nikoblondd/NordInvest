@@ -11,6 +11,8 @@ lang: da
 
 Regeringen kom i september 2026 med et udspil om **40-årige realkreditlån**, der især skal gøre det lettere for førstegangskøbere at komme ind på boligmarkedet. Men en længere løbetid ændrer også regnestykket for dig, der investerer i udlejning. Den lavere månedlige ydelse løfter cashflowet her og nu — men du betaler for det over tid. Denne guide gennemgår, hvad 40-årige lån konkret betyder for en ejendomsinvestor, og hvornår de er en fordel.
 
+> **Har du et F5-lån?** Det får ny rente på ca. 3,6 % den 1. januar 2027. Se regnestykket i [ny rente på F5-lån 1. januar 2027](/blog/rentetilpasning-f5-2027-udlejningsbolig).
+
 ## Hvad et 40-årigt lån gør ved ydelsen
 
 Jo længere løbetid, jo lavere bliver den månedlige ydelse, fordi afdraget fordeles over flere år. Et regneeksempel på et lån på 2.000.000 kr til 5 % rente:

@@ -13,6 +13,8 @@ De fleste danske investorer regner cash flow og afkast med præcision — og gæ
 
 Denne guide gennemgår hvad du faktisk betaler i 2026, de fradrag de fleste glemmer, og et regneeksempel du kan bruge direkte på din næste handel.
 
+> **Nyt i 2026:** Ejendomsvurderingerne for 2026 og 2027 indekseres, og de kan ikke påklages. Se hvad det betyder i [ejendomsvurdering 2026 og 2027 for udlejere](/blog/ejendomsvurdering-2027-udlejningsejendom).
+
 ## Hvad du reelt betaler i skat
 
 En investeringsejendom udløser tre skatte-kategorier — de fleste kender kun den ene.

@@ -90,7 +90,7 @@ export default async function BlogPost(props: { params: Promise<{ slug: string }
         description: meta.description,
         datePublished: meta.date,
         dateModified: meta.date,
-        author: { "@type": "Person", "@id": `${site.url}/om#nikolaj-blond`, name: site.founder.name, url: `${site.url}/om`, jobTitle: "Stifter af NordInvest", worksFor: { "@id": `${site.url}/#organization` } },
+        author: { "@type": "Person", "@id": `${site.url}/om#nikolaj-blond`, name: site.founder.name, url: `${site.url}/om`, jobTitle: "Stifter og CEO", worksFor: { "@id": `${site.url}/#organization` } },
         publisher: {
           "@id": `${site.url}/#organization`,
           "@type": "Organization",

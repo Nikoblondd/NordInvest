@@ -48,7 +48,7 @@ export function FeatureArticle({
         description: meta.description,
         datePublished: meta.date,
         dateModified: updated,
-        author: { "@type": "Person", "@id": `${site.url}/om#nikolaj-blond`, name: site.founder.name, url: `${site.url}/om`, jobTitle: "Stifter af NordInvest", worksFor: { "@id": `${site.url}/#organization` } },
+        author: { "@type": "Person", "@id": `${site.url}/om#nikolaj-blond`, name: site.founder.name, url: `${site.url}/om`, jobTitle: "Stifter og CEO", worksFor: { "@id": `${site.url}/#organization` } },
         publisher: {
           "@type": "Organization",
           "@id": `${site.url}/#organization`,
@@ -112,6 +112,12 @@ export function FeatureArticle({
                   {meta.description}
                 </p>
                 <p className="mt-6 text-[15px] text-slate-500">
+                  Af{" "}
+                  <Link href="/om" rel="author" className="font-medium text-slate-700 hover:text-slate-900 hover:underline">
+                    {site.founder.name}
+                  </Link>
+                  , stifter og CEO
+                  <span className="mx-2 text-slate-300" aria-hidden>/</span>
                   Opdateret <time dateTime={updated} itemProp="dateModified">{formatDateDa(updated)}</time>
                   <span className="mx-2 text-slate-300" aria-hidden>/</span>
                   {meta.readingMinutes} min. læsning

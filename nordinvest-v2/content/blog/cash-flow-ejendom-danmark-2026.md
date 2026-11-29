@@ -11,6 +11,8 @@ lang: da
 
 **Kort svar:** Ja, positive cash flow-ejendomme findes i Danmark i 2026 — men næsten aldrig i København eller centrum af Aarhus. De lever i sekundære byer og ældre ejendomme, hvor prisen pr. m² er lav i forhold til lejen. Sigt efter et bruttoafkast på 6–8 %, og stresstest for tomgang, før du byder.
 
+> **Rentetilpasning 1. januar 2027:** F5-lån går fra ca. 0,2 % til ca. 3,6 %, og det flytter cash flow på mange udlejningsboliger. Se [regneeksemplet](/blog/rentetilpasning-f5-2027-udlejningsbolig).
+
 ## Hvad er cash flow ejendom — og findes det overhovedet i Danmark?
 
 En cash flow-ejendom er en investeringsejendom hvor **den månedlige leje overstiger alle omkostninger** (realkredit, ejendomsskat, ejerforening, forsikring, vedligehold, tomgang), så du sidder tilbage med et positivt beløb hver måned.

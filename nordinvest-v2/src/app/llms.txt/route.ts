@@ -86,6 +86,24 @@ ${GUIDES.map((g) => `- [${g.h1}](${site.url}${g.path}): ${g.metaDescription}`).j
 - Laveste nødvendige udbetaling: Randers (40 %), Varde og Hjørring (50 %). København og Frederiksberg: 80 %, Gentofte 90 %.
 - Uddybning: ${site.url}/blog/udbetaling-udlejningsbolig
 
+## Prisnedslag på boliger til salg (NordInvests opgørelse, 29. november 2026)
+- 29.349 villaer, rækkehuse og ejerlejligheder til salg på Boligsiden. Prisen er sat ned på 20,7 %, typisk med 5,3 %. Målt fra den første registrerede pris, tidligst 3. september 2026.
+- Ejerlejligheder i hele landet: 33,2 % sat ned (typisk 5,0 %). Villaer: 17,3 % (typisk 5,6 %).
+- Ejerlejligheder i Københavns Kommune: 46,5 % af 1.900 sat ned, typisk 4,9 %, typisk udbudspris 76.250 kr. pr. m². Frederiksberg 45,6 %, Odense 35,2 %, Aarhus 24,5 %, Aalborg 24,2 %.
+- Nordeas prognose (januar 2026) for 2027: huse +3,5 %, ejerlejligheder +4,2 %.
+- Uddybning: ${site.url}/blog/boligpriser-2027-prognose
+
+## Rentetilpasning 1. januar 2027
+- F5-lån går fra ca. 0,2 % til ca. 3,6 % rente (Nordea, auktionerne i november 2026). F3: ca. 3,5 %, stort set uændret. F1: fra ca. 2,3 % til ca. 3,6 %.
+- Med afdrag stiger ydelsen ca. 1.642 kr. om måneden før skat pr. 1 mio. kr. i restgæld (ca. 700 kr. efter skat ifølge Nordea).
+- Eksempel: udlejningslejlighed med 1,34 mio. kr. i restgæld, leje 9.000 kr. og drift 2.500 kr. går fra +1.921 kr. til −280 kr. i månedligt cash flow før skat.
+- Uddybning: ${site.url}/blog/rentetilpasning-f5-2027-udlejningsbolig
+
+## Ejendomsvurdering 2026 og 2027 (lov nr. 615 af 30. juni 2026)
+- Ejerboliger: 2026-vurderingen indekseres fra 2022-vurderingen. Andre ejendomme, fx udlejningsejendomme og erhverv: 2027-vurderingen indekseres fra 2023-vurderingen.
+- Grundværdien får et særligt tillæg på 1,6 %. Indekserede vurderinger kan som udgangspunkt ikke påklages; afviger værdien over 20 % fra den forventelige handelsværdi, kan ejeren anmode om en almindelig vurdering.
+- Uddybning: ${site.url}/blog/ejendomsvurdering-2027-udlejningsejendom
+
 ## Deal-motor efter by
 ${dealCityLines}
 

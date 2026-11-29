@@ -11,6 +11,8 @@ lang: da
 
 Danske Bank, Realkredit Danmark, Nordea og Nykredit har alle offentliggjort deres boligprisprognoser for 2026. Alle fire peger opad. Ikke lidt opad. **5 til 6,5 procent stigning på landsplan**, med Realkredit Danmark i den høje ende. Denne artikel gennemgår hvad de siger, hvor stigningen kommer fra, og præcis hvad det betyder hvis du overvejer at købe en investeringsejendom lige nu.
 
+> **Opdateret november 2026:** Se prognoserne for næste år og de aktuelle prisnedslag i [boligpriser 2027](/blog/boligpriser-2027-prognose).
+
 ## Hvad bankerne konkret forudser
 
 | Institution | 2026 prognose | 2027 forventning |

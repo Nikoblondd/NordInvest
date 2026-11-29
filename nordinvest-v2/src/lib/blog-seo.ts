@@ -6,6 +6,18 @@
  */
 
 export const BLOG_SEO: Record<string, { title?: string; description?: string }> = {
+  "rentetilpasning-f5-2027-udlejningsbolig": {
+    title: "F5-lån får 3,6 % rente 1. januar 2027: sådan rammer det",
+    description: "F5-lån går fra ca. 0,2 % til ca. 3,6 % rente 1. januar 2027. Ydelsen stiger ca. 1.642 kr./md. pr. million med afdrag. Regneeksempel for en udlejningsbolig.",
+  },
+  "ejendomsvurdering-2027-udlejningsejendom": {
+    title: "Ejendomsvurdering 2027: indeksering og 20 %-reglen",
+    description: "2026- og 2027-vurderingerne indekseres fra 2022 og 2023, grundværdien får 1,6 % tillæg, og du kan ikke klage. Det skal udlejere tjekke nu.",
+  },
+  "boligpriser-2027-prognose": {
+    title: "Boligpriser 2027: prognoser og prisnedslag lige nu",
+    description: "Nordea venter +3,5 % for huse og +4,2 % for ejerlejligheder i 2027. Men 46,5 % af lejlighederne til salg i København er sat ned. Se tallene.",
+  },
   "udbetaling-udlejningsbolig": {
     title: "Udbetaling på udlejningsbolig: hvad skal der til for plus?",
     description: "Den typiske udlejningsbolig kræver 70 % udbetaling for at give plus ved 5 % rente. Kun 10,3 % giver plus med 20 %. Tal for 14.019 boliger efter pris og kommune.",

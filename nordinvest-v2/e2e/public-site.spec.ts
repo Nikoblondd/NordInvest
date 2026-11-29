@@ -157,3 +157,38 @@ test.describe("what sits on top of a dark page", () => {
     expect(alpha(bg)).toBeGreaterThanOrEqual(0.95);
   });
 });
+
+test.describe("news articles (2026-11-29)", () => {
+  test.setTimeout(300_000); // the links compile on first visit in dev
+  const POSTS = [
+    { slug: "rentetilpasning-f5-2027-udlejningsbolig", title: "F5-lån får 3,6 % rente 1. januar 2027: sådan rammer det" },
+    { slug: "ejendomsvurdering-2027-udlejningsejendom", title: "Ejendomsvurdering 2027: indeksering og 20 %-reglen" },
+    { slug: "boligpriser-2027-prognose", title: "Boligpriser 2027: prognoser og prisnedslag lige nu" },
+  ];
+  for (const p of POSTS) {
+    test(`${p.slug}: search title, own image, FAQ, named author and working links`, async ({ request }) => {
+      const res = await request.get(`/blog/${p.slug}`);
+      expect(res.status()).toBe(200);
+      const html = await res.text();
+      expect(html).toContain(`<title>${p.title}</title>`);
+      expect(html).toContain(`<link rel="canonical" href="https://nordinvest.io/blog/${p.slug}"`);
+      expect(html).toContain(`og:image" content="https://nordinvest.io/blog/${p.slug}/hero.webp`);
+      expect((await request.get(`/blog/${p.slug}/hero.webp`)).status()).toBe(200);
+      expect(html).toContain('"@type":"FAQPage"');
+      expect(html).toMatch(/rel="author"[^>]*>Nikolaj Blond</);
+      expect(html).toContain('"jobTitle":"Stifter og CEO"');
+      const links = [...new Set([...html.matchAll(/<article[\s\S]*?<\/article>/g)].join("").match(/href="\/[^"#?]*"/g) ?? [])].map((h) => h.slice(6, -1));
+      expect(links.length).toBeGreaterThan(3);
+      for (const l of links) expect((await request.get(l)).status(), l).toBeLessThan(400);
+    });
+  }
+  test("the blog lists the new articles first and llms.txt carries their numbers", async ({ request }) => {
+    const blog = await (await request.get("/blog")).text();
+    const at = (s: string) => blog.indexOf(`/blog/${s}"`);
+    expect(at("boligpriser-2027-prognose")).toBeGreaterThan(0);
+    expect(at("boligpriser-2027-prognose")).toBeLessThan(at("ejendomsinvestering"));
+    const llms = await (await request.get("/llms.txt")).text();
+    expect(llms).toContain("46,5 % af 1.900 sat ned");
+    expect(llms).toContain("/blog/rentetilpasning-f5-2027-udlejningsbolig");
+  });
+});
