@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  launchd service for the NordInvest Market Agent.
+  Runs it forever: starts at login, restarts if it ever crashes or after reboot.
+
+  Install (one time):
+    cp agent/com.nordinvest.agent.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.nordinvest.agent.plist
+
+  Check it's running:   launchctl list | grep nordinvest
+  Watch its output:     tail -f ~/Downloads/nordinvest-v2/agent/data/agent.log
+  Stop it:              launchctl unload ~/Library/LaunchAgents/com.nordinvest.agent.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nordinvest.agent</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>/Users/nikoblond/Downloads/nordinvest-v2/agent/index.mjs</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/nikoblond/Downloads/nordinvest-v2</string>
+
+  <!-- start at login, and keep it alive (restart on crash / after reboot) -->
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <!-- don't restart faster than every 30s if it exits repeatedly -->
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <!-- all output goes here -->
+  <key>StandardOutPath</key>
+  <string>/Users/nikoblond/Downloads/nordinvest-v2/agent/data/agent.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/nikoblond/Downloads/nordinvest-v2/agent/data/agent.log</string>
+</dict>
+</plist>

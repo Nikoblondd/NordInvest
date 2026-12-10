@@ -1,470 +1,506 @@
 {
-  "asOf": "2026-09-21",
-  "generatedAt": "2026-09-21T16:13:14.238Z",
+  "asOf": "2026-12-10",
+  "generatedAt": "2026-12-10T10:31:12.303Z",
   "source": "NordInvest markedsdata — egne, løbende indsamlede salgsannoncer",
   "totals": {
-    "bolig": 26362,
-    "erhverv": 2568,
-    "udlejning": 7061
+    "bolig": 38190,
+    "erhverv": 2546,
+    "udlejning": 8210
   },
   "residential": {
     "byRegionType": {
+      "oestjylland|terraced house": {
+        "value": 27191,
+        "n": 335
+      },
       "byen-koebenhavn|condo": {
-        "value": 79238,
-        "n": 2033
+        "value": 77083,
+        "n": 2240
       },
-      "sydjylland|condo": {
-        "value": 16544,
-        "n": 477
-      },
-      "sydjylland|holiday house": {
-        "value": 24370,
-        "n": 604
-      },
-      "byen-koebenhavn|terraced house": {
-        "value": 65863,
-        "n": 135
-      },
-      "nordjylland|farm": {
-        "value": 10266,
-        "n": 505
-      },
-      "bornholm|condo": {
-        "value": 15297,
-        "n": 8
-      },
-      "fyn|condo": {
-        "value": 24952,
-        "n": 274
+      "fyn|cooperative": {
+        "value": 6956,
+        "n": 20
       },
       "nordjylland|condo": {
-        "value": 20442,
-        "n": 667
+        "value": 20435,
+        "n": 616
+      },
+      "nordjylland|villa": {
+        "value": 9007,
+        "n": 3730
       },
       "oestjylland|condo": {
-        "value": 19656,
-        "n": 684
+        "value": 24975,
+        "n": 695
       },
-      "nordsjaelland|condo": {
-        "value": 38895,
-        "n": 295
+      "bornholm|terraced house": {
+        "value": 12639,
+        "n": 70
       },
-      "vest--og-sydsjaelland|holiday house": {
-        "value": 21169,
-        "n": 1661
+      "oestjylland|farm": {
+        "value": 18159,
+        "n": 225
+      },
+      "koebenhavns-omegn|villa apartment": {
+        "value": 68948,
+        "n": 64
+      },
+      "koebenhavns-omegn|terraced house": {
+        "value": 51950,
+        "n": 306
+      },
+      "fyn|hobby farm": {
+        "value": 15983,
+        "n": 53
+      },
+      "sydjylland|villa": {
+        "value": 11625,
+        "n": 3581
+      },
+      "oestjylland|villa": {
+        "value": 14927,
+        "n": 3144
+      },
+      "sydjylland|holiday house": {
+        "value": 23783,
+        "n": 559
+      },
+      "sydjylland|condo": {
+        "value": 16838,
+        "n": 464
+      },
+      "koebenhavns-omegn|holiday house": {
+        "value": 30208,
+        "n": 79
+      },
+      "vest--og-sydsjaelland|villa": {
+        "value": 13159,
+        "n": 2113
+      },
+      "vestjylland|holiday house": {
+        "value": 16188,
+        "n": 737
+      },
+      "nordjylland|farm": {
+        "value": 10030,
+        "n": 447
+      },
+      "fyn|villa": {
+        "value": 11275,
+        "n": 2144
       },
       "koebenhavns-omegn|condo": {
         "value": 52618,
-        "n": 474
-      },
-      "nordjylland|terraced house": {
-        "value": 17420,
-        "n": 208
-      },
-      "oestjylland|terraced house": {
-        "value": 26633,
-        "n": 355
-      },
-      "fyn|terraced house": {
-        "value": 18912,
-        "n": 206
-      },
-      "nordjylland|villa": {
-        "value": 8933,
-        "n": 1568
-      },
-      "oestjylland|holiday house": {
-        "value": 22500,
-        "n": 745
-      },
-      "nordjylland|holiday house": {
-        "value": 15267,
-        "n": 1795
-      },
-      "vestjylland|holiday house": {
-        "value": 15203,
-        "n": 801
-      },
-      "fyn|holiday house": {
-        "value": 13669,
-        "n": 539
-      },
-      "vestjylland|condo": {
-        "value": 14058,
-        "n": 218
-      },
-      "sydjylland|villa": {
-        "value": 10979,
-        "n": 1551
-      },
-      "nordsjaelland|holiday house": {
-        "value": 41625,
-        "n": 688
-      },
-      "oestsjaelland|condo": {
-        "value": 46629,
-        "n": 146
-      },
-      "koebenhavns-omegn|terraced house": {
-        "value": 53150,
-        "n": 258
-      },
-      "oestjylland|villa": {
-        "value": 13942,
-        "n": 1402
-      },
-      "vest--og-sydsjaelland|villa": {
-        "value": 12712,
-        "n": 904
-      },
-      "vest--og-sydsjaelland|condo": {
-        "value": 17817,
-        "n": 172
-      },
-      "vestjylland|villa": {
-        "value": 9391,
-        "n": 1166
-      },
-      "nordsjaelland|villa": {
-        "value": 44241,
-        "n": 523
-      },
-      "sydjylland|terraced house": {
-        "value": 16220,
-        "n": 225
-      },
-      "oestsjaelland|terraced house": {
-        "value": 41319,
-        "n": 121
+        "n": 592
       },
       "koebenhavns-omegn|villa": {
-        "value": 56219,
-        "n": 363
+        "value": 54220,
+        "n": 1028
       },
-      "fyn|farm": {
-        "value": 14146,
-        "n": 213
+      "nordsjaelland|holiday house": {
+        "value": 40901,
+        "n": 538
       },
-      "fyn|villa": {
-        "value": 11610,
-        "n": 901
-      },
-      "vestjylland|terraced house": {
-        "value": 15143,
-        "n": 207
-      },
-      "bornholm|villa": {
-        "value": 13838,
-        "n": 55
+      "nordsjaelland|villa": {
+        "value": 41952,
+        "n": 1394
       },
       "oestjylland|cooperative": {
-        "value": 8333,
-        "n": 73
+        "value": 7246,
+        "n": 54
       },
-      "byen-koebenhavn|holiday house": {
-        "value": 69444,
-        "n": 29
+      "nordjylland|holiday house": {
+        "value": 15238,
+        "n": 1572
       },
-      "oestjylland|farm": {
-        "value": 18896,
-        "n": 281
+      "oestjylland|holiday house": {
+        "value": 22950,
+        "n": 607
       },
-      "koebenhavns-omegn|holiday house": {
-        "value": 28429,
-        "n": 107
+      "oestsjaelland|condo": {
+        "value": 45546,
+        "n": 138
+      },
+      "nordsjaelland|condo": {
+        "value": 40134,
+        "n": 257
       },
       "byen-koebenhavn|villa": {
-        "value": 61115,
-        "n": 167
+        "value": 62273,
+        "n": 431
+      },
+      "oestjylland|hobby farm": {
+        "value": 19832,
+        "n": 104
+      },
+      "oestsjaelland|villa": {
+        "value": 36809,
+        "n": 666
+      },
+      "vestjylland|villa": {
+        "value": 9387,
+        "n": 2667
+      },
+      "nordsjaelland|terraced house": {
+        "value": 42496,
+        "n": 330
+      },
+      "vest--og-sydsjaelland|condo": {
+        "value": 18765,
+        "n": 151
+      },
+      "vest--og-sydsjaelland|terraced house": {
+        "value": 17340,
+        "n": 142
+      },
+      "sydjylland|terraced house": {
+        "value": 17089,
+        "n": 230
+      },
+      "vest--og-sydsjaelland|holiday house": {
+        "value": 21241,
+        "n": 1421
+      },
+      "bornholm|villa": {
+        "value": 14093,
+        "n": 133
+      },
+      "fyn|condo": {
+        "value": 24950,
+        "n": 251
+      },
+      "vestjylland|terraced house": {
+        "value": 15378,
+        "n": 192
+      },
+      "byen-koebenhavn|holiday house": {
+        "value": 46644,
+        "n": 20
+      },
+      "byen-koebenhavn|villa apartment": {
+        "value": 77241,
+        "n": 110
+      },
+      "nordjylland|terraced house": {
+        "value": 17950,
+        "n": 194
+      },
+      "byen-koebenhavn|terraced house": {
+        "value": 71541,
+        "n": 150
+      },
+      "fyn|terraced house": {
+        "value": 20950,
+        "n": 193
+      },
+      "fyn|holiday house": {
+        "value": 13137,
+        "n": 474
+      },
+      "oestsjaelland|hobby farm": {
+        "value": 33980,
+        "n": 11
+      },
+      "nordjylland|cooperative": {
+        "value": 9008,
+        "n": 122
+      },
+      "vestjylland|condo": {
+        "value": 14014,
+        "n": 219
+      },
+      "oestsjaelland|terraced house": {
+        "value": 42299,
+        "n": 143
+      },
+      "vestjylland|farm": {
+        "value": 10552,
+        "n": 228
+      },
+      "vest--og-sydsjaelland|farm": {
+        "value": 20930,
+        "n": 168
+      },
+      "fyn|farm": {
+        "value": 13065,
+        "n": 181
+      },
+      "bornholm|holiday house": {
+        "value": 20478,
+        "n": 159
+      },
+      "oestsjaelland|holiday house": {
+        "value": 28969,
+        "n": 46
+      },
+      "nordsjaelland|farm": {
+        "value": 41744,
+        "n": 56
+      },
+      "sydjylland|cooperative": {
+        "value": 7108,
+        "n": 64
+      },
+      "oestsjaelland|farm": {
+        "value": 35038,
+        "n": 35
+      },
+      "nordsjaelland|hobby farm": {
+        "value": 46305,
+        "n": 50
+      },
+      "nordjylland|hobby farm": {
+        "value": 13562,
+        "n": 140
+      },
+      "sydjylland|farm": {
+        "value": 11485,
+        "n": 209
+      },
+      "vestjylland|hobby farm": {
+        "value": 13992,
+        "n": 104
+      },
+      "vest--og-sydsjaelland|hobby farm": {
+        "value": 23861,
+        "n": 64
+      },
+      "vest--og-sydsjaelland|cooperative": {
+        "value": 9458,
+        "n": 45
+      },
+      "sydjylland|hobby farm": {
+        "value": 15260,
+        "n": 102
+      },
+      "vestjylland|cooperative": {
+        "value": 5760,
+        "n": 44
+      },
+      "nordsjaelland|villa apartment": {
+        "value": 39845,
+        "n": 20
       },
       "sydjylland|villa apartment": {
         "value": 14000,
         "n": 31
       },
+      "bornholm|condo": {
+        "value": 14083,
+        "n": 8
+      },
       "fyn|villa apartment": {
-        "value": 28143,
-        "n": 30
-      },
-      "koebenhavns-omegn|cooperative": {
-        "value": 15762,
-        "n": 10
-      },
-      "oestsjaelland|villa": {
-        "value": 34500,
-        "n": 249
-      },
-      "vestjylland|farm": {
-        "value": 11178,
-        "n": 251
-      },
-      "byen-koebenhavn|villa apartment": {
-        "value": 80758,
-        "n": 89
-      },
-      "koebenhavns-omegn|villa apartment": {
-        "value": 71085,
-        "n": 70
+        "value": 29361,
+        "n": 24
       },
       "oestjylland|villa apartment": {
-        "value": 23487,
-        "n": 17
-      },
-      "bornholm|holiday house": {
-        "value": 21026,
-        "n": 205
-      },
-      "oestsjaelland|farm": {
-        "value": 39339,
-        "n": 44
-      },
-      "nordsjaelland|terraced house": {
-        "value": 41517,
-        "n": 284
-      },
-      "vest--og-sydsjaelland|cooperative": {
-        "value": 9526,
-        "n": 44
-      },
-      "vest--og-sydsjaelland|farm": {
-        "value": 21748,
-        "n": 207
-      },
-      "sydjylland|farm": {
-        "value": 12288,
-        "n": 233
-      },
-      "fyn|cooperative": {
-        "value": 8510,
-        "n": 22
-      },
-      "nordjylland|cooperative": {
-        "value": 8500,
-        "n": 109
-      },
-      "oestsjaelland|holiday house": {
-        "value": 26399,
-        "n": 62
-      },
-      "vest--og-sydsjaelland|terraced house": {
-        "value": 17655,
-        "n": 161
-      },
-      "nordsjaelland|villa apartment": {
-        "value": 41518,
-        "n": 17
-      },
-      "nordsjaelland|farm": {
-        "value": 41209,
-        "n": 67
-      },
-      "bornholm|terraced house": {
-        "value": 12922,
-        "n": 93
-      },
-      "sydjylland|cooperative": {
-        "value": 8641,
-        "n": 67
-      },
-      "vestjylland|cooperative": {
-        "value": 5804,
-        "n": 35
+        "value": 25230,
+        "n": 19
       },
       "bornholm|farm": {
-        "value": 14518,
+        "value": 16388,
         "n": 12
+      },
+      "byen-koebenhavn|cooperative": {
+        "value": 53279,
+        "n": 16
+      },
+      "koebenhavns-omegn|cooperative": {
+        "value": 18987,
+        "n": 8
       }
     },
     "byRegion": {
+      "oestjylland": {
+        "value": 16795,
+        "n": 4247
+      },
       "byen-koebenhavn": {
-        "value": 77943,
-        "n": 2428
-      },
-      "sydjylland": {
-        "value": 13098,
-        "n": 2351
-      },
-      "bornholm": {
-        "value": 13000,
-        "n": 161
+        "value": 75523,
+        "n": 2947
       },
       "fyn": {
-        "value": 16238,
-        "n": 1433
+        "value": 12970,
+        "n": 2632
       },
       "nordjylland": {
-        "value": 11539,
-        "n": 2558
+        "value": 10346,
+        "n": 4669
       },
-      "oestjylland": {
-        "value": 16807,
-        "n": 2531
-      },
-      "nordsjaelland": {
-        "value": 41160,
-        "n": 1122
+      "bornholm": {
+        "value": 13718,
+        "n": 214
       },
       "koebenhavns-omegn": {
-        "value": 54588,
-        "n": 1175
+        "value": 53420,
+        "n": 1998
       },
-      "vestjylland": {
-        "value": 10455,
-        "n": 1633
-      },
-      "oestsjaelland": {
-        "value": 39962,
-        "n": 520
+      "sydjylland": {
+        "value": 12641,
+        "n": 4370
       },
       "vest--og-sydsjaelland": {
-        "value": 13452,
-        "n": 1287
+        "value": 13436,
+        "n": 2454
+      },
+      "nordsjaelland": {
+        "value": 41635,
+        "n": 2005
+      },
+      "oestsjaelland": {
+        "value": 39306,
+        "n": 949
+      },
+      "vestjylland": {
+        "value": 9823,
+        "n": 3127
       }
     },
     "byType": {
-      "condo": {
-        "value": 45094,
-        "n": 5448
-      },
       "terraced house": {
-        "value": 25352,
-        "n": 2253
+        "value": 28771,
+        "n": 2285
       },
-      "villa": {
-        "value": 12753,
-        "n": 8849
+      "condo": {
+        "value": 50789,
+        "n": 5631
       },
       "cooperative": {
-        "value": 8504,
-        "n": 371
+        "value": 8098,
+        "n": 380
+      },
+      "villa": {
+        "value": 13346,
+        "n": 21031
       },
       "villa apartment": {
-        "value": 57298,
-        "n": 278
+        "value": 58555,
+        "n": 285
       }
     },
     "national": {
-      "value": 19607,
-      "n": 17205
+      "value": 17147,
+      "n": 29618
     }
   },
   "commercial": {
     "byRegion": {
       "DK031": {
-        "priceM2": 9394,
+        "priceM2": 9508,
         "opexM2": 176,
         "returnPct": 7,
         "n": 242
       },
-      "DK050": {
-        "priceM2": 8638,
-        "opexM2": 190,
-        "returnPct": 7,
-        "n": 398
-      },
       "DK042": {
-        "priceM2": 11138,
-        "opexM2": 194,
+        "priceM2": 11055,
+        "opexM2": 195,
         "returnPct": 6,
-        "n": 450
+        "n": 438
       },
       "DK021": {
-        "priceM2": 20954,
-        "opexM2": 234,
+        "priceM2": 19752,
+        "opexM2": 238,
         "returnPct": 5,
-        "n": 35
+        "n": 34
+      },
+      "DK050": {
+        "priceM2": 8763,
+        "opexM2": 195,
+        "returnPct": 7,
+        "n": 394
       },
       "DK011": {
-        "priceM2": 28174,
-        "opexM2": 398,
-        "returnPct": 6,
-        "n": 67
+        "priceM2": 29451,
+        "opexM2": 418,
+        "returnPct": 5,
+        "n": 66
       }
     },
     "national": {
-      "priceM2": 9681,
-      "opexM2": 186,
+      "priceM2": 9673,
+      "opexM2": 187,
       "returnPct": 7,
-      "n": 2466
+      "n": 2443
     }
   },
   "commercialRent": {
     "byRegion": {
-      "DK042": {
-        "value": 1004,
-        "n": 1367
-      },
       "DK011": {
-        "value": 2075,
-        "n": 1113
-      },
-      "DK021": {
-        "value": 1349,
-        "n": 80
+        "value": 2090,
+        "n": 1339
       },
       "DK031": {
-        "value": 900,
-        "n": 687
+        "value": 875,
+        "n": 747
+      },
+      "DK042": {
+        "value": 1028,
+        "n": 1591
+      },
+      "DK021": {
+        "value": 1249,
+        "n": 105
       },
       "DK050": {
-        "value": 769,
-        "n": 452
+        "value": 776,
+        "n": 532
       }
     },
     "national": {
-      "value": 1031,
-      "n": 6826
+      "value": 1037,
+      "n": 7932
     }
   },
   "regionByZip": {
     "1051": "byen-koebenhavn",
+    "1052": "byen-koebenhavn",
     "1053": "byen-koebenhavn",
     "1054": "byen-koebenhavn",
     "1055": "byen-koebenhavn",
     "1057": "byen-koebenhavn",
     "1058": "byen-koebenhavn",
-    "1063": "byen-koebenhavn",
     "1065": "byen-koebenhavn",
+    "1066": "byen-koebenhavn",
     "1067": "byen-koebenhavn",
-    "1068": "byen-koebenhavn",
     "1071": "byen-koebenhavn",
     "1104": "byen-koebenhavn",
     "1107": "byen-koebenhavn",
     "1110": "byen-koebenhavn",
-    "1112": "byen-koebenhavn",
     "1113": "byen-koebenhavn",
     "1123": "byen-koebenhavn",
     "1124": "byen-koebenhavn",
     "1127": "byen-koebenhavn",
     "1129": "byen-koebenhavn",
+    "1130": "byen-koebenhavn",
     "1150": "byen-koebenhavn",
+    "1151": "byen-koebenhavn",
     "1154": "byen-koebenhavn",
-    "1156": "byen-koebenhavn",
     "1157": "byen-koebenhavn",
     "1159": "byen-koebenhavn",
     "1161": "byen-koebenhavn",
     "1165": "byen-koebenhavn",
     "1171": "byen-koebenhavn",
+    "1173": "byen-koebenhavn",
     "1175": "byen-koebenhavn",
     "1200": "byen-koebenhavn",
     "1202": "byen-koebenhavn",
     "1203": "byen-koebenhavn",
     "1204": "byen-koebenhavn",
+    "1206": "byen-koebenhavn",
     "1209": "byen-koebenhavn",
     "1210": "byen-koebenhavn",
-    "1211": "byen-koebenhavn",
     "1250": "byen-koebenhavn",
     "1251": "byen-koebenhavn",
     "1253": "byen-koebenhavn",
+    "1254": "byen-koebenhavn",
     "1255": "byen-koebenhavn",
     "1256": "byen-koebenhavn",
-    "1260": "byen-koebenhavn",
+    "1263": "byen-koebenhavn",
     "1264": "byen-koebenhavn",
-    "1265": "byen-koebenhavn",
-    "1268": "byen-koebenhavn",
     "1270": "byen-koebenhavn",
     "1300": "byen-koebenhavn",
     "1302": "byen-koebenhavn",
-    "1304": "byen-koebenhavn",
+    "1303": "byen-koebenhavn",
     "1306": "byen-koebenhavn",
     "1307": "byen-koebenhavn",
     "1308": "byen-koebenhavn",
@@ -475,23 +511,25 @@
     "1318": "byen-koebenhavn",
     "1352": "byen-koebenhavn",
     "1354": "byen-koebenhavn",
+    "1355": "byen-koebenhavn",
+    "1356": "byen-koebenhavn",
     "1357": "byen-koebenhavn",
     "1358": "byen-koebenhavn",
-    "1361": "byen-koebenhavn",
     "1362": "byen-koebenhavn",
     "1363": "byen-koebenhavn",
     "1364": "byen-koebenhavn",
     "1366": "byen-koebenhavn",
-    "1368": "byen-koebenhavn",
     "1370": "byen-koebenhavn",
     "1400": "byen-koebenhavn",
     "1401": "byen-koebenhavn",
     "1402": "byen-koebenhavn",
+    "1407": "byen-koebenhavn",
     "1408": "byen-koebenhavn",
+    "1411": "byen-koebenhavn",
     "1414": "byen-koebenhavn",
     "1415": "byen-koebenhavn",
     "1416": "byen-koebenhavn",
-    "1420": "byen-koebenhavn",
+    "1418": "byen-koebenhavn",
     "1422": "byen-koebenhavn",
     "1424": "byen-koebenhavn",
     "1425": "byen-koebenhavn",
@@ -499,6 +537,7 @@
     "1429": "byen-koebenhavn",
     "1430": "byen-koebenhavn",
     "1432": "byen-koebenhavn",
+    "1433": "byen-koebenhavn",
     "1434": "byen-koebenhavn",
     "1436": "byen-koebenhavn",
     "1437": "byen-koebenhavn",
@@ -507,100 +546,110 @@
     "1453": "byen-koebenhavn",
     "1454": "byen-koebenhavn",
     "1455": "byen-koebenhavn",
-    "1458": "byen-koebenhavn",
+    "1459": "byen-koebenhavn",
     "1462": "byen-koebenhavn",
     "1466": "byen-koebenhavn",
     "1468": "byen-koebenhavn",
     "1470": "byen-koebenhavn",
     "1472": "byen-koebenhavn",
+    "1552": "byen-koebenhavn",
     "1553": "byen-koebenhavn",
     "1561": "byen-koebenhavn",
-    "1562": "byen-koebenhavn",
     "1564": "byen-koebenhavn",
     "1568": "byen-koebenhavn",
     "1569": "byen-koebenhavn",
     "1573": "byen-koebenhavn",
-    "1576": "byen-koebenhavn",
     "1577": "byen-koebenhavn",
     "1600": "byen-koebenhavn",
     "1601": "byen-koebenhavn",
     "1606": "byen-koebenhavn",
+    "1610": "byen-koebenhavn",
     "1614": "byen-koebenhavn",
-    "1615": "byen-koebenhavn",
-    "1619": "byen-koebenhavn",
     "1620": "byen-koebenhavn",
-    "1623": "byen-koebenhavn",
     "1624": "byen-koebenhavn",
     "1632": "byen-koebenhavn",
     "1633": "byen-koebenhavn",
     "1650": "byen-koebenhavn",
     "1651": "byen-koebenhavn",
     "1653": "byen-koebenhavn",
+    "1655": "byen-koebenhavn",
+    "1656": "byen-koebenhavn",
+    "1657": "byen-koebenhavn",
     "1658": "byen-koebenhavn",
-    "1660": "byen-koebenhavn",
     "1663": "byen-koebenhavn",
     "1665": "byen-koebenhavn",
     "1666": "byen-koebenhavn",
+    "1667": "byen-koebenhavn",
     "1669": "byen-koebenhavn",
     "1670": "byen-koebenhavn",
+    "1672": "byen-koebenhavn",
     "1674": "byen-koebenhavn",
-    "1677": "byen-koebenhavn",
+    "1676": "byen-koebenhavn",
     "1700": "byen-koebenhavn",
     "1702": "byen-koebenhavn",
     "1705": "byen-koebenhavn",
+    "1708": "byen-koebenhavn",
     "1718": "byen-koebenhavn",
     "1719": "byen-koebenhavn",
     "1720": "byen-koebenhavn",
     "1721": "byen-koebenhavn",
     "1722": "byen-koebenhavn",
     "1725": "byen-koebenhavn",
-    "1726": "byen-koebenhavn",
-    "1727": "byen-koebenhavn",
+    "1750": "byen-koebenhavn",
+    "1751": "byen-koebenhavn",
     "1752": "byen-koebenhavn",
-    "1756": "byen-koebenhavn",
+    "1770": "byen-koebenhavn",
+    "1771": "byen-koebenhavn",
+    "1772": "byen-koebenhavn",
+    "1773": "byen-koebenhavn",
     "1774": "byen-koebenhavn",
     "1799": "byen-koebenhavn",
     "1800": "byen-koebenhavn",
     "1801": "byen-koebenhavn",
-    "1803": "byen-koebenhavn",
+    "1807": "byen-koebenhavn",
     "1809": "byen-koebenhavn",
     "1810": "byen-koebenhavn",
-    "1811": "byen-koebenhavn",
     "1812": "byen-koebenhavn",
     "1814": "byen-koebenhavn",
     "1817": "byen-koebenhavn",
+    "1818": "byen-koebenhavn",
     "1819": "byen-koebenhavn",
     "1820": "byen-koebenhavn",
     "1824": "byen-koebenhavn",
     "1826": "byen-koebenhavn",
+    "1827": "byen-koebenhavn",
+    "1828": "byen-koebenhavn",
     "1829": "byen-koebenhavn",
     "1850": "byen-koebenhavn",
     "1851": "byen-koebenhavn",
     "1852": "byen-koebenhavn",
-    "1854": "byen-koebenhavn",
     "1856": "byen-koebenhavn",
     "1860": "byen-koebenhavn",
     "1862": "byen-koebenhavn",
     "1864": "byen-koebenhavn",
     "1865": "byen-koebenhavn",
-    "1868": "byen-koebenhavn",
+    "1866": "byen-koebenhavn",
+    "1867": "byen-koebenhavn",
     "1870": "byen-koebenhavn",
     "1871": "byen-koebenhavn",
+    "1874": "byen-koebenhavn",
+    "1877": "byen-koebenhavn",
     "1879": "byen-koebenhavn",
     "1900": "byen-koebenhavn",
-    "1901": "byen-koebenhavn",
     "1902": "byen-koebenhavn",
     "1903": "byen-koebenhavn",
     "1904": "byen-koebenhavn",
+    "1908": "byen-koebenhavn",
     "1911": "byen-koebenhavn",
-    "1912": "byen-koebenhavn",
     "1913": "byen-koebenhavn",
+    "1914": "byen-koebenhavn",
+    "1915": "byen-koebenhavn",
     "1920": "byen-koebenhavn",
-    "1923": "byen-koebenhavn",
-    "1950": "byen-koebenhavn",
-    "1957": "byen-koebenhavn",
-    "1965": "byen-koebenhavn",
+    "1922": "byen-koebenhavn",
+    "1927": "byen-koebenhavn",
+    "1960": "byen-koebenhavn",
     "1966": "byen-koebenhavn",
+    "1967": "byen-koebenhavn",
     "1970": "byen-koebenhavn",
     "1972": "byen-koebenhavn",
     "1973": "byen-koebenhavn",
@@ -717,6 +766,7 @@
     "4241": "vest--og-sydsjaelland",
     "4242": "vest--og-sydsjaelland",
     "4243": "vest--og-sydsjaelland",
+    "4244": "vest--og-sydsjaelland",
     "4245": "vest--og-sydsjaelland",
     "4250": "vest--og-sydsjaelland",
     "4261": "vest--og-sydsjaelland",
@@ -773,7 +823,7 @@
     "4672": "vest--og-sydsjaelland",
     "4673": "vest--og-sydsjaelland",
     "4681": "oestsjaelland",
-    "4682": "oestsjaelland",
+    "4682": "vest--og-sydsjaelland",
     "4683": "vest--og-sydsjaelland",
     "4684": "vest--og-sydsjaelland",
     "4690": "vest--og-sydsjaelland",
@@ -812,6 +862,7 @@
     "4930": "vest--og-sydsjaelland",
     "4941": "vest--og-sydsjaelland",
     "4942": "vest--og-sydsjaelland",
+    "4943": "vest--og-sydsjaelland",
     "4944": "vest--og-sydsjaelland",
     "4945": "vest--og-sydsjaelland",
     "4951": "vest--og-sydsjaelland",
@@ -857,7 +908,6 @@
     "5591": "fyn",
     "5592": "fyn",
     "5600": "fyn",
-    "5602": "fyn",
     "5610": "fyn",
     "5620": "fyn",
     "5631": "fyn",
@@ -1089,7 +1139,6 @@
     "8581": "oestjylland",
     "8585": "oestjylland",
     "8586": "oestjylland",
-    "8592": "oestjylland",
     "8600": "oestjylland",
     "8620": "oestjylland",
     "8632": "oestjylland",
